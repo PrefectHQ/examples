@@ -1,7 +1,7 @@
 """Tool-call log. Stage 1: JSON lines on stdout. (Stage 3 replaces this with audit.log.)"""
 
 import json
-from datetime import datetime, timezone
+from datetime import UTC, datetime
 
 from fastmcp.server.dependencies import get_access_token
 from fastmcp.server.middleware import Middleware
@@ -11,7 +11,7 @@ class AuditMiddleware(Middleware):
     async def on_call_tool(self, context, call_next):
         token = get_access_token()
         entry = {
-            "timestamp": datetime.now(timezone.utc).isoformat(timespec="seconds"),
+            "timestamp": datetime.now(UTC).isoformat(timespec="seconds"),
             "tool": context.message.name,
             "client_id": token.client_id if token else None,
             "arguments": context.message.arguments or {},
