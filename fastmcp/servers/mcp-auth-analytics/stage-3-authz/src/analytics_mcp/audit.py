@@ -3,7 +3,7 @@
 import json
 import os
 import re
-from datetime import datetime, timezone
+from datetime import UTC, datetime
 from pathlib import Path
 
 from fastmcp.exceptions import AuthorizationError, NotFoundError
@@ -35,7 +35,7 @@ class AuditMiddleware(Middleware):
         token = get_access_token()
         claims = (token.claims or {}) if token else {}
         entry = {
-            "timestamp": datetime.now(timezone.utc).isoformat(timespec="seconds"),
+            "timestamp": datetime.now(UTC).isoformat(timespec="seconds"),
             "sub": claims.get("sub"),
             "username": claims.get("preferred_username"),
             "roles": (claims.get("realm_access") or {}).get("roles", []),

@@ -76,7 +76,7 @@ Local DuckDB is the default and nothing requires MotherDuck. Setting `ANALYTICS_
 
 Things we hit:
 
-- DuckDB is pinned to 1.5.6 because MotherDuck does not support 2.0 yet.
+- MotherDuck mode has not been tested with DuckDB 2.0.1. If MotherDuck rejects the client version, pin `duckdb==1.5.6` in `../pyproject.toml`.
 - The read scaling replica is eventually consistent, so a read right after `delete_user` can still show the old rows for a moment.
 - DuckDB refuses two configs for one path, so the read and write connections use different `session_hint` values.
 
