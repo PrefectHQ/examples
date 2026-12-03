@@ -7,8 +7,9 @@ Answers the questions you ask after a failure:
   steps finished or were loaded from cache?
 - What states did the run pass through, and when?
 - How many runs ended in each state over the last day?
+- How have the model metrics moved from run to run?
 
-Run it after `pipeline.py`:
+Run it against the server the deployment runs on:
 
     python history.py              # newest run of train-churn-models
     python history.py <flow-run-id>
@@ -17,11 +18,14 @@ Run it after `pipeline.py`:
 from __future__ import annotations
 
 import asyncio
+import json
 import sys
 from datetime import UTC, datetime, timedelta
 
 from prefect import get_client
 from prefect.client.schemas.filters import (
+    ArtifactFilter,
+    ArtifactFilterKey,
     FlowFilter,
     FlowFilterName,
     FlowRunFilter,
@@ -30,9 +34,11 @@ from prefect.client.schemas.filters import (
     FlowRunFilterStateType,
 )
 from prefect.client.schemas.objects import StateType
-from prefect.client.schemas.sorting import FlowRunSort, TaskRunSort
+from prefect.client.schemas.sorting import ArtifactSort, FlowRunSort, TaskRunSort
+from prefect.settings import PREFECT_UI_URL
 
 FLOW_NAME = "train-churn-models"
+METRICS_KEY = "churn-model-metrics"
 
 
 def _fmt(ts: datetime | None) -> str:
@@ -88,6 +94,20 @@ async def state_counts(client, hours: int = 24) -> dict[str, int]:
     return counts
 
 
+async def metrics_history(client, limit: int = 10):
+    """Every version of the metrics table artifact, newest first.
+
+    Each run's `evaluate` writes the same key, so this is the model's history
+    rather than the pipeline's: when a segment's churn rate moved, and which
+    flow run moved it.
+    """
+    return await client.read_artifacts(
+        artifact_filter=ArtifactFilter(key=ArtifactFilterKey(any_=[METRICS_KEY])),
+        sort=ArtifactSort.CREATED_DESC,
+        limit=limit,
+    )
+
+
 async def main(flow_run_id: str | None = None) -> None:
     async with get_client() as client:
         print(f"Failed runs of {FLOW_NAME}:")
@@ -112,6 +132,8 @@ async def main(flow_run_id: str | None = None) -> None:
         print(
             f"\nFlow run {run.name} ({run.id}): {run.state.name}, attempt {run.run_count}"
         )
+        if ui := PREFECT_UI_URL.value():
+            print(f"  {ui}/runs/flow-run/{run.id}")
         # flow_run_run_count says which attempt of the flow run a task run
         # belongs to; run_count is how many times that task run executed,
         # automatic retries included.
@@ -130,6 +152,17 @@ async def main(flow_run_id: str | None = None) -> None:
         print(
             f"\nRuns of {FLOW_NAME} in the last 24 hours by state: {await state_counts(client)}"
         )
+
+        versions = await metrics_history(client)
+        if versions:
+            print(f"\nHistory of the '{METRICS_KEY}' artifact:")
+            for artifact in versions:
+                # Table artifacts store their rows as a JSON string.
+                rows = json.loads(artifact.data)
+                churn = "  ".join(f"{r['segment']}={r['base_churn']}" for r in rows)
+                print(
+                    f"  {_fmt(artifact.created)}  {rows[0]['flow_run'] if rows else '':<20} {churn}"
+                )
 
 
 if __name__ == "__main__":

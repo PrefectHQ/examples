@@ -25,7 +25,7 @@ examples:
   path: prefect/patterns/recover-failed-pipeline
   kind: folder
   title: Recover failed pipeline steps and inspect run history
-  description: A model-training flow that retries a flaky source, stops on bad data, then recovers by retrying the failed run while finished steps load from cache.
+  description: A model-training deployment that retries a flaky source, stops on bad data, then recovers by retrying the failed run while finished steps load from cache.
   product:
   - prefect
   status: maintained
@@ -34,11 +34,13 @@ examples:
   targets:
     prefect: ==3.9.5
   requires_secrets: []
-  timeout: 300
+  timeout: 600
   tags:
   - retries
   - caching
   - results
   - run-history
   - recovery
+  - deployments
+  - artifacts
   - ml

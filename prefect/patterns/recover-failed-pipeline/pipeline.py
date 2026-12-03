@@ -11,7 +11,15 @@ Every task persists its result. When you retry the failed flow run once the
 labels are there, the tasks that already finished load their results instead
 of running again. Only the broken segment and the steps after it do real work.
 
-Set BREAK_SEGMENT=enterprise to simulate the missing labels.
+`build_features` also caches across flow runs, keyed on its inputs and source,
+so a fresh run reuses yesterday's features until they expire. Pass
+`refresh_features=True` to rebuild them anyway.
+
+`evaluate` publishes a table artifact under one key, so every run adds a row
+of metrics to the same history in the UI.
+
+`python pipeline.py` serves the flow as the `train-churn-models/nightly`
+deployment. `labels.py` seeds and backfills the churn labels.
 """
 
 from __future__ import annotations
@@ -19,12 +27,16 @@ from __future__ import annotations
 import json
 import os
 import random
+from datetime import timedelta
 from pathlib import Path
 
 from prefect import flow, get_run_logger, task, unmapped
+from prefect.artifacts import create_table_artifact
+from prefect.cache_policies import INPUTS, TASK_SOURCE
+from prefect.runtime import flow_run
 from prefect.tasks import exponential_backoff
 
-STATE_DIR = Path(os.environ.get("DEMO_STATE_DIR", ".demo"))
+STATE_DIR = Path(os.environ.get("DEMO_STATE_DIR", Path(__file__).parent / ".demo"))
 SEGMENTS = ["self-serve", "mid-market", "enterprise"]
 
 
@@ -80,7 +92,14 @@ def load_events(days: int) -> list[dict]:
     ]
 
 
-@task(persist_result=True, task_run_name="features-{segment}")
+@task(
+    persist_result=True,
+    # No RUN_ID in the key: any flow run with the same events and the same
+    # code reuses these features for 12 hours.
+    cache_policy=INPUTS + TASK_SOURCE,
+    cache_expiration=timedelta(hours=12),
+    task_run_name="features-{segment}",
+)
 def build_features(events: list[dict], segment: str) -> list[dict]:
     _bump(f"features-{segment}")
     return [
@@ -90,12 +109,10 @@ def build_features(events: list[dict], segment: str) -> list[dict]:
     ]
 
 
-def read_churn_labels(segment: str, accounts: list[str]) -> dict[str, bool]:
-    """Stand-in for a label table that another team backfills."""
-    if segment == os.environ.get("BREAK_SEGMENT"):
-        return {}  # the backfill for this segment hasn't landed yet
-    rng = random.Random(segment)
-    return {a: rng.random() < 0.2 for a in accounts}
+def read_churn_labels(segment: str) -> dict[str, bool]:
+    """Stand-in for a label table that another team backfills (see labels.py)."""
+    path = STATE_DIR / "labels" / f"{segment}.json"
+    return json.loads(path.read_text()) if path.exists() else {}
 
 
 @task(
@@ -107,16 +124,17 @@ def read_churn_labels(segment: str, accounts: list[str]) -> dict[str, bool]:
 )
 def train_model(features: list[dict], segment: str) -> dict:
     _bump(f"train-{segment}")
-    labels = read_churn_labels(segment, [r["account"] for r in features])
+    labels = read_churn_labels(segment)
     missing = [r["account"] for r in features if r["account"] not in labels]
     if missing:
         raise BadTrainingData(
             f"{segment}: {len(missing)} of {len(features)} accounts have no churn label"
         )
-    churn_rate = sum(labels.values()) / len(labels)
+    churn_rate = sum(labels[r["account"]] for r in features) / len(features)
     threshold = sorted(r["sessions"] for r in features)[len(features) // 4]
     return {
         "segment": segment,
+        "accounts": len(features),
         "threshold": threshold,
         "base_churn": round(churn_rate, 3),
     }
@@ -125,6 +143,13 @@ def train_model(features: list[dict], segment: str) -> dict:
 @task(persist_result=True, task_run_name="evaluate")
 def evaluate(models: list[dict]) -> dict:
     _bump("evaluate")
+    # Same key every run: the UI's Artifacts page shows this table's history,
+    # one version per flow run, so you can see when a segment's numbers moved.
+    create_table_artifact(
+        key="churn-model-metrics",
+        table=[{"flow_run": flow_run.get_name(), **m} for m in models],
+        description="Base churn rate and session threshold per segment",
+    )
     return {m["segment"]: m["base_churn"] for m in models}
 
 
@@ -145,11 +170,13 @@ def alert_on_failure(flow, flow_run, state):
 
 
 @flow(name="train-churn-models", on_failure=[alert_on_failure], log_prints=True)
-def train_churn_models(days: int = 30) -> str:
+def train_churn_models(days: int = 30, refresh_features: bool = False) -> str:
     logger = get_run_logger()
     events = load_events(days)
 
-    features = build_features.map(unmapped(events), SEGMENTS)
+    features = build_features.with_options(refresh_cache=refresh_features).map(
+        unmapped(events), SEGMENTS
+    )
     # .result() waits for every segment and raises the first failure, so a
     # broken segment fails the flow run instead of being skipped quietly.
     models = train_model.map(features, SEGMENTS).result()
@@ -161,7 +188,6 @@ def train_churn_models(days: int = 30) -> str:
 
 
 if __name__ == "__main__":
-    import sys
-
-    state = train_churn_models(return_state=True)
-    sys.exit(0 if state.is_completed() else 1)
+    # Creates the train-churn-models/nightly deployment and runs its flow runs
+    # in subprocesses of this process. Add cron="0 3 * * *" to schedule it.
+    train_churn_models.serve(name="nightly", tags=["ml", "churn"])
