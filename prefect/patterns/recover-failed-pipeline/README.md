@@ -37,10 +37,10 @@ At the end it prints the wall-clock time of each attempt, checks how many times 
 
 ```
 Wall-clock time per attempt:
-  first run, fails on enterprise      15.7s  7 of 7 task runs executed
+  first run, fails on enterprise      15.9s  7 of 7 task runs executed
   retry of the first run               1.9s  3 of 9 task runs executed
   next day, features from cache        6.9s  6 of 9 task runs executed
-  day 3, features rebuilt             11.0s  9 of 9 task runs executed
+  day 3, features rebuilt             10.9s  9 of 9 task runs executed
 ```
 
 If something already answers on port 4231 (say, a server you left up with `--keep-server`), the demo stops rather than mix its runs into that server's history. Stop the old server or set `DEMO_PREFECT_PORT` to another port.
