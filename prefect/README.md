@@ -7,6 +7,7 @@ Examples for [Prefect](https://docs.prefect.io) and Prefect Cloud.
 | `getting-started/` | First-run examples that the Prefect docs render as pages |
 | `integrations/<tool>/` | Prefect with one other tool (dbt, Snowflake, dlt, ...) |
 | `apps/<name>/` | Reference applications, such as background tasks behind a web API |
+| `patterns/<name>/` | One production pattern end to end, such as recovering a failed run |
 
 Every example follows the [example contract](../internal/example-contract.md) and is listed in [`CATALOG.yaml`](../CATALOG.yaml).
 
