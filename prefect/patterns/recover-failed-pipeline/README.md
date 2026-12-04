@@ -43,7 +43,7 @@ Wall-clock time per attempt:
   day 3, features rebuilt             10.9s  9 of 9 task runs executed
 ```
 
-If something already answers on port 4231 (say, a server you left up with `--keep-server`), the demo stops rather than mix its runs into that server's history. Stop the old server or set `DEMO_PREFECT_PORT` to another port.
+If something already answers on port 4231 (say, a server you left up with `--keep-server`), the demo stops before it deletes anything, so that server's run history stays available in the UI. Stop the old server, or set `DEMO_PREFECT_PORT` to run on another port. A demo on another port keeps its Prefect home and state in `.prefect-<port>/` and `.demo-<port>/`, so it never touches the first one.
 
 ## Run it step by step
 

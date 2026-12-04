@@ -41,14 +41,19 @@ PORT = int(os.environ.get("DEMO_PREFECT_PORT", "4231"))
 API_URL = f"http://127.0.0.1:{PORT}/api"
 UI_URL = f"http://127.0.0.1:{PORT}"
 DEPLOYMENT = "train-churn-models/nightly"
+# Each port gets its own Prefect home and demo state, so a second demo on
+# another port never touches the history of one left up with --keep-server.
+SUFFIX = "" if PORT == 4231 else f"-{PORT}"
+PREFECT_HOME = HERE / f".prefect{SUFFIX}"
+STATE_DIR = HERE / f".demo{SUFFIX}"
 BIN = Path(sys.executable).parent
 
 ENV = {k: v for k, v in os.environ.items() if not k.startswith("PREFECT_")}
 ENV.update(
-    PREFECT_HOME=str(HERE / ".prefect"),
+    PREFECT_HOME=str(PREFECT_HOME),
     PREFECT_API_URL=API_URL,
     PREFECT_UI_URL=UI_URL,
-    DEMO_STATE_DIR=str(HERE / ".demo"),
+    DEMO_STATE_DIR=str(STATE_DIR),
     # The served deployment checks for new runs every 10 seconds by default.
     # Check every second so the demo doesn't spend most of its time waiting.
     PREFECT_RUNNER_POLL_FREQUENCY="1",
@@ -76,7 +81,7 @@ def run(*cmd: str) -> subprocess.CompletedProcess:
 
 
 def start(*cmd: str, log: str) -> subprocess.Popen:
-    out = open(HERE / ".demo" / log, "w")  # noqa: SIM115
+    out = open(STATE_DIR / log, "w")  # noqa: SIM115
     return subprocess.Popen(
         cmd,
         cwd=HERE,
@@ -177,9 +182,7 @@ def print_timings(runs: list[tuple[str, str]]) -> None:
 
 
 def check_counts() -> int:
-    executed = {
-        c.stem: int(c.read_text()) for c in sorted((HERE / ".demo").glob("*.count"))
-    }
+    executed = {c.stem: int(c.read_text()) for c in sorted(STATE_DIR.glob("*.count"))}
     print("\nHow many times each step executed across all four runs:")
     for name, n in executed.items():
         print(f"  {name:<22} {n}")
@@ -204,20 +207,23 @@ def check_counts() -> int:
 
 
 def main(keep_server: bool) -> int:
-    for path in (HERE / ".prefect", HERE / ".demo"):
-        shutil.rmtree(path, ignore_errors=True)
-    (HERE / ".demo").mkdir()
-
     step("1. Start a Prefect server and serve the deployment")
+    # Check before cleaning up: a server left up with --keep-server keeps its
+    # database and results in PREFECT_HOME, and deleting them would wipe the
+    # history it was left up to show.
     try:
         server_healthy()
     except OSError:
         pass  # nothing listening, as expected
     else:
         print(
-            f"Something is already serving {API_URL}. Stop it or set DEMO_PREFECT_PORT."
+            f"Something is already serving {API_URL}. Its run history is untouched."
+            " Stop it, or set DEMO_PREFECT_PORT to run the demo on another port."
         )
         return 1
+    for path in (PREFECT_HOME, STATE_DIR):
+        shutil.rmtree(path, ignore_errors=True)
+    STATE_DIR.mkdir()
     server = start(
         str(BIN / "prefect"),
         "server",
