@@ -16,7 +16,8 @@
 5. A day of new churn outcomes lands, and a fresh run starts, as tomorrow's
    schedule would. Features load from the cross-run cache; the models retrain
    on the new labels, and the metrics artifact records the change.
-6. Trigger a run with refresh_features=True to force the features to rebuild.
+6. Day 3's outcomes land and a run with refresh_features=True forces the
+   features to rebuild.
 7. Inspect the history again, including the metrics artifact's versions, and
    check how many times each step really ran.
 
@@ -48,6 +49,9 @@ ENV.update(
     PREFECT_API_URL=API_URL,
     PREFECT_UI_URL=UI_URL,
     DEMO_STATE_DIR=str(HERE / ".demo"),
+    # The served deployment checks for new runs every 10 seconds by default.
+    # Check every second so the demo doesn't spend most of its time waiting.
+    PREFECT_RUNNER_POLL_FREQUENCY="1",
 )
 # Set before prefect is imported, so run_deployment talks to the demo server.
 os.environ.clear()
@@ -150,6 +154,28 @@ def stop(proc: subprocess.Popen) -> None:
             os.killpg(proc.pid, signal.SIGKILL)
 
 
+def print_timings(runs: list[tuple[str, str]]) -> None:
+    import asyncio
+
+    from history import attempt_summary, task_runs_for
+
+    from prefect import get_client
+
+    async def collect():
+        async with get_client() as client:
+            return [
+                (label, await task_runs_for(client, fr_id)) for label, fr_id in runs
+            ]
+
+    print("\nWall-clock time per attempt:")
+    for label, task_runs in asyncio.run(collect()):
+        for attempt, seconds, executed, total in attempt_summary(task_runs):
+            name = label if attempt == 1 else "retry of the first run"
+            print(
+                f"  {name:<34} {seconds:>5.1f}s  {executed} of {total} task runs executed"
+            )
+
+
 def check_counts() -> int:
     executed = {
         c.stem: int(c.read_text()) for c in sorted((HERE / ".demo").glob("*.count"))
@@ -183,6 +209,15 @@ def main(keep_server: bool) -> int:
     (HERE / ".demo").mkdir()
 
     step("1. Start a Prefect server and serve the deployment")
+    try:
+        server_healthy()
+    except OSError:
+        pass  # nothing listening, as expected
+    else:
+        print(
+            f"Something is already serving {API_URL}. Stop it or set DEMO_PREFECT_PORT."
+        )
+        return 1
     server = start(
         str(BIN / "prefect"),
         "server",
@@ -225,6 +260,8 @@ def main(keep_server: bool) -> int:
             return 1
         run(sys.executable, "history.py", failed_id)
 
+        runs = [("first run, fails on enterprise", failed_id)]
+
         step("5. Tomorrow: new churn outcomes land and a new flow run starts")
         run(
             sys.executable,
@@ -235,13 +272,24 @@ def main(keep_server: bool) -> int:
             "mid-market",
             "enterprise",
         )
-        trigger()
+        runs.append(("next day, features from cache", trigger()[0]))
 
-        step("6. Force the features to rebuild with refresh_features=True")
+        step("6. Day 3: force the features to rebuild with refresh_features=True")
+        run(
+            sys.executable,
+            "labels.py",
+            "--as-of",
+            "3",
+            "self-serve",
+            "mid-market",
+            "enterprise",
+        )
         last_id, _ = trigger(refresh_features=True)
+        runs.append(("day 3, features rebuilt", last_id))
 
         step("7. Run history, metrics history and what actually executed")
         run(sys.executable, "history.py", last_id)
+        print_timings(runs)
         return check_counts()
     finally:
         if runner:

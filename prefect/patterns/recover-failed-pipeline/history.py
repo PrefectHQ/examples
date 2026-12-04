@@ -94,12 +94,28 @@ async def state_counts(client, hours: int = 24) -> dict[str, int]:
     return counts
 
 
+def attempt_summary(task_runs) -> list[tuple[int, float, int, int]]:
+    """Per flow-run attempt: wall-clock seconds from its first task start to its
+    last task end, and how many of its task runs executed rather than loading
+    from cache."""
+    summary = []
+    for attempt in sorted({tr.flow_run_run_count for tr in task_runs}):
+        runs = [tr for tr in task_runs if tr.flow_run_run_count == attempt]
+        starts = [tr.start_time for tr in runs if tr.start_time]
+        ends = [tr.end_time for tr in runs if tr.end_time]
+        if starts and ends:
+            executed = sum(tr.state.name != "Cached" for tr in runs)
+            seconds = (max(ends) - min(starts)).total_seconds()
+            summary.append((attempt, seconds, executed, len(runs)))
+    return summary
+
+
 async def metrics_history(client, limit: int = 10):
     """Every version of the metrics table artifact, newest first.
 
     Each run's `evaluate` writes the same key, so this is the model's history
-    rather than the pipeline's: when a segment's churn rate moved, and which
-    flow run moved it.
+    rather than the pipeline's: when a segment's AUC or churn rate moved, and
+    which flow run moved it.
     """
     return await client.read_artifacts(
         artifact_filter=ArtifactFilter(key=ArtifactFilterKey(any_=[METRICS_KEY])),
@@ -137,10 +153,28 @@ async def main(flow_run_id: str | None = None) -> None:
         # flow_run_run_count says which attempt of the flow run a task run
         # belongs to; run_count is how many times that task run executed,
         # automatic retries included.
-        print(f"  {'flow attempt':>12}  {'task run':<22} {'state':<10} {'tries':>5}")
-        for tr in await task_runs_for(client, run.id):
+        # total_run_time is the time the task spent running, retries included;
+        # a Cached task run spends almost none.
+        task_runs = sorted(
+            await task_runs_for(client, run.id),
+            key=lambda tr: (
+                tr.flow_run_run_count,
+                tr.start_time or tr.expected_start_time,
+            ),
+        )
+        print(
+            f"  {'flow attempt':>12}  {'task run':<22} {'state':<10} {'tries':>5} {'seconds':>8}"
+        )
+        for tr in task_runs:
             print(
-                f"  {tr.flow_run_run_count:>12}  {tr.name:<22} {tr.state.name:<10} {tr.run_count:>5}"
+                f"  {tr.flow_run_run_count:>12}  {tr.name:<22} {tr.state.name:<10}"
+                f" {tr.run_count:>5} {tr.total_run_time.total_seconds():>8.1f}"
+            )
+
+        print()
+        for attempt, seconds, executed, total in attempt_summary(task_runs):
+            print(
+                f"  Attempt {attempt}: {seconds:.1f}s, {executed} of {total} task runs executed"
             )
 
         print("\n  State history:")
@@ -159,9 +193,9 @@ async def main(flow_run_id: str | None = None) -> None:
             for artifact in versions:
                 # Table artifacts store their rows as a JSON string.
                 rows = json.loads(artifact.data)
-                churn = "  ".join(f"{r['segment']}={r['base_churn']}" for r in rows)
+                auc = "  ".join(f"{r['segment']}={r['auc']:.3f}" for r in rows)
                 print(
-                    f"  {_fmt(artifact.created)}  {rows[0]['flow_run'] if rows else '':<20} {churn}"
+                    f"  {_fmt(artifact.created)}  {rows[0]['flow_run'] if rows else '':<20} AUC {auc}"
                 )
 
 

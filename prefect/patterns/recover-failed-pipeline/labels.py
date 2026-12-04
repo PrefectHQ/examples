@@ -9,21 +9,17 @@ from __future__ import annotations
 
 import argparse
 import json
-import random
 
-from pipeline import SEGMENTS, STATE_DIR
+from data import SEGMENTS, churn_outcomes
+from pipeline import STATE_DIR
 
 
 def write_labels(segment: str, as_of: int = 1) -> None:
-    # A different seed per day stands in for new churn outcomes arriving.
-    rng = random.Random(f"{segment}-{as_of}")
-    accounts = [
-        f"acct-{i:04d}" for i in range(600) if SEGMENTS[i % len(SEGMENTS)] == segment
-    ]
+    outcomes = churn_outcomes(segment, as_of)
     path = STATE_DIR / "labels" / f"{segment}.json"
     path.parent.mkdir(parents=True, exist_ok=True)
-    path.write_text(json.dumps({a: rng.random() < 0.2 for a in accounts}))
-    print(f"wrote {len(accounts)} churn labels for {segment} (as of day {as_of})")
+    path.write_text(json.dumps(outcomes))
+    print(f"wrote {len(outcomes)} churn labels for {segment} (as of day {as_of})")
 
 
 if __name__ == "__main__":
