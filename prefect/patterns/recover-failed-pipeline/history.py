@@ -149,7 +149,8 @@ async def main(flow_run_id: str | None = None) -> None:
             f"\nFlow run {run.name} ({run.id}): {run.state.name}, attempt {run.run_count}"
         )
         if ui := PREFECT_UI_URL.value():
-            print(f"  {ui}/runs/flow-run/{run.id}")
+            # The self-hosted server's V2 UI lives under /v2; V1 goes away in 3.10.
+            print(f"  {ui}/v2/runs/flow-run/{run.id}")
         # flow_run_run_count says which attempt of the flow run a task run
         # belongs to; run_count is how many times that task run executed,
         # automatic retries included.

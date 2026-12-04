@@ -231,7 +231,7 @@ def main(keep_server: bool) -> int:
     runner = None
     try:
         wait_for(server_healthy, "the Prefect server")
-        print(f"Prefect server and UI at {UI_URL}")
+        print(f"Prefect server at {UI_URL}, UI at {UI_URL}/v2")
         run(sys.executable, "labels.py", "--all-but", "enterprise")
         runner = start(sys.executable, "pipeline.py", log="serve.log")
         wait_for(deployment_ready, f"the {DEPLOYMENT} deployment")
@@ -296,7 +296,7 @@ def main(keep_server: bool) -> int:
             stop(runner)
         if keep_server:
             print(
-                f"\nServer still running at {UI_URL}. Stop it with: kill {server.pid}"
+                f"\nServer still running. UI at {UI_URL}/v2. Stop it with: kill {server.pid}"
             )
         else:
             stop(server)

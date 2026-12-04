@@ -23,7 +23,7 @@ Needs [uv](https://docs.astral.sh/uv/). No Prefect account: the demo starts its 
 
 ```bash
 uv run python main.py
-uv run python main.py --keep-server   # leave the UI up at http://127.0.0.1:4231
+uv run python main.py --keep-server   # leave the UI up at http://127.0.0.1:4231/v2
 ```
 
 It serves the deployment, then runs four flow runs and prints the run history between them:
@@ -49,7 +49,7 @@ If something already answers on port 4231 (say, a server you left up with `--kee
 
 ```bash
 export PREFECT_HOME=$PWD/.prefect PREFECT_API_URL=http://127.0.0.1:4200/api
-uv run prefect server start                                   # terminal 1, UI at http://127.0.0.1:4200
+uv run prefect server start                                   # terminal 1, UI at http://127.0.0.1:4200/v2
 uv run python labels.py --all-but enterprise
 uv run python pipeline.py                                     # terminal 2: serves train-churn-models/nightly
 uv run prefect deployment run train-churn-models/nightly --watch   # fails on enterprise
