@@ -1,6 +1,6 @@
-# syntax=docker/dockerfile:1.9
+# syntax=docker/dockerfile:1.29
 
-FROM ghcr.io/astral-sh/uv:0.13.9-python3.13-trixie-slim AS builder
+FROM ghcr.io/astral-sh/uv:0.13.13-python3.15-trixie-slim AS builder
 
 WORKDIR /app
 
@@ -11,7 +11,7 @@ ENV UV_PROJECT_ENVIRONMENT=/opt/venv
 RUN --mount=type=cache,target=/root/.cache \
     uv sync --locked --no-dev --no-install-project
 
-FROM python:3.13-slim AS runtime
+FROM python:3.15-slim AS runtime
 
 # New named volumes copy the ownership of the directory they are mounted on, so
 # the mount points must exist and belong to `app`. `docker compose watch` also
