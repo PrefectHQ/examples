@@ -5,3 +5,4 @@ targets:
   fastmcp: "==4.2.2"
 test: skip
 tags: [auth, oauth, keycloak, cimd]
+entrypoint: stage-1-api-key/src/analytics_mcp/server.py
