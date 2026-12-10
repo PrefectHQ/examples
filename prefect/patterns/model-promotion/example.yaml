@@ -1,0 +1,6 @@
+title: Promote the best candidate model
+description: Run two model evaluations on the same local fixture and pass their scores to a downstream Prefect flow that selects the winner.
+owner: "@PrefectHQ/devrel"
+targets:
+  prefect: "==3.9.5"
+tags: [ml, flows, model-promotion]
