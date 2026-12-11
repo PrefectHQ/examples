@@ -141,7 +141,7 @@ Say `raw/service_requests` is wrong. Everything downstream of it:
 uv run dg list defs --assets 'key:"raw/service_requests"+'
 ```
 
-That's 12 assets, from staging to the Hex dashboard and the Google Sheet. Narrow it down:
+That's 12 assets: the raw table itself and 11 downstream of it, from staging to the Hex dashboard and the Google Sheet. `uv run python main.py` prints the same list without loading any data. Narrow it down:
 
 ```bash
 # Only the things people outside the data team look at
@@ -180,7 +180,7 @@ Nothing bad reached the dashboard. But the question is now three questions: whic
 
 ### 4. Narrow it with column-level lineage
 
-The asset-level answer was 12 assets. But only one column broke. When dbt builds a model, the dbt component reads the compiled SQL and records which upstream columns each output column comes from, as `dagster/column_lineage` metadata. The Python assets in `analytics/` record theirs by hand. [`impact.py`](impact.py) follows that metadata downstream from one column:
+The asset-level answer was 11 assets downstream. But only one column broke. When dbt builds a model, the dbt component reads the compiled SQL and records which upstream columns each output column comes from, as `dagster/column_lineage` metadata. The Python assets in `analytics/` record theirs by hand. [`impact.py`](impact.py) follows that metadata downstream from one column:
 
 ```
 $ uv run python impact.py raw/service_requests closed_date
