@@ -14,6 +14,12 @@ populating them. Name them either way:
 
   Every partition loaded while it is set comes in broken.
 
+Name ``<table>:outage`` instead (``weather_daily:outage``) and the source
+API is down: the load fails with an HTTP 503 after its retries. The outage
+lasts only for the run that names it. A re-execution of that run, which
+inherits its tags, sees the API back up, so "re-execute from failure"
+recovers it the way it would after a real outage.
+
 Nothing else in the project knows about this module.
 """
 
@@ -21,15 +27,31 @@ import os
 from collections.abc import Mapping
 
 import pandas as pd
+import requests
 
 RUN_TAG = "simulate_upstream_incident"
 ENV_VAR = "SIMULATE_UPSTREAM_INCIDENT"
 
 
-def dropped_columns(table: str, run_tags: Mapping[str, str] | None = None) -> set[str]:
+def _entries(run_tags: Mapping[str, str] | None) -> list[str]:
     specs = [(run_tags or {}).get(RUN_TAG, ""), os.environ.get(ENV_VAR, "")]
-    entries = [e.strip() for spec in specs for e in spec.split(",") if e.strip()]
-    return {e.split(".", 1)[1] for e in entries if e.startswith(f"{table}.")}
+    return [e.strip() for spec in specs for e in spec.split(",") if e.strip()]
+
+
+def dropped_columns(table: str, run_tags: Mapping[str, str] | None = None) -> set[str]:
+    return {e.split(".", 1)[1] for e in _entries(run_tags) if e.startswith(f"{table}.")}
+
+
+def raise_if_outage(
+    table: str, url: str, run_tags: Mapping[str, str] | None, parent_run_id: str | None
+) -> None:
+    """Fail like the source API would during an outage, except on a re-execution."""
+    if f"{table}:outage" in _entries(run_tags) and parent_run_id is None:
+        response = requests.Response()
+        response.status_code = 503
+        response.reason = "Service Unavailable"
+        response.url = url
+        response.raise_for_status()
 
 
 def apply(
