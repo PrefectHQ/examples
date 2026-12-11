@@ -1,0 +1,33 @@
+type: nyc_311_lineage.components.socrata_dataset_component.SocrataDatasetComponent
+
+attributes:
+  asset_key: raw/service_requests
+  description: NYC 311 service requests, one partition per day they were opened.
+  dataset_id: erm2-nwe9
+  upstream: [nyc_open_data/311_service_requests]
+  owners: [team:data-platform]
+  date_column: created_date
+  columns:
+    - unique_key
+    - created_date
+    - closed_date
+    - agency
+    - agency_name
+    - complaint_type
+    - descriptor
+    - status
+    - borough
+    - incident_zip
+    - latitude
+    - longitude
+  checks:
+    - name: closed_requests_have_closed_date
+      description: Every request with status Closed has a closed_date.
+      failing_rows: status = 'Closed' and closed_date is null
+      # A handful of real records break this every week. Hundreds don't.
+      max_failing_pct: 1
+      blocking: true
+    - name: has_created_date
+      description: Every request has a created_date.
+      failing_rows: created_date is null
+      blocking: true

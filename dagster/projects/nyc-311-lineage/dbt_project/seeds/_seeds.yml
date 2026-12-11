@@ -1,0 +1,9 @@
+version: 2
+
+seeds:
+  - name: agency_sla_targets
+    description: Target p90 hours to close per agency, kept by the ops reporting team. Illustrative values, not official NYC targets.
+    config:
+      meta:
+        dagster:
+          owners: ["team:ops-reporting"]

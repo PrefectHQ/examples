@@ -1,0 +1,7 @@
+nyc_311:
+  target: dev
+  outputs:
+    dev:
+      type: duckdb
+      path: "{{ env_var('DUCKDB_PATH', '../data/nyc_311.duckdb') }}"
+      threads: 1

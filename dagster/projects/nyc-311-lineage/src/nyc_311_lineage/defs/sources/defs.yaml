@@ -1,0 +1,28 @@
+# The public datasets this project reads. Dagster doesn't produce them, so
+# they're external assets: they appear in the lineage graph, and the
+# ingestion assets depend on them, but Dagster never materializes them.
+type: nyc_311_lineage.components.external_assets_component.ExternalAssetsComponent
+
+attributes:
+  assets:
+    - key: nyc_open_data/311_service_requests
+      description: 311 Service Requests from 2020 to Present, published by NYC's Office of Technology and Innovation.
+      group_name: sources
+      kinds: [socrata]
+      owners: [team:data-platform]
+      metadata:
+        url: https://data.cityofnewyork.us/d/erm2-nwe9
+    - key: nyc_open_data/population_by_borough
+      description: New York City Population by Borough, 1950 - 2040.
+      group_name: sources
+      kinds: [socrata]
+      owners: [team:data-platform]
+      metadata:
+        url: https://data.cityofnewyork.us/d/xywu-7bv9
+    - key: open_meteo/weather_api
+      description: Open-Meteo's free weather API, daily values for Central Park.
+      group_name: sources
+      kinds: [api]
+      owners: [team:data-platform]
+      metadata:
+        url: https://open-meteo.com/en/docs

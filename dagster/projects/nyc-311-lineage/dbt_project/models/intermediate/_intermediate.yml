@@ -1,0 +1,10 @@
+version: 2
+
+models:
+  - name: int_service_requests_enriched
+    description: Service requests with a complaint category and time to close.
+    columns:
+      - name: complaint_category
+        description: noise, heat, street, parking, sanitation, water or other.
+      - name: hours_to_close
+        description: Hours from created_at to closed_at. Null while the request is open.
