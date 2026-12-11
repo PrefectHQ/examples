@@ -1,0 +1,13 @@
+type: nyc_311_lineage.components.socrata_dataset_component.SocrataDatasetComponent
+
+attributes:
+  asset_key: raw/borough_population
+  description: NYC population by borough and decade.
+  dataset_id: xywu-7bv9
+  upstream: [nyc_open_data/population_by_borough]
+  owners: [team:data-platform]
+  columns: [age_group, borough, _2020]
+  checks:
+    - name: has_2020_population
+      description: Every borough row has a 2020 population.
+      failing_rows: _2020 is null

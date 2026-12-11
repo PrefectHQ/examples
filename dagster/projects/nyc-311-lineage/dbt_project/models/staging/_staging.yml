@@ -1,0 +1,46 @@
+version: 2
+
+models:
+  - name: stg_service_requests
+    description: One row per 311 service request, typed and cleaned.
+    columns:
+      - name: request_id
+        description: The 311 unique key.
+        data_tests: [unique, not_null]
+      - name: created_at
+        description: When the request was opened.
+        data_tests: [not_null]
+      - name: closed_at
+        description: When the agency closed the request. Null while it's open.
+      - name: agency
+        description: Agency acronym, such as NYPD or DSNY.
+      - name: borough
+        description: Borough of the incident, or UNSPECIFIED.
+        data_tests:
+          - accepted_values:
+              arguments:
+                values: [BRONX, BROOKLYN, MANHATTAN, QUEENS, STATEN ISLAND, UNSPECIFIED]
+      - name: complaint_type
+        description: 311 complaint type, such as "Noise - Residential".
+      - name: status
+        description: Open, In Progress, Closed and so on.
+  - name: stg_weather_daily
+    description: One row per day of Central Park weather.
+    columns:
+      - name: weather_date
+        data_tests: [unique, not_null]
+      - name: temp_max_c
+        description: Daily high in °C.
+      - name: temp_min_c
+        description: Daily low in °C.
+      - name: precipitation_mm
+        description: Total rain and snow, in mm.
+      - name: snowfall_cm
+        description: Snowfall in cm.
+  - name: stg_borough_population
+    description: 2020 census population for each of the five boroughs.
+    columns:
+      - name: borough
+        data_tests: [unique, not_null]
+      - name: population
+        data_tests: [not_null]

@@ -1,0 +1,36 @@
+version: 2
+
+models:
+  - name: fct_requests_daily
+    description: Requests per day, borough and complaint category.
+    meta:
+      dagster:
+        owners: ["team:city-analytics"]
+  - name: fct_agency_response_times
+    description: Volume, share closed, and median and p90 hours to close, per agency.
+    meta:
+      dagster:
+        owners: ["team:ops-reporting"]
+    columns:
+      - name: agency
+        data_tests: [unique, not_null]
+      - name: p90_hours_to_close
+        description: 90th-percentile hours to close. Null if the agency closed nothing.
+  - name: agency_sla_breaches
+    description: Agencies whose p90 time to close is over the target in the agency_sla_targets seed.
+    meta:
+      dagster:
+        owners: ["team:ops-reporting"]
+    columns:
+      - name: p90_hours_to_close
+        data_tests: [not_null]
+  - name: mart_complaints_vs_weather
+    description: Daily heat, noise and street complaints next to the day's weather.
+    meta:
+      dagster:
+        owners: ["team:city-analytics"]
+  - name: mart_requests_per_capita
+    description: Requests per 10,000 residents, per borough.
+    meta:
+      dagster:
+        owners: ["team:city-analytics"]

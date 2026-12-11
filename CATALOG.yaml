@@ -2,6 +2,34 @@
 # Change an example's frontmatter or example.yaml, then regenerate.
 # See internal/example-contract.md.
 examples:
+- slug: nyc-311-lineage
+  path: dagster/projects/nyc-311-lineage
+  kind: folder
+  title: Asset lineage and downstream impact analysis
+  description: A Dagster components project on public NYC 311 and weather data that answers "what does this broken dataset affect?" with asset selection and dbt column-level lineage.
+  product:
+  - dagster
+  status: maintained
+  test: run
+  owner: '@PrefectHQ/devrel'
+  targets:
+    dagster: ==1.13.32
+    dagster-dbt: ==0.29.32
+  requires_secrets: []
+  timeout: 900
+  tags:
+  - lineage
+  - column-lineage
+  - impact-analysis
+  - components
+  - dbt
+  - duckdb
+  - asset-checks
+  - external-assets
+  - partitions
+  - freshness
+  - declarative-automation
+  - public-data
 - slug: mcp-auth-analytics
   path: fastmcp/servers/mcp-auth-analytics
   kind: folder
