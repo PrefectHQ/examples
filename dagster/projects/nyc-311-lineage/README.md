@@ -170,7 +170,7 @@ SIMULATE_UPSTREAM_INCIDENT=service_requests.closed_date \
 
 In the UI, hosted or local, launch the run with the tag `simulate_upstream_incident=service_requests.closed_date` instead. The tag affects only that run, so nothing has to be unset afterwards.
 
-The run fails on purpose. The `closed_requests_have_closed_date` check in [`service_requests/defs.yaml`](src/nyc_311_lineage/defs/ingest/service_requests/defs.yaml) allows 1% of closed requests to lack a closed date, since real data has a few every day, and this time 100% do. The check is `blocking: true`, and the component writes, audits and then publishes. So:
+The run fails on purpose. The `closed_requests_have_closed_date` check in [`service_requests/defs.yaml`](src/nyc_311_lineage/defs/ingest/service_requests/defs.yaml) lets up to 1% of a day's rows be closed requests without a closed date, since real data has a few every day. This time every closed request lacks one, about half the day's rows. The check is `blocking: true`, and the component writes, audits and then publishes. So:
 
 - the day's rows are checked before they're written, and `raw.service_requests` keeps its other days untouched;
 - the 2026-12-08 partition of every daily dbt model downstream doesn't run, and neither do the rolling summaries, because none of their inputs updated;
