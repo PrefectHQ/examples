@@ -237,7 +237,24 @@ Everything above runs on open-source Dagster. Hosted Dagster adds the parts that
 | A missed deadline shows as the asset's freshness state | An asset alert policy can also fire when an asset's freshness fails, so the ops team hears about the 9am export before the meeting ([docs](https://docs.dagster.io/guides/observe/alerts/alert-policy-types)) |
 | Impact of a code change: diff it yourself | Branch deployments mark what a pull request changed; `changed_in_branch:ANY` selects it, and `changed_in_branch:ANY+` adds everything downstream of the change ([docs](https://docs.dagster.io/deployment/dagster-plus/deploying-code/branch-deployments/change-tracking)) |
 
-### 8. Ask an agent instead of clicking
+### 8. A different failure: the source API is down
+
+The `closed_date` incident is bad data. The other common failure is a step that raises an error. Name `weather_daily:outage` in the same tag, and the weather load fails with an HTTP 503 as if Open-Meteo were down:
+
+```bash
+SIMULATE_UPSTREAM_INCIDENT=weather_daily:outage \
+  uv run dg launch --assets 'tag:daily' --partition 2026-12-07
+```
+
+What the run shows:
+
+- `raw__service_requests` succeeds and its checks pass.
+- `raw__weather_daily` fails after its retry policy's three attempts. The error's first line is `Exceeded max_retries of 2`; the cause under it is `HTTPError: 503 Server Error: Service Unavailable`, with the stack trace pointing at `weather.py`.
+- `dbt_daily` never starts: "Dependencies for step dbt_daily failed: ['raw__weather_daily']. Not executing."
+
+Recover by re-executing the run **from failure** in the UI. Only the weather step and the dbt step run; the 311 data isn't fetched again. The outage applies only to the run that names it, so the re-execution, which inherits the run's tags, sees the API back up. ([`incidents.py`](src/nyc_311_lineage/incidents.py) checks the run's parent ID.)
+
+### 9. Ask an agent instead of clicking
 
 Hosted Dagster runs an MCP server (in beta) at `https://mcp.agent.dagster.cloud/mcp`, so an agent like Claude Code can run every step of this walkthrough for you. Connect it once and sign in with OAuth; the agent gets your own permissions ([docs](https://dagster.io/docs/getting-started/ai-tools/dagster-mcp)):
 
@@ -252,6 +269,7 @@ Then ask in plain words. Each prompt below maps to tools the server exposes:
 | "Backfill the daily assets for the last two weeks and tell me when it's done." | `launch_asset_backfill`, then `get_backfill_status` |
 | "Simulate the closed_date incident on 2026-12-08." | `launch_asset_run` with the `simulate_upstream_incident` tag |
 | "Why did that run fail?" | `get_run_logs`, `list_asset_checks` |
+| "Re-execute it from failure." | `rerun_run` with `FROM_FAILURE` |
 | "Which assets use `closed_date` from the 311 table?" | `get_column_lineage` on the downstream assets |
 | "Alert the ops team when anything downstream of the 311 table fails a check." | `create_or_update_alert_policy` |
 | "Open an issue for the incident and link the failed run." | `create_issue`, `add_link_to_issue` |
