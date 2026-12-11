@@ -1,0 +1,8 @@
+{
+  "labels": [0, 1, 1, 0, 0, 1, 1, 0],
+  "predictions_by_model": {
+    "baseline-v1": [0, 1, 0, 0, 0, 1, 0, 0],
+    "candidate-v2": [0, 1, 1, 0, 0, 1, 0, 0]
+  },
+  "expected_model_id": "candidate-v2"
+}
