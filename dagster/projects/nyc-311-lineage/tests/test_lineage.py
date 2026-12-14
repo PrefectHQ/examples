@@ -173,3 +173,16 @@ def test_incident_can_come_from_a_run_tag(monkeypatch):
     assert incidents.dropped_columns("service_requests", tags) == {"closed_date"}
     assert incidents.dropped_columns("borough_population", tags) == set()
     assert incidents.dropped_columns("service_requests", {}) == set()
+
+
+def test_outage_fails_the_first_run_but_not_its_reexecution(monkeypatch):
+    import pytest
+    import requests
+
+    monkeypatch.delenv(incidents.ENV_VAR, raising=False)
+    tags = {incidents.RUN_TAG: "weather_daily:outage"}
+    with pytest.raises(requests.HTTPError, match="503"):
+        incidents.raise_if_outage("weather_daily", "https://example.test", tags, None)
+    incidents.raise_if_outage("weather_daily", "https://example.test", tags, "parent-run")
+    incidents.raise_if_outage("service_requests", "https://example.test", tags, None)
+    assert incidents.dropped_columns("weather_daily", tags) == set()

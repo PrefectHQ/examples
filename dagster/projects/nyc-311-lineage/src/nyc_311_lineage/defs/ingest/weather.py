@@ -11,7 +11,7 @@ import pandas as pd
 import requests
 from dagster_duckdb import DuckDBResource
 
-from nyc_311_lineage import policies
+from nyc_311_lineage import incidents, policies
 
 DAILY_FIELDS = ["temperature_2m_max", "temperature_2m_min", "precipitation_sum", "snowfall_sum"]
 
@@ -40,6 +40,9 @@ def weather_daily(
     # covers everything older.
     recent = first >= date.today() - timedelta(days=80)
     host = "api.open-meteo.com/v1/forecast" if recent else "archive-api.open-meteo.com/v1/archive"
+    incidents.raise_if_outage(
+        "weather_daily", f"https://{host}", context.run.tags, context.run.parent_run_id
+    )
     response = requests.get(
         f"https://{host}",
         params={
