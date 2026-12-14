@@ -64,7 +64,7 @@ It's a [Dagster components](https://docs.dagster.io/guides/build/components) pro
 | `analytics/` | A per-borough forecast and a CSV export, both with column lineage | Plain `@asset`s that attach `dagster/column_lineage` |
 | `consumers/` | The Hex dashboard and the Google Sheet that people read | `ExternalAssetsComponent` |
 
-Every asset has an owner (`team:data-platform`, `team:city-analytics` or `team:ops-reporting`), so an impact query also tells you who to tell.
+Every raw table, mart, export and dashboard has an owner (`team:data-platform`, `team:city-analytics` or `team:ops-reporting`), so an impact query also tells you who to tell. The staging and intermediate dbt models in between have none.
 
 ### Partitions, automation and deadlines
 
