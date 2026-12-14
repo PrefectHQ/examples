@@ -1,6 +1,6 @@
 # Promote the best candidate model
 
-Targets Prefect 3.9.5 and Python 3.12+.
+Targets Prefect 3.9.8 and Python 3.12+.
 
 A candidate model gets seven of eight predictions right. The current model gets six right. Would you promote the candidate if its one mistake meant missing a positive case?
 
