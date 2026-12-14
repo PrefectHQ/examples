@@ -1,0 +1,14 @@
+{
+  "Batch A": {
+    "labels":                [0, 1, 1, 0, 0, 1, 1, 0],
+    "baseline_predictions":  [1, 1, 1, 1, 0, 1, 1, 0],
+    "candidate_predictions": [0, 1, 1, 1, 0, 1, 1, 0],
+    "expected_model_id": "candidate-v2"
+  },
+  "Batch B": {
+    "labels":                [0, 1, 1, 0, 0, 1, 1, 0],
+    "baseline_predictions":  [1, 1, 1, 1, 0, 1, 1, 0],
+    "candidate_predictions": [0, 1, 1, 0, 0, 1, 0, 0],
+    "expected_model_id": "baseline-v1"
+  }
+}

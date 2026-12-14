@@ -1,6 +1,6 @@
 # Asset lineage and downstream impact analysis with NYC 311 data
 
-Targets Dagster 1.13.32, dagster-dbt 0.29.32, dbt-duckdb 1.11.1 and Python 3.11 to 3.14.
+Targets Dagster 1.13.32, dagster-dbt 0.29.32, dbt-duckdb 1.11.1 and Python 3.12 to 3.14.
 
 A small city-operations warehouse built from public data, with lineage you can query. It answers two questions:
 
