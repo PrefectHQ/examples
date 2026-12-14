@@ -12,6 +12,7 @@ in the table.
 
 import io
 import os
+import re
 import time
 from datetime import timedelta
 
@@ -19,9 +20,15 @@ import dagster as dg
 import pandas as pd
 import requests
 from dagster_duckdb import DuckDBResource
-from pydantic import Field
+from pydantic import Field, field_validator
 
 from nyc_311_lineage import incidents, policies
+
+# Schema, table and column names go into DuckDB and SoQL queries unquoted, so
+# they must be plain identifiers.
+_IDENTIFIER = re.compile(r"[A-Za-z_][A-Za-z0-9_]*")
+_DATASET_ID = re.compile(r"[a-z0-9]{4}-[a-z0-9]{4}")
+_HOSTNAME = re.compile(r"[A-Za-z0-9-]+(\.[A-Za-z0-9-]+)+")
 
 
 class RowCheck(dg.Model):
@@ -29,7 +36,12 @@ class RowCheck(dg.Model):
 
     name: str
     description: str
-    failing_rows: str = Field(description="A SQL condition that matches bad rows.")
+    failing_rows: str = Field(
+        description=(
+            "A DuckDB SQL condition that matches bad rows. It runs as written, "
+            "so it must come from the project's own defs.yaml."
+        )
+    )
     max_failing_pct: float = Field(
         default=0.0,
         description="Percent of rows allowed to match. Public data is rarely perfect.",
@@ -63,6 +75,42 @@ class SocrataDatasetComponent(dg.Component, dg.Model, dg.Resolvable):
         description="Keys of the external assets this dataset is read from.",
     )
     checks: list[RowCheck] = Field(default_factory=list)
+
+    @field_validator("asset_key")
+    @classmethod
+    def _check_asset_key(cls, value: str) -> str:
+        path = dg.AssetKey.from_user_string(value).path
+        if not all(_IDENTIFIER.fullmatch(part) for part in path):
+            raise ValueError(f"asset_key parts must be SQL identifiers, got {value!r}")
+        return value
+
+    @field_validator("dataset_id")
+    @classmethod
+    def _check_dataset_id(cls, value: str) -> str:
+        if not _DATASET_ID.fullmatch(value):
+            raise ValueError(f"dataset_id must look like erm2-nwe9, got {value!r}")
+        return value
+
+    @field_validator("domain")
+    @classmethod
+    def _check_domain(cls, value: str) -> str:
+        if not _HOSTNAME.fullmatch(value):
+            raise ValueError(f"domain must be a hostname, got {value!r}")
+        return value
+
+    @field_validator("columns")
+    @classmethod
+    def _check_columns(cls, value: list[str]) -> list[str]:
+        if bad := [c for c in value if not _IDENTIFIER.fullmatch(c)]:
+            raise ValueError(f"columns must be SQL identifiers, got {bad}")
+        return value
+
+    @field_validator("date_column")
+    @classmethod
+    def _check_date_column(cls, value: str | None) -> str | None:
+        if value is not None and not _IDENTIFIER.fullmatch(value):
+            raise ValueError(f"date_column must be a SQL identifier, got {value!r}")
+        return value
 
     @property
     def key(self) -> dg.AssetKey:
