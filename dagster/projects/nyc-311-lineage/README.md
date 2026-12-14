@@ -239,12 +239,9 @@ Everything above runs on open-source Dagster. Hosted Dagster adds the parts that
 
 ### 8. A different failure: the source API is down
 
-The `closed_date` incident is bad data. The other common failure is a step that raises an error. Name `weather_daily:outage` in the same tag, and the weather load fails with an HTTP 503 as if Open-Meteo were down:
+The `closed_date` incident is bad data. The other common failure is a step that raises an error. Name `weather_daily:outage` in the same tag, and the weather load fails with an HTTP 503 as if Open-Meteo were down.
 
-```bash
-SIMULATE_UPSTREAM_INCIDENT=weather_daily:outage \
-  uv run dg launch --assets 'tag:daily' --partition 2026-12-07
-```
+Launch this one from the UI, local (`dg dev`) or hosted, so the UI can re-execute it afterwards; a run started with `dg launch` can't be re-executed from failure there. Select the daily assets (`tag:daily`), click **Materialize**, choose the 2026-12-07 partition and add the tag `simulate_upstream_incident=weather_daily:outage` before you launch.
 
 What the run shows:
 
