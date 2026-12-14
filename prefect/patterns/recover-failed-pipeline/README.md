@@ -1,6 +1,6 @@
 # Recover failed pipeline steps and inspect run history
 
-Targets Prefect 3.9.5 and Python 3.12+.
+Targets Prefect 3.9.8 and Python 3.12+.
 
 A churn-model training flow, served as a deployment, that trains a scikit-learn logistic regression per customer segment on synthetic usage data ([`data.py`](data.py)). It fails in the two ways production pipelines usually do. These are the Prefect features that get you from the failure back to a finished run:
 

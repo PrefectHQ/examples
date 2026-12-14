@@ -41,7 +41,7 @@ examples:
   test: skip
   owner: '@PrefectHQ/devrel'
   targets:
-    fastmcp: ==4.2.2
+    fastmcp: ==4.2.9
   requires_secrets: []
   timeout: 600
   tags:
@@ -60,7 +60,7 @@ examples:
   test: run
   owner: '@PrefectHQ/devrel'
   targets:
-    prefect: ==3.9.5
+    prefect: ==3.9.8
   requires_secrets: []
   timeout: 600
   tags:
@@ -78,7 +78,7 @@ examples:
   test: run
   owner: '@PrefectHQ/devrel'
   targets:
-    prefect: ==3.9.5
+    prefect: ==3.9.8
   requires_secrets: []
   timeout: 600
   tags:
