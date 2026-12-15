@@ -1,0 +1,19 @@
+.venv/
+.env
+__pycache__/
+.pytest_cache/
+
+# Local Dagster instance, dg telemetry and the dbt manifest Dagster caches
+.dagster_home/
+.dg/
+src/**/.local_defs_state/
+
+# The DuckDB warehouse and CSV exports
+data/
+
+# dbt build output
+dbt_project/target/
+dbt_project/logs/
+dbt_project/dbt_packages/
+dbt_project/.user.yml
+.ruff_cache/

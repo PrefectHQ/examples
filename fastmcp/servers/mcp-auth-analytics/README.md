@@ -1,6 +1,6 @@
 # MCP authentication: API keys, OAuth and roles
 
-Targets FastMCP 4.2.2, Keycloak 26.8.2 and Python 3.12+.
+Targets FastMCP 4.2.9, Keycloak 26.8.2 and Python 3.12+.
 
 One [FastMCP](https://gofastmcp.com) server over a synthetic analytics warehouse (accounts, users, events, invoices), secured in three stages. It's the companion code for the article *MCP authentication: OAuth vs API keys, explained*.
 

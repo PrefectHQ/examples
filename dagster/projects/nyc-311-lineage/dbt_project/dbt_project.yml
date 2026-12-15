@@ -1,0 +1,32 @@
+name: nyc_311
+version: "1.0.0"
+profile: nyc_311
+
+model-paths: ["models"]
+seed-paths: ["seeds"]
+target-path: "target"
+clean-targets: ["target", "dbt_packages"]
+
+# Dagster passes the partition's window as start_date and end_date. Running
+# dbt by hand without them rebuilds every day in the raw tables.
+vars:
+  start_date: "1900-01-01"
+  end_date: "2999-01-01"
+  # Days of history the rolling marts summarize.
+  rolling_days: 14
+
+models:
+  nyc_311:
+    staging:
+      +materialized: view
+      +schema: staging
+    intermediate:
+      +materialized: view
+      +schema: intermediate
+    marts:
+      +materialized: table
+      +schema: marts
+
+seeds:
+  nyc_311:
+    +schema: reference

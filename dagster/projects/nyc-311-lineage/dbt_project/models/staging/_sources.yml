@@ -1,0 +1,24 @@
+version: 2
+
+# Raw tables that Dagster loads into DuckDB. Each source table's asset key is
+# set to the key of the Dagster asset that writes it, so the lineage runs
+# straight from the ingestion assets into dbt with no hand-written deps.
+sources:
+  - name: raw
+    schema: raw
+    tables:
+      - name: service_requests
+        description: NYC 311 service requests for the last N days, loaded from NYC Open Data.
+        meta:
+          dagster:
+            asset_key: ["raw", "service_requests"]
+      - name: borough_population
+        description: NYC population by borough, 1950 to 2040, from NYC Open Data.
+        meta:
+          dagster:
+            asset_key: ["raw", "borough_population"]
+      - name: weather_daily
+        description: Daily weather in Central Park from the Open-Meteo archive API.
+        meta:
+          dagster:
+            asset_key: ["raw", "weather_daily"]

@@ -1,0 +1,22 @@
+# Where the data ends up outside Dagster. Declaring them here means a broken
+# upstream table shows its impact all the way to the people who read it.
+type: nyc_311_lineage.components.external_assets_component.ExternalAssetsComponent
+
+attributes:
+  assets:
+    - key: hex/city_ops_dashboard
+      description: The City Ops dashboard in Hex. Read every morning by borough operations leads.
+      group_name: consumers
+      kinds: [hex]
+      owners: [team:city-analytics]
+      deps:
+        - marts/mart_complaints_vs_weather
+        - marts/mart_requests_per_capita
+        - analytics/borough_request_forecast
+    - key: google_sheets/agency_sla_tracker
+      description: The agency SLA tracker in Google Sheets, reviewed in the weekly ops meeting.
+      group_name: consumers
+      kinds: [googlesheets]
+      owners: [team:ops-reporting]
+      deps:
+        - exports/agency_sla_report

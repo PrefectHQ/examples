@@ -1,0 +1,8 @@
+title: Asset lineage and downstream impact analysis
+description: A Dagster components project on public NYC 311 and weather data that answers "what does this broken dataset affect?" with asset selection and dbt column-level lineage.
+owner: "@PrefectHQ/devrel"
+targets:
+  dagster: "==1.13.32"
+  dagster-dbt: "==0.29.32"
+timeout: 900
+tags: [lineage, column-lineage, impact-analysis, components, dbt, duckdb, asset-checks, external-assets, partitions, freshness, declarative-automation, public-data]

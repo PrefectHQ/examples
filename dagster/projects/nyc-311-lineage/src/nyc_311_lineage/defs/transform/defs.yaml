@@ -1,0 +1,57 @@
+# The dbt project becomes one asset per model and seed, and each dbt test
+# becomes an asset check. Dagster reads the dependencies from dbt's ref()
+# and source() calls, so nobody maintains lineage by hand.
+#
+# Two components load the same dbt project. Models tagged `daily` are
+# partitioned by day, like the raw tables they read (DbtSliceComponent
+# applies policies.DAILY to them), and Dagster passes each run's window to
+# dbt as vars. The rest are rolling summaries rebuilt in full. One dbt
+# component can't mix the two, so each gets its own.
+type: nyc_311_lineage.components.dbt_slice_component.DbtSliceComponent
+template_vars_module: nyc_311_lineage.policies
+
+attributes:
+  project: "{{ dbt_project_dir }}"
+  select: tag:daily
+  op:
+    name: dbt_daily
+    # A backfill of many days is one dbt build over the whole window.
+    backfill_policy:
+      type: single_run
+  cli_args:
+    - build
+    - --vars:
+        start_date: "{{ partition_time_window.start.strftime('%Y-%m-%d') }}"
+        end_date: "{{ partition_time_window.end.strftime('%Y-%m-%d') }}"
+  # column_metadata records each model's columns and, from the compiled SQL,
+  # which upstream columns each one is built from (column-level lineage).
+  include_metadata:
+    - column_metadata
+    - row_count
+  translation:
+    key: "{{ node.schema }}/{{ node.name }}"
+    group_name: "{{ node.schema }}"
+    automation_condition: "{{ on_upstream_update }}"
+    freshness_policy: "{{ marts_due }}"
+
+---
+
+type: nyc_311_lineage.components.dbt_slice_component.DbtSliceComponent
+template_vars_module: nyc_311_lineage.policies
+
+attributes:
+  project: "{{ dbt_project_dir }}"
+  exclude: tag:daily
+  op:
+    name: dbt_rolling
+  cli_args:
+    - build
+  include_metadata:
+    - column_metadata
+    - row_count
+  translation:
+    key: "{{ node.schema }}/{{ node.name }}"
+    group_name: "{{ node.schema }}"
+    automation_condition: "{{ rollup_on_upstream_update }}"
+    # The seed and the census population change once a decade: no deadline.
+    freshness_policy: "{{ marts_due if node.schema == 'marts' else None }}"
