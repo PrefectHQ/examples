@@ -17,7 +17,6 @@ Last checked: 23 November 2026. See [How this was checked](#how-this-was-checked
 | `flows/hello_world.py:hello` | `PrefectHQ/prefect` `integration-tests/test_deploy.py` | Clones this repo with `GitRepository` and deploys the flow |
 | `flows/hello_world.py:hello`, `flows/whoami.py:whoami` | `PrefectHQ/prefect` `integration-tests/test_load_flows_concurrently.py` | Clones this repo and loads both flows concurrently |
 | `flows/hello_world.py:hello` | `PrefectHQ/prefect-operator` `deploy/samples/deployment_end-to-end.yaml` | Sample deployment pulls from `main` |
-| `flows/hello-world.py:hello`, `flows/whoami.py:whoami` | `PrefectHQ/nebula` (private) `client-compatibility/flows/load_flows_concurrently.py` | Loads both flows. **`flows/hello-world.py` (hyphen) does not exist in this repo**, so this check may already be failing |
 | `flows/hello_world.py:hello` | Prefect docs, `docs/v3/how-to-guides/deployment_infra/run-flows-in-local-processes.mdx` | Code sample using `flow.from_source` |
 | `apps/background-tasks/` | Prefect docs, `docs/v3/advanced/background-tasks.mdx` | Links to `tree/main/apps/background-tasks` |
 
