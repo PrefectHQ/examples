@@ -2,7 +2,7 @@
 
 Tested with Python 3.12.16, Dagster 1.13.33 and Prefect 3.9.8. Use [uv](https://docs.astral.sh/uv/) and Python 3.12 or 3.13. Run commands from `stacks/scheduled-workflows`.
 
-The February 3 file is missing at 06:00 UTC on February 4. Should the report fail, skip that day or wait for delivery? Try each policy against the same files with [Dagster](definitions.py) and [Prefect](flows.py). Each line represents one order.
+The February 3 file is missing at 06:00 UTC on February 4. Should the report fail, skip that day or wait for delivery? Try each policy against the same files with [Dagster](src/scheduled_workflows/dagster_app/) and [Prefect](src/scheduled_workflows/prefect_app/). Each line represents one order.
 
 ## Run the comparison
 
@@ -21,6 +21,30 @@ uv run --locked python main.py
 
 The first policy fails if the file is missing. The second leaves a gap until you repair it. Only the third keeps checking older dates.
 
+## Where to find the code
+
+Both implementations share [orders.py](src/scheduled_workflows/orders.py), which reads files from `inbox/` in the working directory. Run each terminal from the project root so both processes see the same files.
+
+```text
+src/scheduled_workflows/
+├── orders.py
+├── dagster_app/
+│   ├── definitions.py
+│   └── defs/
+│       ├── assets.py
+│       ├── jobs.py
+│       ├── schedules.py
+│       └── sensors.py
+└── prefect_app/
+    ├── flows.py
+    ├── deployments.py
+    └── backfill.py
+```
+
+Dagster loads the [definitions](src/scheduled_workflows/dagster_app/definitions.py) from `defs/`. To change the clock time, edit [schedules.py](src/scheduled_workflows/dagster_app/defs/schedules.py). To change how deliveries trigger runs, edit [sensors.py](src/scheduled_workflows/dagster_app/defs/sensors.py).
+
+Prefect keeps the report and polling [flows](src/scheduled_workflows/prefect_app/flows.py) separate from their [deployment schedules](src/scheduled_workflows/prefect_app/deployments.py). The [backfill flow](src/scheduled_workflows/prefect_app/backfill.py) calls the same report for every date in the range.
+
 ## Watch a delivery
 
 Start either or both systems on the same machine. Keep each long-running command in its own terminal. Use one trigger policy per system to avoid overlapping runs.
@@ -28,7 +52,8 @@ Start either or both systems on the same machine. Keep each long-running command
 ### Dagster
 
 ```sh
-uv run --locked dg dev -f definitions.py
+uv run --locked dg check defs
+uv run --locked dg dev
 ```
 
 Open the printed URL. Under **Automation**, enable only `on_delivery`. To try a time-based policy later, turn the sensor off and enable `report_schedule` or `if_ready`. Preview a tick to check the date.
@@ -46,7 +71,7 @@ In another terminal, point the runner at that server and serve the polling and r
 
 ```sh
 export PREFECT_API_URL=http://127.0.0.1:4282/api
-uv run --locked python flows.py delivery
+uv run --locked serve-orders delivery
 ```
 
 Open [Deployments](http://127.0.0.1:4282/deployments). To try a clock schedule, stop the runner with Ctrl+C and replace `delivery` with `daily` or `if-ready`. Check the active schedules before switching modes.
@@ -69,13 +94,13 @@ Turn off the sensor and stop the Prefect runner. Keep the webservers running. Cr
 ```sh
 printf 'A100\n' > inbox/orders-2026-02-02.txt
 export PREFECT_API_URL=http://127.0.0.1:4282/api
-uv run --locked python -c 'from flows import backfill; print(backfill("2026-02-02", "2026-02-03"))'
+uv run --locked backfill-orders 2026-02-02 2026-02-03
 ```
 
 In Dagster, open `daily_orders`, select February 2 and 3, 2026 and launch a backfill. Compare the partition counts with the Prefect output. Stop both servers with Ctrl+C when finished.
 
 ## What changes in production?
 
-[The shared reader](orders.py) scans the whole inbox for completed UTC dates from January 1, 2026 onward. Publish files atomically so a poll cannot see a partial delivery. With distributed workers, put the files in shared storage. For a large archive, track new arrivals with a cursor or delivery events. A date key suppresses repeat submissions even after a failed run, so plan retries or a manual repair. The two systems maintain independent run histories.
+The shared reader scans the whole inbox for completed UTC dates from January 1, 2026 onward. Publish files atomically so a poll cannot see a partial delivery. With distributed workers, put the files in shared storage. For a large archive, track new arrivals with a cursor or delivery events. A date key suppresses repeat submissions even after a failed run, so plan retries or a manual repair. The two systems maintain independent run histories.
 
 See [Dagster partitioned schedules](https://dagster.io/docs/guides/automate/schedules/constructing-schedules-for-partitioned-assets-and-jobs), [Dagster sensors](https://dagster.io/docs/guides/automate/sensors) and [serving Prefect deployments](https://docs.prefect.io/v3/how-to-guides/deployment_infra/run-flows-in-local-processes).

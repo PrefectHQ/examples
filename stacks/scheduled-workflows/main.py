@@ -4,17 +4,21 @@ from datetime import UTC, date, datetime
 from pathlib import Path
 from tempfile import TemporaryDirectory
 
-import orders
-from definitions import defs, if_ready, on_delivery
-
 import dagster as dg
-from flows import backfill, daily_orders, deployments
-from flows import on_delivery as poll
 from prefect.testing.utilities import prefect_test_harness
+
+from scheduled_workflows import orders
+from scheduled_workflows.dagster_app.definitions import defs
+from scheduled_workflows.prefect_app.backfill import backfill
+from scheduled_workflows.prefect_app.deployments import deployments
+from scheduled_workflows.prefect_app.flows import daily_orders
+from scheduled_workflows.prefect_app.flows import on_delivery as poll
 
 
 def compare():
-    repo = defs.get_repository_def()
+    repo = defs().get_repository_def()
+    if_ready = repo.get_schedule_def("if_ready")
+    on_delivery = repo.get_sensor_def("on_delivery")
     tick = datetime(2026, 2, 4, 6, tzinfo=UTC)
     ctx = dg.build_schedule_context(scheduled_execution_time=tick, repository_def=repo)
     sensor = dg.build_sensor_context(repository_def=repo)

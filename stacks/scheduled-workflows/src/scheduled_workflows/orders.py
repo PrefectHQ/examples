@@ -3,7 +3,7 @@
 from datetime import UTC, date, datetime, timedelta
 from pathlib import Path
 
-INBOX = Path(__file__).parent / "inbox"
+INBOX = Path.cwd() / "inbox"
 START = date(2026, 1, 1)
 
 
