@@ -4,11 +4,11 @@ import argparse
 from datetime import date, timedelta
 
 from orders import count_orders, delivered_days, delivery, previous_day
+
+from prefect import flow, get_run_logger, serve
 from prefect.deployments import run_deployment
 from prefect.runtime import flow_run
 from prefect.schedules import Cron
-
-from prefect import flow, get_run_logger, serve
 
 
 @flow(name="daily-orders")

@@ -6,11 +6,11 @@ from tempfile import TemporaryDirectory
 
 import orders
 from definitions import defs, if_ready, on_delivery
-from prefect.testing.utilities import prefect_test_harness
 
 import dagster as dg
 from flows import backfill, daily_orders, deployments
 from flows import on_delivery as poll
+from prefect.testing.utilities import prefect_test_harness
 
 
 def compare():
