@@ -1,6 +1,6 @@
 # Two database demos with FastMCP
 
-Tested locally with Python 3.12.16, FastMCP 4.2.10, SQLite 3.53.1 and DuckDB 1.5.6.
+Tested locally with Python 3.12.16, FastMCP 4.2.10, SQLite 3.53.1 and DuckDB 2.0.1.
 
 Run both demos with `uv run --locked python run_both.py` from this folder.
 Each demo uses a separate temporary database. MotherDuck is optional.
