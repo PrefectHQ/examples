@@ -30,6 +30,26 @@ examples:
   - freshness
   - declarative-automation
   - public-data
+- slug: database-resources
+  path: fastmcp/servers/database-resources
+  kind: folder
+  title: Read SQLite and DuckDB data with FastMCP
+  description: Reconcile monthly revenue in SQLite and investigate failed checkouts in DuckDB or MotherDuck with resources and tools.
+  product:
+  - fastmcp
+  status: maintained
+  test: run
+  owner: '@PrefectHQ/devrel'
+  targets:
+    fastmcp: ==4.2.10
+  requires_secrets: []
+  timeout: 600
+  tags:
+  - sqlite
+  - duckdb
+  - motherduck
+  - resources
+  - pagination
 - slug: mcp-auth-analytics
   path: fastmcp/servers/mcp-auth-analytics
   kind: folder
