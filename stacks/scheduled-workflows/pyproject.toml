@@ -1,0 +1,31 @@
+[project]
+name = "scheduled-workflows"
+version = "0.1.0"
+requires-python = ">=3.12,<3.14"
+dependencies = [
+    "dagster==1.13.33",
+    "dagster-dg-cli==1.13.33",
+    "dagster-webserver==1.13.33",
+    "prefect==3.9.8",
+]
+
+[build-system]
+requires = ["hatchling"]
+build-backend = "hatchling.build"
+
+[project.scripts]
+serve-orders = "scheduled_workflows.prefect_app.deployments:main"
+backfill-orders = "scheduled_workflows.prefect_app.backfill:main"
+
+[tool.dg]
+directory_type = "project"
+
+[tool.dg.project]
+root_module = "scheduled_workflows.dagster_app"
+
+[tool.ruff.lint]
+extend-select = ["I", "UP"]
+
+[tool.ruff.lint.isort]
+known-first-party = ["scheduled_workflows"]
+known-third-party = ["dagster", "prefect"]
