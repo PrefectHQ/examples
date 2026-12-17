@@ -1,0 +1,7 @@
+title: Read SQLite and DuckDB data with FastMCP
+description: Reconcile monthly revenue in SQLite and investigate failed checkouts in DuckDB or MotherDuck with resources and tools.
+owner: "@PrefectHQ/devrel"
+targets:
+  fastmcp: "==4.2.10"
+tags: [sqlite, duckdb, motherduck, resources, pagination]
+entrypoint: run_both.py
