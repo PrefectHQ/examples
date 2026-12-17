@@ -5,11 +5,11 @@ from pathlib import Path
 from tempfile import TemporaryDirectory
 from unittest import IsolatedAsyncioTestCase
 
-from fastmcp.exceptions import ToolError
 from mcp.shared.exceptions import MCPError
 from server import PAGE_SIZE, build_server, connect
 
 from fastmcp import Client
+from fastmcp.exceptions import ToolError
 from main import seed
 
 

@@ -5,9 +5,9 @@ from unittest import IsolatedAsyncioTestCase
 
 import duckdb
 from analytics_demo import SEED, build_analytics, investigate
-from fastmcp.exceptions import ToolError
 
 from fastmcp import Client
+from fastmcp.exceptions import ToolError
 
 
 class AnalyticsTest(IsolatedAsyncioTestCase):
