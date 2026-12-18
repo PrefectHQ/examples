@@ -17,13 +17,20 @@ models:
       - name: p90_hours_to_close
         description: 90th-percentile hours to close. Null if the agency closed nothing.
   - name: agency_sla_breaches
-    description: Agencies whose p90 time to close is over the target in the agency_sla_targets seed.
+    description: >-
+      One row per agency with a matching SLA target and a non-null 90th-percentile
+      time to close. To count agencies that missed their SLA, filter to
+      is_breaching = true.
     meta:
       dagster:
         owners: ["team:ops-reporting"]
     columns:
       - name: p90_hours_to_close
         data_tests: [not_null]
+      - name: is_breaching
+        description: >-
+          True when p90_hours_to_close exceeds target_hours_p90.
+          False at or below the target.
   - name: mart_complaints_vs_weather
     description: Daily heat, noise and street complaints next to the day's weather.
     meta:
