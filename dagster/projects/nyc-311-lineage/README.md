@@ -259,14 +259,18 @@ Hosted Dagster runs an MCP server (in beta) at `https://mcp.agent.dagster.cloud/
 claude mcp add --transport http dagster-plus https://mcp.agent.dagster.cloud/mcp
 ```
 
+The two incidents need different recovery steps. Re-executing the `closed_date` run with the original tag blanks the dates again. Start a new run without the tag (section 6). If you set `SIMULATE_UPSTREAM_INCIDENT` in the environment, unset it first. The simulated weather outage clears on re-execution (section 8).
+
 Then ask in plain words. Each prompt below maps to tools the server exposes:
 
 | Ask | What the agent calls |
 | --- | --- |
 | "Backfill the daily assets for the last two weeks and tell me when it's done." | `launch_asset_backfill`, then `get_backfill_status` |
-| "Simulate the closed_date incident on 2026-12-08." | `launch_asset_run` with the `simulate_upstream_incident` tag |
+| "Simulate missing `closed_date` values for the daily assets on 2026-12-08." | `launch_asset_run` with `simulate_upstream_incident=service_requests.closed_date` |
 | "Why did that run fail?" | `get_run_logs`, `list_asset_checks` |
-| "Re-execute it from failure." | `rerun_run` with `FROM_FAILURE` |
+| "Start a new run for the daily assets on 2026-12-08 without the simulation tag." | `launch_asset_run` for the same partition without `simulate_upstream_incident` |
+| "Simulate a weather API outage for the daily assets on 2026-12-07." | `launch_asset_run` with `simulate_upstream_incident=weather_daily:outage` |
+| "Retry the 2026-12-07 weather run from the failed step." | `rerun_run` with `FROM_FAILURE` |
 | "Which assets use `closed_date` from the 311 table?" | `get_column_lineage` on the downstream assets |
 | "Alert the ops team when anything downstream of the 311 table fails a check." | `create_or_update_alert_policy` |
 | "Open an issue for the incident and link the failed run." | `create_issue`, `add_link_to_issue` |
