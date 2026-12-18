@@ -22,7 +22,7 @@ attributes:
     - longitude
   checks:
     - name: closed_requests_have_closed_date
-      description: Every request with status Closed has a closed_date.
+      description: At most 1% of all incoming rows may have status Closed and no closed_date.
       failing_rows: status = 'Closed' and closed_date is null
       # A handful of real records break this every week. Hundreds don't.
       max_failing_pct: 1
