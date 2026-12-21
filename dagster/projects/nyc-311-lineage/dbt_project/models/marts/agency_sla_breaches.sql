@@ -1,5 +1,5 @@
--- Agencies whose 90th-percentile time to close is over their target. An
--- agency that closed nothing in the window has no p90 to judge, so it's left out.
+-- Include every agency with a matching target and a non-null p90 time to close.
+-- Only rows where is_breaching = true count as breaches.
 select
     r.agency,
     r.agency_name,
