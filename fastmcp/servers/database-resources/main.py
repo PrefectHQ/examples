@@ -71,7 +71,8 @@ async def demo(path: Path) -> None:
             if page["next_after_id"] is None:
                 break
             args["after_id"] = page["next_after_id"]
-        assert (count, total) == (summary["orders"], summary["revenue_cents"])
+        if (count, total) != (summary["orders"], summary["revenue_cents"]):
+            raise RuntimeError("paged orders do not match the revenue summary")
         print(f"{args['region']}: {pages} pages, {count} orders, {total} cents")
 
 

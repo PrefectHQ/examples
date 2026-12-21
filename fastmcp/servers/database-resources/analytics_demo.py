@@ -62,8 +62,10 @@ async def investigate(db: duckdb.DuckDBPyConnection) -> None:
             args = {"day": day, "outcome": "failed"}
             devices = (await client.call_tool("by_device", args)).data
             print(f"{day}: {counts[day]} failures, {devices}")
-            assert sum(devices.values()) == counts[day]
-        assert peak == "2026-03-14" and counts[peak] == 2400
+            if sum(devices.values()) != counts[day]:
+                raise RuntimeError(f"{day}: device counts do not add up to the total")
+        if peak != "2026-03-14" or counts[peak] != 2400:
+            raise RuntimeError(f"unexpected peak: {peak} with {counts[peak]} failures")
 
 
 def main() -> None:
