@@ -1,7 +1,7 @@
 [project]
 name = "database-resources"
 version = "0.1.0"
-requires-python = ">=3.15,<3.16"
+requires-python = ">=3.12,<3.15"
 dependencies = [
     "duckdb==2.0.1",
     "fastmcp==4.2.10",
