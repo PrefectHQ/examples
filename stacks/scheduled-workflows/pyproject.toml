@@ -3,9 +3,9 @@ name = "scheduled-workflows"
 version = "0.1.0"
 requires-python = ">=3.12,<3.14"
 dependencies = [
-    "dagster==1.13.33",
-    "dagster-dg-cli==1.13.33",
-    "dagster-webserver==1.13.33",
+    "dagster==1.13.34",
+    "dagster-dg-cli==1.13.34",
+    "dagster-webserver==1.13.34",
     "prefect==3.9.8",
 ]
 

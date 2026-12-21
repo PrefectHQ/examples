@@ -1,6 +1,6 @@
 # Schedule a daily orders report in Dagster and Prefect
 
-Tested with Python 3.12.16, Dagster 1.13.33 and Prefect 3.9.8. Use [uv](https://docs.astral.sh/uv/) and Python 3.12 or 3.13. Run commands from `stacks/scheduled-workflows`.
+Tested with Python 3.12.16, Dagster 1.13.34 and Prefect 3.9.8. Use [uv](https://docs.astral.sh/uv/) and Python 3.12 or 3.13. Run commands from `stacks/scheduled-workflows`.
 
 The February 3 file is missing at 06:00 UTC on February 4. Should the report fail, skip that day or wait for delivery? Try each policy against the same files with [Dagster](src/scheduled_workflows/dagster_app/) and [Prefect](src/scheduled_workflows/prefect_app/). Each line represents one order.
 

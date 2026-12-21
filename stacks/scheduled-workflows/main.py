@@ -15,6 +15,12 @@ from scheduled_workflows.prefect_app.flows import daily_orders
 from scheduled_workflows.prefect_app.flows import on_delivery as poll
 
 
+def check(ok: object, what: str) -> None:
+    """Fail loudly even under `python -O`, where assert statements are skipped."""
+    if not ok:
+        raise RuntimeError(f"Check failed: {what}")
+
+
 def compare():
     repo = defs().get_repository_def()
     if_ready = repo.get_schedule_def("if_ready")
@@ -25,8 +31,8 @@ def compare():
     first, second = date(2026, 2, 2), date(2026, 2, 3)
     daily = repo.get_schedule_def("report_schedule")
     [request] = daily.evaluate_tick(ctx).run_requests
-    assert request.partition_key == str(second)
-    assert orders.previous_day(tick) == second
+    check(request.partition_key == str(second), "request.partition_key == str(second)")
+    check(orders.previous_day(tick) == second, "orders.previous_day(tick) == second")
 
     for mode in ("daily", "if-ready"):
         [deployment] = deployments(mode)
@@ -34,19 +40,31 @@ def compare():
     # Only register the report. Call the polling flow ourselves for deterministic ticks.
     report, _ = deployments("delivery")
     report.apply()
-    assert if_ready.evaluate_tick(ctx).skip_message
-    assert daily_orders(report_date=second, if_ready=True) is None
-    assert not on_delivery.evaluate_tick(sensor).run_requests
-    assert poll() == []
+    check(
+        if_ready.evaluate_tick(ctx).skip_message,
+        "if_ready.evaluate_tick(ctx).skip_message",
+    )
+    check(
+        daily_orders(report_date=second, if_ready=True) is None,
+        "daily_orders(report_date=second, if_ready=True) is None",
+    )
+    check(
+        not on_delivery.evaluate_tick(sensor).run_requests,
+        "not on_delivery.evaluate_tick(sensor).run_requests",
+    )
+    check(poll() == [], "poll() == []")
     print("06:00 UTC | Both conditional checks skipped the missing report.")
 
     orders.delivery(second).write_text("A101\nA102\n")
     [ready] = if_ready.evaluate_tick(ctx).run_requests
-    assert ready.partition_key == str(second)
+    check(ready.partition_key == str(second), "ready.partition_key == str(second)")
     [late] = on_delivery.evaluate_tick(sensor).run_requests
-    assert late.partition_key == late.run_key == str(second)
+    check(
+        late.partition_key == late.run_key == str(second),
+        "late.partition_key == late.run_key == str(second)",
+    )
     [run_id] = poll()
-    assert poll() == [run_id]
+    check(poll() == [run_id], "poll() == [run_id]")
     print("Late delivery | Stable Dagster run key and one Prefect run ID across polls.")
 
     job = repo.get_job("report")
@@ -55,15 +73,24 @@ def compare():
         result = job.execute_in_process(partition_key=str(day))
         return result.output_for_node("daily_orders")
 
-    assert materialize(second) == daily_orders(report_date=second) == 2
+    check(
+        materialize(second) == daily_orders(report_date=second) == 2,
+        "materialize(second) == daily_orders(report_date=second) == 2",
+    )
     orders.delivery(second).write_text("A101\nA102\nA103\n")
-    assert poll() == [run_id]
-    assert materialize(second) == daily_orders(report_date=second) == 3
+    check(poll() == [run_id], "poll() == [run_id]")
+    check(
+        materialize(second) == daily_orders(report_date=second) == 3,
+        "materialize(second) == daily_orders(report_date=second) == 3",
+    )
     print("Correction | February 3 changed from 2 orders to 3 in both systems.")
 
     orders.delivery(first).write_text("A100\n")
     counts = {str(day): materialize(day) for day in (first, second)}
-    assert counts == backfill(first, second) == {str(first): 1, str(second): 3}
+    check(
+        counts == backfill(first, second) == {str(first): 1, str(second): 3},
+        "counts == backfill(first, second) == {str(first): 1, str(second): 3}",
+    )
     print("Backfill | Both reports agree", counts)
 
 

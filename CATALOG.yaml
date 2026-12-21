@@ -102,7 +102,7 @@ examples:
   test: run
   owner: '@PrefectHQ/devrel'
   targets:
-    dagster: ==1.13.33
+    dagster: ==1.13.34
     prefect: ==3.9.8
   requires_secrets: []
   timeout: 600

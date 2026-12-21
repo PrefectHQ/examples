@@ -3,6 +3,6 @@ description: Run the same report on a clock or on file arrival, then repair a da
 owner: "@PrefectHQ/devrel"
 product: [dagster, prefect]
 targets:
-  dagster: "==1.13.33"
+  dagster: "==1.13.34"
   prefect: "==3.9.8"
 tags: [schedules, sensors, partitions, deployments, backfills]
