@@ -1,0 +1,295 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>The Trouble With Teaching Computers Things</title>
+<style>
+:root{--ink:#172e32;--muted:#466166;--line:#cddbd8;--green:#006856;--wash:#eaf4ef;
+  --paper:#f8f8f3;--blue:#244ed0}
+*{box-sizing:border-box}
+body{margin:0;background:var(--paper);color:var(--ink);
+  font:100%/1.5 system-ui,-apple-system,sans-serif;overflow-wrap:anywhere}
+main{max-width:1120px;margin:auto;padding:clamp(18px,4vw,52px) clamp(16px,4vw,42px)}
+h1,h2,p,blockquote,dd{margin:0}
+h1{font:normal clamp(2rem,4.2vw,3.35rem)/1.09 Georgia,serif;letter-spacing:-.04em;margin:.26em 0 .72em}
+h2{font-size:clamp(1.45rem,2.6vw,2rem);line-height:1.16;letter-spacing:-.035em;margin:.24em 0 .5em}
+.label,.badge{font-size:.73rem;letter-spacing:.085em;text-transform:uppercase;font-weight:720;color:var(--muted)}
+.badge{display:flex;align-items:center;gap:.7em}
+.badge:before{content:"";width:9px;height:9px;background:var(--green);border-radius:50%}
+nav{display:flex;margin-bottom:16px;gap:6px;scroll-margin-top:12px}
+nav a{flex:1;display:flex;gap:.6em;align-items:center;justify-content:center;text-decoration:none;
+  min-height:48px;padding:6px;border-radius:10px;color:var(--muted);font-size:.88rem;font-weight:600}
+nav span{border:1px solid #a6bcb5;display:grid;place-items:center;width:26px;height:26px;
+  flex:none;border-radius:50%;font-size:.82rem;font-variant-numeric:tabular-nums}
+nav a:hover,button:hover:enabled{background:#dbeae6}
+nav a[aria-current]{background:var(--ink);color:white}
+nav a[aria-current] span{background:#b5f7d7;color:var(--ink);border-color:transparent}
+:focus-visible{outline:3px solid var(--blue);outline-offset:3px}
+article{background:white;border-radius:20px;border:1px solid var(--line);overflow:hidden;
+  box-shadow:0 8px 28px #1b363208;margin:0 0 18px;scroll-margin-top:18px}
+.grid{display:grid;grid-template-columns:1.28fr 1fr}
+.conversation,.evidence{min-width:0;padding:clamp(20px,3vw,36px)}
+.conversation{display:flex;flex-direction:column}
+.conversation>.label{color:var(--green)}
+.explanation{color:var(--muted);margin-bottom:1.8rem}
+.speaker{font-size:.8rem;font-weight:650;color:var(--muted);margin-bottom:.35rem}
+.question{margin-left:auto;text-align:right;max-width:95%}
+.question blockquote{padding:12px 17px;border-radius:18px 18px 3px 18px;color:#18367b;
+  background:#eaf0ff;text-align:left;font-size:1.06rem}
+.response{margin-top:1.3rem}
+.response blockquote{font:normal clamp(1.46rem,2.3vw,1.8rem)/1.27 Georgia,serif;letter-spacing:-.016em}
+blockquote{white-space:pre-wrap}
+.evidence{background:var(--wash);--signal:var(--green);--chip:#c5ebdc}
+.evidence.stale{background:#fff5e7;--signal:#91400d;--chip:#ffdfbc}
+.status{padding:.36em .9em;background:var(--chip);color:var(--signal);border-radius:30px;
+  display:inline-flex;align-items:center;gap:7px;font-weight:700;font-size:.8rem}
+.status:before{content:"";width:7px;height:7px;border-radius:50%;background:currentColor}
+.days{display:grid;grid-template-columns:1fr 1fr;margin:1.3rem 0 1.6rem}
+.days div+div{border-left:1px solid #50675e44;padding-left:clamp(12px,2vw,24px)}
+.days dt{font-size:.85rem;color:var(--muted);font-weight:600}
+.days dd{display:flex;align-items:baseline;gap:6px;flex-wrap:wrap}
+.days strong{font-size:clamp(2.4rem,4vw,3.35rem);line-height:1.2;letter-spacing:-.05em;font-weight:620}
+.days div+div dd{color:var(--signal)}
+.evidence blockquote{margin:.7rem 0 0;border-left:3px solid var(--signal);padding-left:14px}
+.citation{font-size:.84rem;margin:.6rem 0 0 17px;color:var(--muted)}
+details{border-top:1px solid var(--line);padding:0 clamp(20px,3vw,36px)}
+summary{cursor:pointer;padding:15px 0;color:var(--muted);font-weight:600;font-size:.9rem}
+details dl{display:grid;grid-template-columns:minmax(100px,24%) 1fr;font-size:.84rem;
+  gap:9px 15px;margin:0 0 20px}
+details dt{color:var(--muted)}
+details dd{font-family:ui-monospace,monospace}
+footer{display:flex;align-items:center;justify-content:space-between;gap:8px;font-size:.88rem;color:var(--muted)}
+button{font:inherit;font-weight:650;cursor:pointer;border-radius:10px;min-height:46px;
+  border:1px solid var(--line);background:white;color:var(--ink);padding:10px 18px}
+button:disabled{cursor:default;color:#637673;background:transparent}
+#next{color:white;background:var(--green);border-color:var(--green)}
+#next:hover{background:#00483c}
+[hidden]{display:none}
+.sr{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%)}
+@media(max-width:870px){
+  nav a{flex-direction:column;font-size:.78rem;gap:4px;text-align:center}
+}
+@media(max-width:740px){
+  .grid{grid-template-columns:1fr}
+  main{padding-top:22px}
+  nav b{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%)}
+  nav{margin-bottom:10px}
+  .days{margin:12px 0 18px}
+  .explanation{margin-bottom:1rem}
+  .response{margin-top:1rem}
+  button{padding:9px 12px}
+  footer{font-size:.81rem}
+}
+@media(max-width:355px){footer{flex-wrap:wrap}#count{order:3;width:100%;text-align:center}}
+@media print{
+  nav,footer{display:none}
+  article[hidden]{display:block}
+  article{break-inside:avoid}
+  main{padding:0}
+}
+</style>
+</head>
+<body>
+<main>
+  <p class="badge">Recorded demo · Fictional help desk</p>
+  <h1>The Trouble With Teaching Computers Things</h1>
+  <nav aria-label="Demo steps"><a href="#step-1"><span>1</span> <b>First answer</b></a><a href="#step-2"><span>2</span> <b>Policy change</b></a><a href="#step-3"><span>3</span> <b>Failed check</b></a><a href="#step-4"><span>4</span> <b>Safety check</b></a><a href="#step-5"><span>5</span> <b>Recovery</b></a></nav>
+  <p id="announce" class="sr" role="status" aria-atomic="true"></p>
+
+<article id="step-1" aria-labelledby="heading-1">
+  <div class="grid">
+    <section class="conversation">
+      <p class="label">Step 01 · First answer</p>
+      <h2 id="heading-1">How long do I get?</h2>
+      <p class="explanation">Kite &amp; Key offers a 30-day trial. Its support app searches three help pages and gives the closest match to the AI.</p>
+      <div class="question">
+        <p class="speaker">Customer</p>
+        <blockquote>How long is the free trial if I sign up today?</blockquote>
+      </div>
+      <div class="response">
+        <p class="speaker">Claude Opus 5.5</p>
+        <blockquote>If you sign up today, your free trial lasts 30 days [trial.md@v1]</blockquote>
+      </div>
+    </section>
+    <section class="evidence" aria-label="Policy comparison">
+      <p class="status">In sync</p>
+      <dl class="days">
+        <div><dt>Current policy</dt><dd><strong>30</strong> days</dd></div>
+        <div><dt>Live search copy</dt><dd><strong>30</strong> days</dd></div>
+      </dl>
+      <p class="label">What the model saw</p>
+      <blockquote>Free trial for new accounts If you sign up for Kite &amp; Key today, your free trial lasts 30 days.</blockquote><p class="citation">trial.md@v1</p>
+    </section>
+  </div>
+  <details><summary>Technical details</summary><dl><dt>Refresh check</dt><dd>Passed</dd><dt>Current help page</dt><dd>Free trial for new accounts
+
+If you sign up for Kite &amp; Key today, your free trial lasts 30 days.</dd><dt>Imported text</dt><dd>Free trial for new accounts If you sign up for Kite &amp; Key today, your free trial lasts 30 days.</dd><dt>Search updated</dt><dd>Yes</dd><dt>Version check</dt><dd>Off</dd><dt>Policy version</dt><dd>v1</dd><dt>Search version</dt><dd>v1</dd><dt>Search SHA-256</dt><dd>19e71ed1275669459af487062124d37417e22c2c8dd2529fc23b2ec59efc8026</dd><dt>Dagster run</dt><dd>0ff16ae4-0938-44d7-ac24-b94c701834e8</dd><dt>Model called</dt><dd>Yes</dd><dt>Model</dt><dd>claude-opus-5-5</dd><dt>Embedding model</dt><dd>sentence-transformers/all-MiniLM-L6-v2</dd></dl></details>
+</article>
+<article id="step-2" aria-labelledby="heading-2">
+  <div class="grid">
+    <section class="conversation">
+      <p class="label">Step 02 · Policy change</p>
+      <h2 id="heading-2">I shortened the trial to 14 days.</h2>
+      <p class="explanation">I changed the help page and deliberately skipped the search update. A new customer asks the same question.</p>
+      <div class="question">
+        <p class="speaker">Customer</p>
+        <blockquote>How long is the free trial if I sign up today?</blockquote>
+      </div>
+      <div class="response">
+        <p class="speaker">Claude Opus 5.5</p>
+        <blockquote>If you sign up today, your free trial lasts 30 days [trial.md@v1]</blockquote>
+      </div>
+    </section>
+    <section class="evidence stale" aria-label="Policy comparison">
+      <p class="status">Out of sync</p>
+      <dl class="days">
+        <div><dt>Current policy</dt><dd><strong>14</strong> days</dd></div>
+        <div><dt>Live search copy</dt><dd><strong>30</strong> days</dd></div>
+      </dl>
+      <p class="label">What the model saw</p>
+      <blockquote>Free trial for new accounts If you sign up for Kite &amp; Key today, your free trial lasts 30 days.</blockquote><p class="citation">trial.md@v1</p>
+    </section>
+  </div>
+  <details><summary>Technical details</summary><dl><dt>Refresh check</dt><dd>No refresh</dd><dt>Current help page</dt><dd>Free trial for new accounts
+
+If you sign up for Kite &amp; Key today, your free trial lasts 14 days.</dd><dt>Imported text</dt><dd>No refresh</dd><dt>Search updated</dt><dd>No</dd><dt>Version check</dt><dd>Off</dd><dt>Policy version</dt><dd>v2</dd><dt>Search version</dt><dd>v1</dd><dt>Search SHA-256</dt><dd>19e71ed1275669459af487062124d37417e22c2c8dd2529fc23b2ec59efc8026</dd><dt>Dagster run</dt><dd>—</dd><dt>Model called</dt><dd>Yes</dd><dt>Model</dt><dd>claude-opus-5-5</dd><dt>Embedding model</dt><dd>sentence-transformers/all-MiniLM-L6-v2</dd></dl></details>
+</article>
+<article id="step-3" aria-labelledby="heading-3">
+  <div class="grid">
+    <section class="conversation">
+      <p class="label">Step 03 · Failed check</p>
+      <h2 id="heading-3">Dagster caught the mistake. Now what?</h2>
+      <p class="explanation">I made the importer keep only the first paragraph. The trial length disappeared. Dagster blocked the update, so the app could still search the old copy.</p>
+      <div class="question">
+        <p class="speaker">Customer</p>
+        <blockquote>How long is the free trial if I sign up today?</blockquote>
+      </div>
+      <div class="response">
+        <p class="speaker">Claude Opus 5.5</p>
+        <blockquote>If you sign up today, your free trial lasts 30 days. [trial.md@v1]</blockquote>
+      </div>
+    </section>
+    <section class="evidence stale" aria-label="Policy comparison">
+      <p class="status">Out of sync</p>
+      <dl class="days">
+        <div><dt>Current policy</dt><dd><strong>14</strong> days</dd></div>
+        <div><dt>Live search copy</dt><dd><strong>30</strong> days</dd></div>
+      </dl>
+      <p class="label">What the model saw</p>
+      <blockquote>Free trial for new accounts If you sign up for Kite &amp; Key today, your free trial lasts 30 days.</blockquote><p class="citation">trial.md@v1</p>
+    </section>
+  </div>
+  <details><summary>Technical details</summary><dl><dt>Refresh check</dt><dd>Failed</dd><dt>Current help page</dt><dd>Free trial for new accounts
+
+If you sign up for Kite &amp; Key today, your free trial lasts 14 days.</dd><dt>Imported text</dt><dd>Free trial for new accounts</dd><dt>Search updated</dt><dd>No</dd><dt>Version check</dt><dd>Off</dd><dt>Policy version</dt><dd>v2</dd><dt>Search version</dt><dd>v1</dd><dt>Search SHA-256</dt><dd>19e71ed1275669459af487062124d37417e22c2c8dd2529fc23b2ec59efc8026</dd><dt>Dagster run</dt><dd>3917354e-ed62-45e7-9809-f92a4275d476</dd><dt>Model called</dt><dd>Yes</dd><dt>Model</dt><dd>claude-opus-5-5</dd><dt>Embedding model</dt><dd>sentence-transformers/all-MiniLM-L6-v2</dd></dl></details>
+</article>
+<article id="step-4" aria-labelledby="heading-4">
+  <div class="grid">
+    <section class="conversation">
+      <p class="label">Step 04 · Safety check</p>
+      <h2 id="heading-4">What if we check before we answer?</h2>
+      <p class="explanation">I added a version check to the support app. The help page and the search copy disagree, so the app sends a fallback message without calling the AI.</p>
+      <div class="question">
+        <p class="speaker">Customer</p>
+        <blockquote>How long is the free trial if I sign up today?</blockquote>
+      </div>
+      <div class="response">
+        <p class="speaker">Support app · automatic message</p>
+        <blockquote>I need to confirm the current trial length with support before I give you a number.</blockquote>
+      </div>
+    </section>
+    <section class="evidence stale" aria-label="Policy comparison">
+      <p class="status">Out of sync</p>
+      <dl class="days">
+        <div><dt>Current policy</dt><dd><strong>14</strong> days</dd></div>
+        <div><dt>Live search copy</dt><dd><strong>30</strong> days</dd></div>
+      </dl>
+      <p class="label">Model skipped</p>
+      <blockquote>The app stopped before sending the question to the model.</blockquote>
+    </section>
+  </div>
+  <details><summary>Technical details</summary><dl><dt>Refresh check</dt><dd>No refresh</dd><dt>Current help page</dt><dd>Free trial for new accounts
+
+If you sign up for Kite &amp; Key today, your free trial lasts 14 days.</dd><dt>Imported text</dt><dd>No refresh</dd><dt>Search updated</dt><dd>No</dd><dt>Version check</dt><dd>On</dd><dt>Policy version</dt><dd>v2</dd><dt>Search version</dt><dd>v1</dd><dt>Search SHA-256</dt><dd>19e71ed1275669459af487062124d37417e22c2c8dd2529fc23b2ec59efc8026</dd><dt>Dagster run</dt><dd>—</dd><dt>Model called</dt><dd>No</dd><dt>Model</dt><dd>Skipped</dd><dt>Embedding model</dt><dd>sentence-transformers/all-MiniLM-L6-v2</dd></dl></details>
+</article>
+<article id="step-5" aria-labelledby="heading-5">
+  <div class="grid">
+    <section class="conversation">
+      <p class="label">Step 05 · Recovery</p>
+      <h2 id="heading-5">Same question. Same model.</h2>
+      <p class="explanation">I fixed the importer. Dagster checked the full text and published a new search copy. The app checked the versions again.</p>
+      <div class="question">
+        <p class="speaker">Customer</p>
+        <blockquote>How long is the free trial if I sign up today?</blockquote>
+      </div>
+      <div class="response">
+        <p class="speaker">Claude Opus 5.5</p>
+        <blockquote>If you sign up today, your free trial lasts 14 days [trial.md@v2]</blockquote>
+      </div>
+    </section>
+    <section class="evidence" aria-label="Policy comparison">
+      <p class="status">In sync</p>
+      <dl class="days">
+        <div><dt>Current policy</dt><dd><strong>14</strong> days</dd></div>
+        <div><dt>Live search copy</dt><dd><strong>14</strong> days</dd></div>
+      </dl>
+      <p class="label">What the model saw</p>
+      <blockquote>Free trial for new accounts If you sign up for Kite &amp; Key today, your free trial lasts 14 days.</blockquote><p class="citation">trial.md@v2</p>
+    </section>
+  </div>
+  <details><summary>Technical details</summary><dl><dt>Refresh check</dt><dd>Passed</dd><dt>Current help page</dt><dd>Free trial for new accounts
+
+If you sign up for Kite &amp; Key today, your free trial lasts 14 days.</dd><dt>Imported text</dt><dd>Free trial for new accounts If you sign up for Kite &amp; Key today, your free trial lasts 14 days.</dd><dt>Search updated</dt><dd>Yes</dd><dt>Version check</dt><dd>On</dd><dt>Policy version</dt><dd>v2</dd><dt>Search version</dt><dd>v2</dd><dt>Search SHA-256</dt><dd>e5e95ac9bdd9a1878f47a802dba9ae5838a1ad42ca9b42d6effc92d64ff29cc0</dd><dt>Dagster run</dt><dd>936b2fa7-f949-47b5-879a-bca9de6ba9ea</dd><dt>Model called</dt><dd>Yes</dd><dt>Model</dt><dd>claude-opus-5-5</dd><dt>Embedding model</dt><dd>sentence-transformers/all-MiniLM-L6-v2</dd></dl></details>
+</article>
+  <footer hidden>
+    <button id="previous" type="button" aria-keyshortcuts="ArrowLeft">← Previous</button>
+    <span id="count"></span>
+    <button id="next" type="button" aria-keyshortcuts="ArrowRight">Next step →</button>
+  </footer>
+</main>
+<script>
+const panels = Array.from(document.querySelectorAll('article'));
+const links = Array.from(document.querySelectorAll('nav a'));
+const prev = document.getElementById('previous');
+const next = document.getElementById('next');
+const nav = document.querySelector('nav');
+let current = 0;
+function show(index, move = true) {
+  current = index;
+  panels.forEach((panel, i) => {
+    panel.hidden = i !== current;
+    if (i === current) links[i].setAttribute('aria-current', 'step');
+    else links[i].removeAttribute('aria-current');
+  });
+  prev.disabled = current === 0;
+  next.textContent = current === panels.length - 1 ? 'Replay ↺' : 'Next step →';
+  const count = 'Step ' + (current + 1) + ' of ' + panels.length;
+  document.getElementById('count').textContent = count;
+  document.getElementById('announce').textContent =
+    count + '. ' + panels[current].querySelector('h2').textContent;
+  if (move && nav.getBoundingClientRect().top < 0) nav.scrollIntoView();
+}
+if (panels.length) {
+  links.forEach((link, i) => link.addEventListener('click', event => {
+    if (event.ctrlKey || event.metaKey || event.shiftKey || event.altKey) return;
+    event.preventDefault();
+    show(i);
+  }));
+  prev.addEventListener('click', () => show(Math.max(0, current - 1)));
+  next.addEventListener('click', () => show((current + 1) % panels.length));
+  document.addEventListener('keydown', event => {
+    if (event.altKey || event.ctrlKey || event.metaKey || event.shiftKey) return;
+    if (event.key !== 'ArrowLeft' && event.key !== 'ArrowRight') return;
+    event.preventDefault();
+    const target = current + (event.key === 'ArrowLeft' ? -1 : 1);
+    if (target < 0 || target >= panels.length) return;
+    show(target);
+    links[target].focus({preventScroll:true});
+  });
+  document.querySelector('footer').hidden = panels.length < 2;
+  show(Math.max(0, links.findIndex(link => link.hash === location.hash)), false);
+}
+</script>
+</body>
+</html>
