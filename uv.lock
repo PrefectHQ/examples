@@ -2105,7 +2105,7 @@ requires-dist = [
     { name = "dbt-duckdb", specifier = ">=1.9.3" },
     { name = "jupytext", specifier = ">=1.17.1" },
     { name = "pandas", specifier = ">=2.2.3" },
-    { name = "prefect", extras = ["dbt"], specifier = ">=3.9.6" },
+    { name = "prefect", extras = ["dbt"], specifier = ">=3.9.8" },
     { name = "prefect-dbt", specifier = ">=0.8.1" },
     { name = "pydantic", specifier = ">=2" },
     { name = "pytest", specifier = ">=8.3.5" },

@@ -1,6 +1,6 @@
 # /// script
 # requires-python = ">=3.12"
-# dependencies = ["prefect>=3.9.6"]
+# dependencies = ["prefect>=3.9.8"]
 # ///
 
 """Implements a data extract flow using task runner concurrency"""

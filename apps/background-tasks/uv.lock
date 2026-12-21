@@ -587,7 +587,7 @@ dependencies = [
 [package.metadata]
 requires-dist = [
     { name = "marvin", specifier = ">=3.3.0" },
-    { name = "prefect", specifier = ">=3.9.6" },
+    { name = "prefect", specifier = ">=3.9.8" },
     { name = "python-multipart" },
 ]
 
