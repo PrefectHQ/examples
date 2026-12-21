@@ -1,6 +1,6 @@
 # /// script
 # requires-python = ">=3.12"
-# dependencies = ["prefect>=3.9.6", "psutil"]
+# dependencies = ["prefect>=3.9.8", "psutil"]
 # ///
 
 """
