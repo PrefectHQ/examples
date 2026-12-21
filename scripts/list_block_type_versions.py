@@ -37,18 +37,27 @@ async def main():
         block_types = await client.read_block_types()
         block_types = sorted(block_types, key=lambda x: x.slug)
 
-        _futures = []
-        for idx, block_type in enumerate(block_types):
-            _futures.append(
+        # A block type can exist without a registered schema, for example a
+        # custom type whose schema was never saved. The client returns None for
+        # those, so keep the slug from the block type itself.
+        block_schemas = await asyncio.gather(
+            *(
                 client.get_most_recent_block_schema_for_block_type(
                     block_type_id=block_type.id
                 )
+                for block_type in block_types
             )
+        )
 
-        for idx, block_schema in enumerate(await asyncio.gather(*_futures)):
+        for idx, (block_type, block_schema) in enumerate(
+            zip(block_types, block_schemas), start=1
+        ):
+            if block_schema is None:
+                table.add_row(str(idx), block_type.slug, "no schema", "", "", "")
+                continue
             table.add_row(
-                str(idx + 1),
-                block_schema.block_type.slug,
+                str(idx),
+                block_type.slug,
                 block_schema.version,
                 str(block_schema.created),
                 str(block_schema.updated),
