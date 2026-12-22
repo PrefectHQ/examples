@@ -2,7 +2,7 @@ title: "MCP authentication: API keys, OAuth and roles"
 description: One FastMCP server secured in three stages, from a shared API key to OAuth with Keycloak to per-tool roles with an audit log.
 owner: "@PrefectHQ/devrel"
 targets:
-  fastmcp: "==4.2.9"
+  fastmcp: "==4.2.11"
 test: skip
 tags: [auth, oauth, keycloak, cimd]
 entrypoint: stage-1-api-key/src/analytics_mcp/server.py
