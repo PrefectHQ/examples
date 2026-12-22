@@ -2,6 +2,25 @@
 # Change an example's frontmatter or example.yaml, then regenerate.
 # See internal/example-contract.md.
 examples:
+- slug: first-context-pipeline
+  path: dagster/projects/first-context-pipeline
+  kind: folder
+  title: Build your first Dagster context pipeline with a coding agent
+  description: Turn a mix of published and draft FAQs into a support prompt and use a blocking asset check to stop incomplete answers from reaching it.
+  product:
+  - dagster
+  status: maintained
+  test: run
+  owner: '@PrefectHQ/devrel'
+  targets:
+    dagster: ==1.13.34
+  requires_secrets: []
+  timeout: 600
+  tags:
+  - getting-started
+  - context-engineering
+  - asset-checks
+  - coding-agents
 - slug: nyc-311-lineage
   path: dagster/projects/nyc-311-lineage
   kind: folder

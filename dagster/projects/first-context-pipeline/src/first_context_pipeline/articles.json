@@ -1,0 +1,20 @@
+[
+  {
+    "id": "shipping",
+    "status": "published",
+    "question": "How much is standard shipping?",
+    "answer": "Standard shipping costs $5 per order."
+  },
+  {
+    "id": "holiday-promo",
+    "status": "draft",
+    "question": "How much is standard shipping?",
+    "answer": "Standard shipping is free."
+  },
+  {
+    "id": "tracking",
+    "status": "published",
+    "question": "Where is my tracking link?",
+    "answer": "Open the shipping confirmation email."
+  }
+]
