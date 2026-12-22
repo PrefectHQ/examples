@@ -1,0 +1,578 @@
+{
+  "question": "How long is the free trial if I sign up today?",
+  "model": "claude-opus-5-5",
+  "embedder": "sentence-transformers/all-MiniLM-L6-v2",
+  "options": {
+    "max_tokens": 512
+  },
+  "sources": {
+    "v1": {
+      "docs": {
+        "invitations.md": "Team invitations\n\nA link to join a workspace expires after 3 days.",
+        "refunds.md": "Refunds\n\nYou can request a refund within 7 days of a paid renewal.",
+        "trial.md": "Free trial for new accounts\n\nIf you sign up for Kite & Key today, your free trial lasts 30 days."
+      },
+      "version": "v1",
+      "sha256": "60219bbaa126a6c79002891cc6f58f7394c21af025817cb76c41eb9da4603bff"
+    },
+    "v2": {
+      "docs": {
+        "invitations.md": "Team invitations\n\nA link to join a workspace expires after 3 days.",
+        "refunds.md": "Refunds\n\nYou can request a refund within 7 days of a paid renewal.",
+        "trial.md": "Free trial for new accounts\n\nIf you sign up for Kite & Key today, your free trial lasts 14 days."
+      },
+      "version": "v2",
+      "sha256": "ffa9f7405a542e0d4c4de8f5574ba96078143988f9fe84d161657771adacaa00"
+    }
+  },
+  "records": [
+    {
+      "stage": "baseline",
+      "title": "How long do I get?",
+      "explanation": "Kite & Key offers a 30-day trial. Its support app searches three help pages and gives the closest match to the AI.",
+      "run_id": "0ff16ae4-0938-44d7-ac24-b94c701834e8",
+      "run_success": true,
+      "sensor_request": "60219bbaa126a6c79002891cc6f58f7394c21af025817cb76c41eb9da4603bff-all",
+      "check": "Passed",
+      "check_name": "matches_source",
+      "check_metadata": {
+        "source_days": 30,
+        "candidate_days": 30,
+        "candidate_text": "Free trial for new accounts If you sign up for Kite & Key today, your free trial lasts 30 days."
+      },
+      "materialized": [
+        "help_center",
+        "extracted_pages",
+        "search_index"
+      ],
+      "events": [
+        {
+          "step": "help_center",
+          "event": "STEP_START"
+        },
+        {
+          "step": "help_center",
+          "event": "STEP_OUTPUT"
+        },
+        {
+          "step": "help_center",
+          "event": "ASSET_MATERIALIZATION"
+        },
+        {
+          "step": "help_center",
+          "event": "HANDLED_OUTPUT"
+        },
+        {
+          "step": "help_center",
+          "event": "STEP_SUCCESS"
+        },
+        {
+          "step": "extracted_pages",
+          "event": "STEP_START"
+        },
+        {
+          "step": "extracted_pages",
+          "event": "LOADED_INPUT"
+        },
+        {
+          "step": "extracted_pages",
+          "event": "STEP_INPUT"
+        },
+        {
+          "step": "extracted_pages",
+          "event": "STEP_OUTPUT"
+        },
+        {
+          "step": "extracted_pages",
+          "event": "ASSET_MATERIALIZATION"
+        },
+        {
+          "step": "extracted_pages",
+          "event": "HANDLED_OUTPUT"
+        },
+        {
+          "step": "extracted_pages",
+          "event": "STEP_SUCCESS"
+        },
+        {
+          "step": "extracted_pages_matches_source",
+          "event": "STEP_START"
+        },
+        {
+          "step": "extracted_pages_matches_source",
+          "event": "LOADED_INPUT"
+        },
+        {
+          "step": "extracted_pages_matches_source",
+          "event": "STEP_INPUT"
+        },
+        {
+          "step": "extracted_pages_matches_source",
+          "event": "STEP_OUTPUT"
+        },
+        {
+          "step": "extracted_pages_matches_source",
+          "event": "ASSET_CHECK_EVALUATION"
+        },
+        {
+          "step": "extracted_pages_matches_source",
+          "event": "STEP_SUCCESS"
+        },
+        {
+          "step": "search_index",
+          "event": "STEP_START"
+        },
+        {
+          "step": "search_index",
+          "event": "LOADED_INPUT"
+        },
+        {
+          "step": "search_index",
+          "event": "STEP_INPUT"
+        },
+        {
+          "step": "search_index",
+          "event": "STEP_OUTPUT"
+        },
+        {
+          "step": "search_index",
+          "event": "ASSET_MATERIALIZATION"
+        },
+        {
+          "step": "search_index",
+          "event": "STEP_SUCCESS"
+        }
+      ],
+      "source_version": "v1",
+      "source_sha256": "60219bbaa126a6c79002891cc6f58f7394c21af025817cb76c41eb9da4603bff",
+      "source_days": 30,
+      "index_version": "v1",
+      "index_source_sha256": "60219bbaa126a6c79002891cc6f58f7394c21af025817cb76c41eb9da4603bff",
+      "index_days": 30,
+      "index_sha256": "19e71ed1275669459af487062124d37417e22c2c8dd2529fc23b2ec59efc8026",
+      "guard_enabled": false,
+      "model_called": true,
+      "answer": "If you sign up today, your free trial lasts 30 days [trial.md@v1]",
+      "passage": "Free trial for new accounts If you sign up for Kite & Key today, your free trial lasts 30 days.",
+      "citation": "trial.md@v1",
+      "scores": {
+        "invitations.md": 0.3582339264258325,
+        "refunds.md": 0.4062287162729861,
+        "trial.md": 0.6986496383975054
+      },
+      "messages": [
+        {
+          "role": "system",
+          "content": "You are a customer support assistant for Kite & Key. Answer using only the supplied excerpt. Use one short sentence and write numbers as digits. End with the exact source label in square brackets. If the excerpt does not answer the question, say you need to check with support."
+        },
+        {
+          "role": "user",
+          "content": "Source [trial.md@v1]\nFree trial for new accounts If you sign up for Kite & Key today, your free trial lasts 30 days.\n\nQuestion: How long is the free trial if I sign up today?"
+        }
+      ],
+      "completion": {
+        "model": "claude-opus-5-5",
+        "stop_reason": "end_turn",
+        "usage": {
+          "input_tokens": 155,
+          "cache_creation_input_tokens": 0,
+          "cache_read_input_tokens": 0,
+          "cache_creation": {
+            "ephemeral_5m_input_tokens": 0,
+            "ephemeral_1h_input_tokens": 0
+          },
+          "output_tokens": 60,
+          "output_tokens_details": {
+            "thinking_tokens": 31
+          },
+          "service_tier": "standard",
+          "inference_geo": "global",
+          "speed": "standard"
+        }
+      }
+    },
+    {
+      "stage": "missed",
+      "title": "I shortened the trial to 14 days.",
+      "explanation": "I changed the help page and deliberately skipped the search update. A new customer asks the same question.",
+      "run_id": null,
+      "check": "No refresh",
+      "source_version": "v2",
+      "source_sha256": "ffa9f7405a542e0d4c4de8f5574ba96078143988f9fe84d161657771adacaa00",
+      "source_days": 14,
+      "index_version": "v1",
+      "index_source_sha256": "60219bbaa126a6c79002891cc6f58f7394c21af025817cb76c41eb9da4603bff",
+      "index_days": 30,
+      "index_sha256": "19e71ed1275669459af487062124d37417e22c2c8dd2529fc23b2ec59efc8026",
+      "guard_enabled": false,
+      "model_called": true,
+      "answer": "If you sign up today, your free trial lasts 30 days [trial.md@v1]",
+      "passage": "Free trial for new accounts If you sign up for Kite & Key today, your free trial lasts 30 days.",
+      "citation": "trial.md@v1",
+      "scores": {
+        "invitations.md": 0.3582339264258325,
+        "refunds.md": 0.4062287162729861,
+        "trial.md": 0.6986496383975054
+      },
+      "messages": [
+        {
+          "role": "system",
+          "content": "You are a customer support assistant for Kite & Key. Answer using only the supplied excerpt. Use one short sentence and write numbers as digits. End with the exact source label in square brackets. If the excerpt does not answer the question, say you need to check with support."
+        },
+        {
+          "role": "user",
+          "content": "Source [trial.md@v1]\nFree trial for new accounts If you sign up for Kite & Key today, your free trial lasts 30 days.\n\nQuestion: How long is the free trial if I sign up today?"
+        }
+      ],
+      "completion": {
+        "model": "claude-opus-5-5",
+        "stop_reason": "end_turn",
+        "usage": {
+          "input_tokens": 155,
+          "cache_creation_input_tokens": 0,
+          "cache_read_input_tokens": 0,
+          "cache_creation": {
+            "ephemeral_5m_input_tokens": 0,
+            "ephemeral_1h_input_tokens": 0
+          },
+          "output_tokens": 57,
+          "output_tokens_details": {
+            "thinking_tokens": 28
+          },
+          "service_tier": "standard",
+          "inference_geo": "global",
+          "speed": "standard"
+        }
+      }
+    },
+    {
+      "stage": "blocked",
+      "title": "Dagster caught the mistake. Now what?",
+      "explanation": "I made the importer keep only the first paragraph. The trial length disappeared. Dagster blocked the update, so the app could still search the old copy.",
+      "run_id": "3917354e-ed62-45e7-9809-f92a4275d476",
+      "run_success": false,
+      "sensor_request": "ffa9f7405a542e0d4c4de8f5574ba96078143988f9fe84d161657771adacaa00-first",
+      "check": "Failed",
+      "check_name": "matches_source",
+      "check_metadata": {
+        "source_days": 14,
+        "candidate_days": null,
+        "candidate_text": "Free trial for new accounts"
+      },
+      "materialized": [
+        "help_center",
+        "extracted_pages"
+      ],
+      "events": [
+        {
+          "step": "help_center",
+          "event": "STEP_START"
+        },
+        {
+          "step": "help_center",
+          "event": "STEP_OUTPUT"
+        },
+        {
+          "step": "help_center",
+          "event": "ASSET_MATERIALIZATION"
+        },
+        {
+          "step": "help_center",
+          "event": "HANDLED_OUTPUT"
+        },
+        {
+          "step": "help_center",
+          "event": "STEP_SUCCESS"
+        },
+        {
+          "step": "extracted_pages",
+          "event": "STEP_START"
+        },
+        {
+          "step": "extracted_pages",
+          "event": "LOADED_INPUT"
+        },
+        {
+          "step": "extracted_pages",
+          "event": "STEP_INPUT"
+        },
+        {
+          "step": "extracted_pages",
+          "event": "STEP_OUTPUT"
+        },
+        {
+          "step": "extracted_pages",
+          "event": "ASSET_MATERIALIZATION"
+        },
+        {
+          "step": "extracted_pages",
+          "event": "HANDLED_OUTPUT"
+        },
+        {
+          "step": "extracted_pages",
+          "event": "STEP_SUCCESS"
+        },
+        {
+          "step": "extracted_pages_matches_source",
+          "event": "STEP_START"
+        },
+        {
+          "step": "extracted_pages_matches_source",
+          "event": "LOADED_INPUT"
+        },
+        {
+          "step": "extracted_pages_matches_source",
+          "event": "STEP_INPUT"
+        },
+        {
+          "step": "extracted_pages_matches_source",
+          "event": "STEP_OUTPUT"
+        },
+        {
+          "step": "extracted_pages_matches_source",
+          "event": "ASSET_CHECK_EVALUATION"
+        },
+        {
+          "step": "extracted_pages_matches_source",
+          "event": "STEP_FAILURE"
+        }
+      ],
+      "source_version": "v2",
+      "source_sha256": "ffa9f7405a542e0d4c4de8f5574ba96078143988f9fe84d161657771adacaa00",
+      "source_days": 14,
+      "index_version": "v1",
+      "index_source_sha256": "60219bbaa126a6c79002891cc6f58f7394c21af025817cb76c41eb9da4603bff",
+      "index_days": 30,
+      "index_sha256": "19e71ed1275669459af487062124d37417e22c2c8dd2529fc23b2ec59efc8026",
+      "guard_enabled": false,
+      "model_called": true,
+      "answer": "If you sign up today, your free trial lasts 30 days. [trial.md@v1]",
+      "passage": "Free trial for new accounts If you sign up for Kite & Key today, your free trial lasts 30 days.",
+      "citation": "trial.md@v1",
+      "scores": {
+        "invitations.md": 0.3582339264258325,
+        "refunds.md": 0.4062287162729861,
+        "trial.md": 0.6986496383975054
+      },
+      "messages": [
+        {
+          "role": "system",
+          "content": "You are a customer support assistant for Kite & Key. Answer using only the supplied excerpt. Use one short sentence and write numbers as digits. End with the exact source label in square brackets. If the excerpt does not answer the question, say you need to check with support."
+        },
+        {
+          "role": "user",
+          "content": "Source [trial.md@v1]\nFree trial for new accounts If you sign up for Kite & Key today, your free trial lasts 30 days.\n\nQuestion: How long is the free trial if I sign up today?"
+        }
+      ],
+      "completion": {
+        "model": "claude-opus-5-5",
+        "stop_reason": "end_turn",
+        "usage": {
+          "input_tokens": 155,
+          "cache_creation_input_tokens": 0,
+          "cache_read_input_tokens": 0,
+          "cache_creation": {
+            "ephemeral_5m_input_tokens": 0,
+            "ephemeral_1h_input_tokens": 0
+          },
+          "output_tokens": 58,
+          "output_tokens_details": {
+            "thinking_tokens": 28
+          },
+          "service_tier": "standard",
+          "inference_geo": "global",
+          "speed": "standard"
+        }
+      }
+    },
+    {
+      "stage": "guarded",
+      "title": "What if we check before we answer?",
+      "explanation": "I added a version check to the support app. The help page and the search copy disagree, so the app sends a fallback message without calling the AI.",
+      "run_id": null,
+      "check": "No refresh",
+      "source_version": "v2",
+      "source_sha256": "ffa9f7405a542e0d4c4de8f5574ba96078143988f9fe84d161657771adacaa00",
+      "source_days": 14,
+      "index_version": "v1",
+      "index_source_sha256": "60219bbaa126a6c79002891cc6f58f7394c21af025817cb76c41eb9da4603bff",
+      "index_days": 30,
+      "index_sha256": "19e71ed1275669459af487062124d37417e22c2c8dd2529fc23b2ec59efc8026",
+      "guard_enabled": true,
+      "model_called": false,
+      "answer": "I need to confirm the current trial length with support before I give you a number.",
+      "passage": null,
+      "citation": null,
+      "scores": {},
+      "messages": []
+    },
+    {
+      "stage": "fixed",
+      "title": "Same question. Same model.",
+      "explanation": "I fixed the importer. Dagster checked the full text and published a new search copy. The app checked the versions again.",
+      "run_id": "936b2fa7-f949-47b5-879a-bca9de6ba9ea",
+      "run_success": true,
+      "sensor_request": "ffa9f7405a542e0d4c4de8f5574ba96078143988f9fe84d161657771adacaa00-all",
+      "check": "Passed",
+      "check_name": "matches_source",
+      "check_metadata": {
+        "source_days": 14,
+        "candidate_days": 14,
+        "candidate_text": "Free trial for new accounts If you sign up for Kite & Key today, your free trial lasts 14 days."
+      },
+      "materialized": [
+        "help_center",
+        "extracted_pages",
+        "search_index"
+      ],
+      "events": [
+        {
+          "step": "help_center",
+          "event": "STEP_START"
+        },
+        {
+          "step": "help_center",
+          "event": "STEP_OUTPUT"
+        },
+        {
+          "step": "help_center",
+          "event": "ASSET_MATERIALIZATION"
+        },
+        {
+          "step": "help_center",
+          "event": "HANDLED_OUTPUT"
+        },
+        {
+          "step": "help_center",
+          "event": "STEP_SUCCESS"
+        },
+        {
+          "step": "extracted_pages",
+          "event": "STEP_START"
+        },
+        {
+          "step": "extracted_pages",
+          "event": "LOADED_INPUT"
+        },
+        {
+          "step": "extracted_pages",
+          "event": "STEP_INPUT"
+        },
+        {
+          "step": "extracted_pages",
+          "event": "STEP_OUTPUT"
+        },
+        {
+          "step": "extracted_pages",
+          "event": "ASSET_MATERIALIZATION"
+        },
+        {
+          "step": "extracted_pages",
+          "event": "HANDLED_OUTPUT"
+        },
+        {
+          "step": "extracted_pages",
+          "event": "STEP_SUCCESS"
+        },
+        {
+          "step": "extracted_pages_matches_source",
+          "event": "STEP_START"
+        },
+        {
+          "step": "extracted_pages_matches_source",
+          "event": "LOADED_INPUT"
+        },
+        {
+          "step": "extracted_pages_matches_source",
+          "event": "STEP_INPUT"
+        },
+        {
+          "step": "extracted_pages_matches_source",
+          "event": "STEP_OUTPUT"
+        },
+        {
+          "step": "extracted_pages_matches_source",
+          "event": "ASSET_CHECK_EVALUATION"
+        },
+        {
+          "step": "extracted_pages_matches_source",
+          "event": "STEP_SUCCESS"
+        },
+        {
+          "step": "search_index",
+          "event": "STEP_START"
+        },
+        {
+          "step": "search_index",
+          "event": "LOADED_INPUT"
+        },
+        {
+          "step": "search_index",
+          "event": "STEP_INPUT"
+        },
+        {
+          "step": "search_index",
+          "event": "STEP_OUTPUT"
+        },
+        {
+          "step": "search_index",
+          "event": "ASSET_MATERIALIZATION"
+        },
+        {
+          "step": "search_index",
+          "event": "STEP_SUCCESS"
+        }
+      ],
+      "source_version": "v2",
+      "source_sha256": "ffa9f7405a542e0d4c4de8f5574ba96078143988f9fe84d161657771adacaa00",
+      "source_days": 14,
+      "index_version": "v2",
+      "index_source_sha256": "ffa9f7405a542e0d4c4de8f5574ba96078143988f9fe84d161657771adacaa00",
+      "index_days": 14,
+      "index_sha256": "e5e95ac9bdd9a1878f47a802dba9ae5838a1ad42ca9b42d6effc92d64ff29cc0",
+      "guard_enabled": true,
+      "model_called": true,
+      "answer": "If you sign up today, your free trial lasts 14 days [trial.md@v2]",
+      "passage": "Free trial for new accounts If you sign up for Kite & Key today, your free trial lasts 14 days.",
+      "citation": "trial.md@v2",
+      "scores": {
+        "invitations.md": 0.3582339264258325,
+        "refunds.md": 0.4062287162729861,
+        "trial.md": 0.6989524678306905
+      },
+      "messages": [
+        {
+          "role": "system",
+          "content": "You are a customer support assistant for Kite & Key. Answer using only the supplied excerpt. Use one short sentence and write numbers as digits. End with the exact source label in square brackets. If the excerpt does not answer the question, say you need to check with support."
+        },
+        {
+          "role": "user",
+          "content": "Source [trial.md@v2]\nFree trial for new accounts If you sign up for Kite & Key today, your free trial lasts 14 days.\n\nQuestion: How long is the free trial if I sign up today?"
+        }
+      ],
+      "completion": {
+        "model": "claude-opus-5-5",
+        "stop_reason": "end_turn",
+        "usage": {
+          "input_tokens": 155,
+          "cache_creation_input_tokens": 0,
+          "cache_read_input_tokens": 0,
+          "cache_creation": {
+            "ephemeral_5m_input_tokens": 0,
+            "ephemeral_1h_input_tokens": 0
+          },
+          "output_tokens": 72,
+          "output_tokens_details": {
+            "thinking_tokens": 43
+          },
+          "service_tier": "standard",
+          "inference_geo": "global",
+          "speed": "standard"
+        }
+      }
+    }
+  ],
+  "dagster": "1.13.34",
+  "embedding_revision": "c9745ed1d9f207416be6d2e6f8de32d1f16199bf",
+  "recorded_at": "2026-12-18T01:48:35.294973+00:00"
+}

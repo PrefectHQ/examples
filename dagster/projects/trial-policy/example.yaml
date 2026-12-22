@@ -1,0 +1,6 @@
+title: Keep stale trial policies out of AI support answers
+description: Use a blocking Dagster asset check and a request-time version check to stop a support agent from quoting an old trial length.
+owner: "@PrefectHQ/devrel"
+targets:
+  dagster: "==1.13.34"
+tags: [context-engineering, rag, asset-checks, sensors, components]
