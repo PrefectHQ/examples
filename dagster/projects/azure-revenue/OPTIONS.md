@@ -1,0 +1,13 @@
+# Which Azure pieces do I need?
+
+The example keeps an existing Data Factory schedule. The [sensor](src/revenue/components/adf_delivery.py) is custom Python using Microsoft's [pipeline run query](https://learn.microsoft.com/en-us/rest/api/datafactory/pipeline-runs/query-by-factory?view=rest-datafactory-2018-06-01). It reads individual files with the Dagster Labs [dagster-azure](https://pypi.org/project/dagster-azure/) resource. No other connector is required for this path.
+
+| If you already use… | What to look at | Who supplies it |
+| --- | --- | --- |
+| Python for moving data | [dagster-dlt](https://dagster.io/docs/integrations/libraries/dlt) lets Dagster run dlt pipelines as assets. dlt supports [Azure storage destinations](https://dlthub.com/docs/dlt-ecosystem/destinations/filesystem). | Dagster Labs publishes the integration. dlt provides the transfer. |
+| YAML for replication | [dagster-sling](https://dagster.io/docs/integrations/libraries/sling) runs Sling replications. Check the [SQL Server](https://docs.slingdata.io/connections/database-connections/sqlserver) and [Azure Storage](https://docs.slingdata.io/connections/file-connections/azure) connection settings for your Azure SQL and storage setup. | Dagster Labs publishes the integration. Sling supplies the connectors. |
+| Azure Data Factory | [Eric Thomas’s ADF component](https://github.com/eric-thomas-dagster/dagster-component-templates/blob/main/integrations/azure_data_factory/README.md) can observe existing runs or start and poll pipelines. Its author flags several additional ADF object types as untested. Keep one scheduler responsible for initiating the copy. | Community template. Test it in your own environment. |
+| Microsoft Fabric | [Fabric workspace component](https://github.com/eric-thomas-dagster/dagster-component-templates/blob/main/integrations/fabric_workspace/README.md) can start notebooks, pipelines and dataflows. It represents other items, including warehouses, as external assets. | Community template. Validate the specific item types you use. |
+| Azure DevOps | Have Azure Pipelines build and push your image to Azure Container Registry, then update the Dagster+ code location. Follow the [custom CI/CD instructions](https://dagster.io/docs/deployment/dagster-plus/deploying-code/configuring-ci-cd) and [ACR example](https://dagster.io/docs/deployment/dagster-plus/hybrid/azure/acr-user-code). | Custom pipeline. The published ACR example uses GitHub Actions. Adapt it for Azure Pipelines and configure branch deployments separately. |
+
+Only the custom sensor and Blob path are exercised by the local example. These alternatives are documented options, reviewed without a live deployment.
