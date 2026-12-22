@@ -81,7 +81,7 @@ examples:
   test: skip
   owner: '@PrefectHQ/devrel'
   targets:
-    fastmcp: ==4.2.9
+    fastmcp: ==4.2.11
   requires_secrets: []
   timeout: 600
   tags:
