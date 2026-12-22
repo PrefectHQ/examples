@@ -26,6 +26,10 @@ def duration(text):
     return int(matches[0]) if len(matches) == 1 else None
 
 
+def trial_length(days):
+    return "1 day" if days == 1 else f"{days} days"
+
+
 def extract(source, broken):
     docs = {}
     for name, text in source["docs"].items():
@@ -45,9 +49,24 @@ def valid(source, docs):
 
 
 def cosine(u, v):
-    return sum(a * b for a, b in zip(u, v, strict=True)) / (
-        math.hypot(*u) * math.hypot(*v)
-    )
+    scale = math.hypot(*u) * math.hypot(*v)
+    return sum(a * b for a, b in zip(u, v, strict=True)) / scale if scale else 0.0
+
+
+def keyword_vectors(texts):
+    """Count the three help topics locally instead of downloading an embedding model."""
+    topics = ("trial", "refund", "invitation")
+    return [[text.lower().count(topic) for topic in topics] for text in texts]
+
+
+def prompt(label, passage):
+    return [
+        {"role": "system", "content": SYSTEM},
+        {
+            "role": "user",
+            "content": f"Source [{label}]\n{passage}\n\nQuestion: {QUESTION}",
+        },
+    ]
 
 
 def support(root, guarded, embed, chat):
@@ -80,21 +99,19 @@ def support(root, guarded, embed, chat):
     top = max(scores, key=scores.get)
     label = f"{top}@{index['version']}"
     passage = index["docs"][top]
-    messages = [
-        {"role": "system", "content": SYSTEM},
-        {
-            "role": "user",
-            "content": f"Source [{label}]\n{passage}\n\nQuestion: {QUESTION}",
-        },
-    ]
+    info.update(passage=passage, citation=label, scores=scores)
+    if chat is None:
+        # Read the retrieved copy, even if the help center has a newer answer.
+        days = duration(passage)
+        answer = f"{trial_length(days)} [{label}]" if days is not None else HANDOFF
+        return dict(info, model_called=False, answer=answer, messages=[])
+
+    messages = prompt(label, passage)
     answer, completion = chat(messages)
     return dict(
         info,
         model_called=True,
         answer=answer,
-        passage=passage,
-        citation=label,
-        scores=scores,
         messages=messages,
         completion=completion,
     )

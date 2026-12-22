@@ -9,7 +9,6 @@ from unittest.mock import Mock
 from trial_policy.components.policy_index_component import make_definitions
 from trial_policy.experiment import change_policy, refresh, verify
 from trial_policy.policy import HANDOFF, TRIAL, extract, snapshot, support, valid
-from trial_policy.replay import render
 
 import dagster as dg
 
@@ -95,10 +94,6 @@ class RecordingTest(unittest.TestCase):
         self.trace["records"][2]["answer"] = "14 days [trial.md@v2]"
         self.assertIn("blocked answer duration", verify(self.trace))
 
-    def test_offline_html_matches_record_and_escapes_text(self):
-        html = render(self.trace)
-        self.assertEqual(html, (RESULTS / "index.html").read_text(encoding="utf-8"))
-        self.assertEqual(html.count("<article "), 5)
-        self.assertNotIn("<script src=", html)
-        self.trace["records"][0]["answer"] = "<script>example</script>"
-        self.assertIn("&lt;script&gt;example&lt;/script&gt;", render(self.trace))
+    def test_unrelated_prompt_invalidates_the_recording(self):
+        self.trace["records"][0]["messages"][1]["content"] = "Unrelated question"
+        self.assertIn("baseline prompt", verify(self.trace))

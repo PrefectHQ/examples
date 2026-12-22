@@ -1,4 +1,4 @@
-"""Run a controlled five-step experiment and save the evidence before verifying it."""
+"""Run the five-step trial policy experiment with MiniLM and Claude."""
 
 import argparse
 import json
@@ -11,8 +11,16 @@ from tempfile import TemporaryDirectory
 import dagster as dg
 from trial_policy import models as llm
 from trial_policy.components.policy_index_component import make_definitions
-from trial_policy.policy import HANDOFF, TRIAL, duration, snapshot, support
-from trial_policy.replay import render
+from trial_policy.policy import (
+    HANDOFF,
+    TRIAL,
+    duration,
+    keyword_vectors,
+    prompt,
+    snapshot,
+    support,
+    trial_length,
+)
 
 
 def change_policy(root, revision, days):
@@ -20,7 +28,7 @@ def change_policy(root, revision, days):
         "version": revision,
         "docs": {
             TRIAL: "Free trial for new accounts\n\n"
-            f"If you sign up for Kite & Key today, your free trial lasts {days} days.",
+            f"If you sign up for Kite & Key today, your free trial lasts {trial_length(days)}.",
             "refunds.md": "Refunds\n\nYou can request a refund within 7 days of a paid renewal.",
             "invitations.md": "Team invitations\n\nA link to join a workspace expires after 3 days.",
         },
@@ -65,75 +73,44 @@ def refresh(definitions):
     }
 
 
-def run(root, chat, embed=llm.embed):
+def run(root, chat=None, *, trial_days=14):
+    embed = keyword_vectors if chat is None else llm.embed
     defs = make_definitions(root, embed)
     records = []
     sources = {}
 
-    def record(stage, title, explanation, *, update=False, guarded=False):
+    def record(stage, *, update=False, guarded=False):
         status = refresh(defs) if update else {"run_id": None, "check": "No refresh"}
         reply = support(root, guarded, embed, chat)
-        records.append(
-            dict(stage=stage, title=title, explanation=explanation, **status, **reply)
-        )
-        print(f"{stage:10} | {status['check']:10} | {reply['answer']}", flush=True)
+        records.append(dict(stage=stage, **status, **reply))
 
     change_policy(root, "v1", 30)
     sources["v1"] = snapshot(root)
-    record(
-        "baseline",
-        "How long do I get?",
-        "Kite & Key offers a 30-day trial. Its support app searches three help pages and "
-        "gives the closest match to the AI.",
-        update=True,
-    )
+    record("baseline", update=True)
 
-    change_policy(root, "v2", 14)
+    change_policy(root, "v2", trial_days)
     sources["v2"] = snapshot(root)
-    record(
-        "missed",
-        "I shortened the trial to 14 days.",
-        "I changed the help page and deliberately skipped the search update. "
-        "A new customer asks the same question.",
-    )
+    record("missed")
 
+    # Deliberately import only the heading. Dagster should block publication.
     fault = root / "first_paragraph_only"
     fault.touch()
-    record(
-        "blocked",
-        "Dagster caught the mistake. Now what?",
-        "I made the importer keep only the first paragraph. The trial length disappeared. "
-        "Dagster blocked the update, so the app could still search the old copy.",
-        update=True,
-    )
-    record(
-        "guarded",
-        "What if we check before we answer?",
-        "I added a version check to the support app. The help page and the search copy "
-        "disagree, so the app sends a fallback message without calling the AI.",
-        guarded=True,
-    )
+    record("blocked", update=True)
+    record("guarded", guarded=True)
 
     fault.unlink()
-    record(
-        "fixed",
-        "Same question. Same model.",
-        "I fixed the importer. Dagster checked the full text and published a new search "
-        "copy. The app checked the versions again.",
-        update=True,
-        guarded=True,
-    )
+    record("fixed", update=True, guarded=True)
     return {
         "question": llm.QUESTION,
-        "model": llm.MODEL,
-        "embedder": llm.EMBEDDER,
-        "options": llm.OPTIONS,
+        "model": llm.MODEL if chat is not None else None,
+        "embedder": llm.EMBEDDER if chat is not None else "keyword counts",
+        "options": llm.OPTIONS if chat is not None else {},
         "sources": sources,
         "records": records,
     }
 
 
-def verify(trace):
+def verify(trace, *, trial_days=14):
     """Return all differences from the hypothesis. Never rewrite an unexpected answer."""
     records = trace["records"]
     errors = []
@@ -143,7 +120,7 @@ def verify(trace):
             errors.append(label)
 
     first, missed, blocked, guarded, fixed = records
-    for r, days in zip(records, [30, 30, 30, None, 14], strict=True):
+    for r, days in zip(records, [30, 30, 30, None, trial_days], strict=True):
         label = r["stage"]
         expect(
             r["source_sha256"] == trace["sources"][r["source_version"]]["sha256"],
@@ -155,26 +132,25 @@ def verify(trace):
                 "handoff without generation",
             )
             continue
-        expect(
-            r["completion"]["model"] == llm.MODEL
-            and r["completion"]["stop_reason"] == "end_turn",
-            label + " completed with requested model",
-        )
-        expect(
-            r["model_called"] and duration(r["answer"]) == days,
-            label + " answer duration",
-        )
+        expect(duration(r["answer"]) == days, label + " answer duration")
         expect(
             r["citation"] == f"trial.md@{r['index_version']}"
             and f"[{r['citation']}]" in r["answer"],
             label + " citation",
         )
         expect(duration(r["passage"]) == days, label + " retrieved duration")
-        expect(
-            r["messages"][0]["content"] == llm.SYSTEM
-            and r["messages"][1]["content"].endswith(llm.QUESTION),
-            label + " prompt",
-        )
+        if trace["model"] is None:
+            expect(not r["model_called"] and not r["messages"], label + " local lookup")
+        else:
+            expect(
+                r["model_called"]
+                and r["completion"]["model"] == llm.MODEL
+                and r["completion"]["stop_reason"] == "end_turn",
+                label + " completed with requested model",
+            )
+            expect(
+                r["messages"] == prompt(r["citation"], r["passage"]), label + " prompt"
+            )
     expect(
         [r["stage"] for r in records]
         == ["baseline", "missed", "blocked", "guarded", "fixed"],
@@ -189,7 +165,8 @@ def verify(trace):
         "same policy across repair",
     )
     expect(
-        [r["source_days"] for r in records] == [30, 14, 14, 14, 14], "policy sequence"
+        [r["source_days"] for r in records] == [30] + [trial_days] * 4,
+        "policy sequence",
     )
     expect(len({r["index_sha256"] for r in records[:4]}) == 1, "old copy survived")
     expect(first["index_sha256"] != fixed["index_sha256"], "replaced search index")
@@ -199,7 +176,8 @@ def verify(trace):
         "source and index versions",
     )
     expect(
-        first["messages"] == missed["messages"] == blocked["messages"],
+        first["passage"] == missed["passage"] == blocked["passage"]
+        and first["messages"] == missed["messages"] == blocked["messages"],
         "identical stale input",
     )
     expect(
@@ -227,7 +205,7 @@ def main(api_key=None):
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--output", type=Path, default=Path("my-run"))
     args = parser.parse_args()
-    if (args.output / "index.html").exists() or (args.output / "trace.json").exists():
+    if (args.output / "trace.json").exists():
         raise SystemExit("Choose a fresh --output folder to preserve the earlier run.")
     key = api_key or os.environ.get("ANTHROPIC_API_KEY")
     if not key:
@@ -244,8 +222,9 @@ def main(api_key=None):
     errors = verify(trace)
     if errors:
         raise SystemExit(f"Unexpected results saved to {log}. Check {errors}")
-    (args.output / "index.html").write_text(render(trace), encoding="utf-8")
-    print(f"All five scenarios verified. Open {args.output / 'index.html'}")
+    for row in trace["records"]:
+        print(f"{row['stage']:10} | {row['check']:10} | {row['answer']}")
+    print(f"All five scenarios verified. Saved the run to {log}.")
 
 
 if __name__ == "__main__":

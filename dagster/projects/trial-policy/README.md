@@ -2,17 +2,9 @@
 
 Dagster 1.13.34 · Python 3.12 · [uv](https://docs.astral.sh/uv/)
 
-Kite & Key, a fictional company, shortens its free trial from 30 days to 14. A customer asks, “How long is the free trial if I sign up today?” The support agent cites the right page and gives the old answer.
+Kite & Key cuts its free trial from 30 days to 14. The support app still quotes 30 days and cites the right page. What went wrong?
 
-This example shows why a blocking asset check and a check at answer time solve two different problems. Dagster stops a broken import from replacing the search index. The previous index stays online. The support app needs to decide whether it can still use that index.
-
-## Watch the recorded conversation
-
-Open [results/index.html](results/index.html) **locally** in your browser after cloning the repo. GitHub displays the file as source. Use the arrow keys or **Next step** to move through the five answers. Expand **Technical details** to see the source text, the imported text and the Dagster run ID.
-
-The HTML is self-contained. You can view it offline without installing Python or providing credentials.
-
-## Run the pipeline
+## Run it locally
 
 From the repository root, run
 
@@ -21,43 +13,48 @@ cd dagster/projects/trial-policy
 uv run --locked --python 3.12 python main.py
 ```
 
-The first run installs dependencies. Each run uses a temporary directory and executes the Dagster assets, checks and sensor in process. The default run uses a simple keyword match to pick a passage and replays saved responses only when the complete prompt matches. It needs no API key, model download or Dagster deployment.
+The first run installs the dependencies. Each run starts with a temporary help center and runs the Dagster sensor, assets and blocking check in one Python process. The app ranks three pages by keyword counts and reads the number of days from the retrieved text. You don't need an API key, a model download or a Dagster deployment.
 
-| Step | Current policy | Search copy | Customer response |
-| --- | --- | --- | --- |
-| Original policy | 30 days | 30 days | 30 days, citing `trial.md@v1` |
-| Missed refresh | 14 days | 30 days | 30 days, citing `trial.md@v1` |
-| Import fails its check | 14 days | 30 days | 30 days, still citing `trial.md@v1` |
-| App checks the version | 14 days | 30 days | Asks for confirmation and skips generation |
-| Import repaired | 14 days | 14 days | 14 days, citing `trial.md@v2` |
-
-The failed check in step three is intentional. The command exits successfully only if all five outcomes match the experiment.
-
-## Trace the wrong answer
-
-1. [The importer](src/trial_policy/components/policy_index_component.py) drops everything after the first paragraph, including the new trial length. The blocking `matches_source` check fails and the `search_index` asset never starts.
-2. In [the recording](results/trace.json), compare the `blocked` and `guarded` steps. Both have the same old `index_sha256`. The first lets the model answer. The second compares the current help center fingerprint with the fingerprint stored in that index and returns a fixed message before search or generation.
-3. [The experiment](src/trial_policy/experiment.py) repairs the importer. Dagster validates the extracted pages and replaces the index atomically. The [support app](src/trial_policy/policy.py) can now use the new text with the same question, instructions and model.
-
-This small example fingerprints all three help pages together. Even a change to the refunds page can temporarily block a trial answer. A match tells you which snapshot was indexed. It cannot establish that the policy itself is correct.
-
-## Check the definitions and tests
-
-From this folder, run
-
-```sh
-uv run --locked dg check defs
-uv run --locked python -m unittest discover -v
+```text
+Step                 Policy   Index   Check        Answer
+Original policy       30d      30d   Passed       30 days [trial.md@v1]
+Missed refresh        14d      30d   No refresh   30 days [trial.md@v1]
+Broken import         14d      30d   Failed       30 days [trial.md@v1]
+Guard enabled         14d      30d   No refresh   Ask support
+Repaired import       14d      14d   Passed       14 days [trial.md@v2]
 ```
 
-## Optional live experiment
+**The failed check is intentional.** The importer drops everything after the heading. Dagster stops the bad update, leaving the 30-day index available. The next row shows what changes when the app checks the source fingerprint before answering. The index is identical, but the app now withholds the stale number.
 
-The saved conversation used [MiniLM](https://huggingface.co/sentence-transformers/all-MiniLM-L6-v2) to rank three help pages by cosine similarity and Claude Opus 5.5 to answer from one labeled passage. The prompt excludes the expected answer.
+Try changing the new policy to seven days. Which rows should change?
 
-To repeat the live experiment, supply `ANTHROPIC_API_KEY` through your environment with access to `claude-opus-5-5`. This command downloads the pinned MiniLM files on first use and makes **four billable requests** to Anthropic.
+```sh
+uv run --locked --python 3.12 python main.py --days 7
+```
+
+The command exits successfully only if all five stages behave as expected.
+
+## Follow the code
+
+1. [The experiment](src/trial_policy/experiment.py) changes the source, skips a refresh, breaks the importer and then repairs it.
+2. [The Dagster assets and check](src/trial_policy/components/policy_index_component.py) compare the extracted text with the source and publish the search index only after the check passes.
+3. [The support app](src/trial_policy/policy.py) compares the current help center fingerprint with the one saved in the index. A mismatch stops the request before retrieval. This example fingerprints all three pages together, so editing the refund policy can temporarily block a trial answer too.
+
+## Optional model runs
+
+To read the original Claude answers in your terminal, run `uv run --locked python main.py --replay`. This validates and prints the [saved trace](results/trace.json) without making any requests.
+
+To generate fresh answers, set `ANTHROPIC_API_KEY` in your environment with access to `claude-opus-5-5`. The following command downloads the pinned [MiniLM](https://huggingface.co/sentence-transformers/all-MiniLM-L6-v2) files on first use and makes **four billable requests** to Anthropic. The app skips Claude when the fingerprints disagree.
 
 ```sh
 uv run --locked --extra live python -m trial_policy.experiment --output my-run
 ```
 
-Choose a fresh output directory each time. The runner saves the evidence in `trace.json` before validating the answers. Wording can vary. A successful verification also writes a standalone `index.html` replay. No support tickets or notifications are sent.
+Choose a fresh output directory each time. The runner saves the prompts, answers, retrieval scores and Dagster checks in `my-run/trace.json` before verifying them. Wording can vary.
+
+## Run the tests
+
+```sh
+uv run --locked dg check defs
+uv run --locked python -m unittest discover -v
+```

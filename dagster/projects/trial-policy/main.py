@@ -1,48 +1,72 @@
-"""Run the Dagster pipeline locally and replay the recorded model replies."""
+"""Run the trial policy example locally. No model or API key required."""
 
+import argparse
 import json
 from pathlib import Path
 from tempfile import TemporaryDirectory
 
 from trial_policy.experiment import run, verify
-
-RESULTS = Path(__file__).resolve().parent / "results"
-
-
-def keyword_vectors(texts):
-    """Use two buckets for this fixed question so replay needs no model download."""
-    return [[1, 0] if "trial" in text.lower() else [0, 1] for text in texts]
+from trial_policy.policy import HANDOFF
 
 
-def replay(recording):
-    replies = iter(row for row in recording["records"] if row["model_called"])
+def main():
+    parser = argparse.ArgumentParser(description=__doc__)
+    mode = parser.add_mutually_exclusive_group()
+    mode.add_argument(
+        "--days", type=int, default=14, help="New trial length in days (default 14)"
+    )
+    mode.add_argument(
+        "--replay",
+        action="store_true",
+        help="Print the original Claude exchange from disk",
+    )
+    args = parser.parse_args()
 
-    def recorded_reply(messages):
-        # Only reuse an answer when the entire prompt, including its source, matches.
-        row = next(replies, None)
-        if row is None or row["messages"] != messages:
-            raise ValueError("The request does not match the recorded conversation.")
-        return row["answer"], row["completion"]
+    if args.replay:
+        recording = Path(__file__).parent / "results" / "trace.json"
+        trace = json.loads(recording.read_text(encoding="utf-8"))
+        print("Recorded Claude answers. No pipeline or model calls.")
+    else:
+        if args.days < 1 or args.days == 30:
+            parser.error(
+                "Choose a positive trial length different from the original 30 days."
+            )
+        print("Running Dagster locally. Answers come from the indexed text.")
+        with TemporaryDirectory(prefix="trial-policy-") as work:
+            trace = run(Path(work), trial_days=args.days)
 
-    with TemporaryDirectory(prefix="trial-policy-") as work:
-        result = run(Path(work), chat=recorded_reply, embed=keyword_vectors)
-    if next(replies, None) is not None:
-        raise ValueError("The replay skipped a recorded reply.")
-    return {**result, "mode": "recorded replies", "embedder": "keyword match"}
+    errors = verify(trace, trial_days=args.days)
+    if errors:
+        raise SystemExit(f"Unexpected results: {errors}")
+
+    print(trace["question"])
+    print()
+    steps = [
+        "Original policy",
+        "Missed refresh",
+        "Broken import",
+        "Guard enabled",
+        "Repaired import",
+    ]
+    if args.replay:
+        for step, row in zip(steps, trace["records"], strict=True):
+            print(step)
+            print(row["answer"], end="\n\n")
+        return
+
+    print("Step                 Policy   Index   Check        Answer")
+    for step, row in zip(steps, trace["records"], strict=True):
+        answer = "Ask support" if row["answer"] == HANDOFF else row["answer"]
+        print(
+            f"{step:<20} {row['source_days']:>3}d     {row['index_days']:>3}d   "
+            f"{row['check']:<12} {answer}"
+        )
+    print()
+    print("Dagster blocked the bad import. The old index still said 30 days.")
+    print(
+        "The app checked the source version before answering and caught the mismatch."
+    )
 
 
 if __name__ == "__main__":
-    recording = json.loads((RESULTS / "trace.json").read_text(encoding="utf-8"))
-    print("Local Dagster runs with recorded replies. No model calls.")
-    print(recording["question"])
-    print("Stage      | Check      | Customer response")
-    errors = verify(replay(recording))
-    if errors:
-        raise SystemExit(f"Replay failed: {errors}")
-    print("Verified all five steps. The failed import left the old index in place.")
-    print(
-        "The app withheld the stale answer until Dagster published the 14-day policy."
-    )
-    print(
-        f"Open the original recording in a browser: {(RESULTS / 'index.html').as_uri()}"
-    )
+    main()
