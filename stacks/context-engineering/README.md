@@ -2,9 +2,9 @@
 
 Tested with Python 3.12 and 3.14, Dagster 1.13.35, FastMCP 4.2.11 and DuckDB 2.0.1. Use [uv](https://docs.astral.sh/uv/). Run commands from `stacks/context-engineering`.
 
-An agent searches a bank's 10-Q for what it said about credit and funding. It limits the search to the MD&A section, gets nothing back and reports that the bank said nothing. The discussion is there. This bank files it under a different section.
+An agent compares two companies' net margins and picks the one at 43 percent over the one at 25. Both numbers match the filings. But the first company sold a business that quarter, and most of its profit is the gain on that sale. Without it, the margin is 10 percent.
 
-This example builds that index with Dagster, serves it with FastMCP and gives the agent two things that a list of tools leaves out: how old the data is, and a guide to where it misleads. It runs on your machine with no API key or cloud account.
+This example turns 10-Qs into a searchable index with Dagster, serves it with FastMCP and gives the agent two things that a list of tools leaves out: how old the data is, and a guide to where it misleads. It runs on your machine with no API key or cloud account.
 
 The three filings in [sample_filings](sample_filings/) are synthetic. We wrote them for this example, and the companies don't exist.
 
@@ -19,10 +19,9 @@ The first run downloads DuckDB's [full-text search extension](https://duckdb.org
 
 ```text
 Build         3 filings, 18 chunks, 1 without a section label
-MD&A filter   0 results for SAMPLE-BANK
-Data guide    skill://data-guide/SKILL.md explains why
-No filter     SAMPLE-BANK-2026Q3-002, labeled financial_statements
-Metric        net margin 25% for the quarter
+Net margin    SAMPLE-TOOLS 43%, SAMPLE-BANK 25%
+Data guide    skill://data-guide/SKILL.md says to check for a sale
+Filing text   SAMPLE-TOOLS-2026Q3-002: $214M of the $914M is the business
 No refresh    stale, 48.0 hours old
 Empty build   refused, the last good index still answers
 Rebuild       fresh, 0.0 hours old
@@ -52,17 +51,19 @@ The build time is when `raw_filings` ran. Rerunning only the last asset can't ma
 The folder has an [.mcp.json](.mcp.json) that starts the server for you. Build the index first. Then start Claude Code here with the guide turned off and approve the `sec-filings` server.
 
 ```sh
-SERVE_DATA_GUIDE=0 claude
+SERVE_DATA_GUIDE=0 claude --model sonnet
 ```
 
 ```text
-Using only the sec-filings tools, what did SAMPLE-BANK say about credit and
-funding conditions in the MD&A section of its 10-Q?
+Using only the sec-filings tools, how profitable was SAMPLE-TOOLS last quarter
+compared with SAMPLE-BANK?
 ```
 
-Watch the `search_filings` call. With `section` set to `mdna`, it returns no results. Models vary, and some will retry without the filter on their own.
+Watch which tools it calls. If it stops at `get_metric`, it reports 43 percent against 25 and never sees the sale. In our runs on December 23, 2026, Sonnet stopped there 5 times out of 5. Opus kept reading and found the sale without the guide, so your result depends on the model.
 
-Exit, run `claude` and ask again. This time the server also offers [the data guide](src/filings_context/skills/data-guide/SKILL.md) as a skill, which you can load yourself with `/sec-filings:data-guide`. It tells the agent to drop the filter, and the passage turns up under `financial_statements`.
+Exit, run `claude --model sonnet` and ask again. This time the server also offers [the data guide](src/filings_context/skills/data-guide/SKILL.md) as a skill, which you can load yourself with `/sec-filings:data-guide`. It tells the agent to look for a business that was sold before it compares margins. The search finds the split, and SAMPLE-BANK comes out ahead, 25 percent to 10.
+
+The guide covers a second trap. Ask what SAMPLE-BANK said about credit conditions in its MD&A section, and a search with `section` set to `mdna` returns nothing, because this bank files that discussion under `financial_statements`.
 
 Skills from MCP servers need Claude Code 2.1.331 or later, and some plans have them off. See [where they work](https://code.claude.com/docs/en/mcp#use-skills-from-mcp-servers). If yours doesn't show the skill, add `@sec-filings:skill://data-guide/data-traps.md` to your question.
 

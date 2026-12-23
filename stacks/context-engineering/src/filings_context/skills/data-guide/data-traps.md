@@ -1,5 +1,17 @@
 # Data traps
 
+## Net income includes businesses the company sold
+
+`quarterly_net_margin` divides all net income by revenue. When a company sells a
+business, the gain is part of net income, but the sold business is no longer part
+of revenue. The margin jumps for one quarter and says nothing about the business
+that is left. SAMPLE-TOOLS has this in the third quarter of 2026.
+
+**What to do:** before you compare how profitable companies are, call
+`search_filings` for each one with the query `continuing discontinued operations`.
+If the filing splits net income, divide income from continuing operations by
+revenue, give that margin, and say what the reported one was.
+
 ## An empty result with `section="mdna"` doesn't mean the company said nothing
 
 Section labels come from the part and item numbers in the filing. Most companies

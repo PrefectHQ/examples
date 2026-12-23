@@ -7,6 +7,21 @@ from filings_context.paths import published_dir
 QUESTION = {"query": "credit funding conditions", "ticker": "SAMPLE-BANK"}
 
 
+def test_a_business_sale_inflates_net_margin(build, ask):
+    build()
+    rows = ask("get_metric", metric="quarterly_net_margin")["results"]
+    margin = {row["ticker"]: row["value"] for row in rows}
+    # The metric ranks them one way and the continuing business the other.
+    assert margin["SAMPLE-TOOLS"] == 0.4271 > margin["SAMPLE-BANK"] == 0.25
+    assert 214 / 2140 < margin["SAMPLE-BANK"]
+
+    # Nothing in the answer hints at it. The filing text has the split.
+    assert "continu" not in " ".join(row["definition"] for row in rows)
+    split = {"query": "continuing discontinued operations"}
+    top = ask("search_filings", **split, ticker="SAMPLE-TOOLS")["results"][0]
+    assert "Income from continuing operations 214" in top["body"]
+
+
 def test_section_filter_hides_text_that_is_there(build, ask):
     build()
     assert ask("search_filings", **QUESTION, section="mdna")["results"] == []
@@ -83,6 +98,7 @@ def test_guide_is_served_and_documents_the_trap(with_client):
     assert uri == "skill://data-guide/SKILL.md"
     assert files == ["SKILL.md", "data-traps.md"]
     assert 'section="mdna"' in trap and "SAMPLE-BANK" in trap
+    assert "continuing operations" in trap and "SAMPLE-TOOLS" in trap
 
 
 def test_guide_can_be_turned_off(with_client):
@@ -93,4 +109,5 @@ def test_guide_can_be_turned_off(with_client):
     assert resources == []
     # Without the guide, nothing in the tool list gives the trap away.
     listed = " ".join(tool.model_dump_json() for tool in tools)
-    assert "Item 1" not in listed and "data-guide" not in listed
+    for hint in ("Item 1", "data-guide", "continuing operations"):
+        assert hint not in listed

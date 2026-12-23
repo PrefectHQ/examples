@@ -33,6 +33,8 @@ SELECT
 FROM amounts
 WHERE revenue IS NOT NULL
 UNION ALL
+-- Net income includes any gain from selling a business. The data guide covers what
+-- that does to this ratio (skills/data-guide/data-traps.md).
 SELECT
     'quarterly_net_margin',
     'Net income divided by revenue for the three months ending on period_end.',

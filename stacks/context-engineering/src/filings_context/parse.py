@@ -29,7 +29,8 @@ LABELS: dict[tuple[str, str], Section] = {
 }
 
 HEADING = re.compile(
-    r"^(?:part\s+(?P<part>i{1,2})\b\W*)?(?:item\s+(?P<item>\d+[a-c]?)\b)?", re.I
+    r"^(?:part\s+(?P<part>i{1,2})\b\W*)?(?:item\s+(?P<item>\d+[a-c]?)\b)?",
+    re.IGNORECASE,
 )
 MAX_HEADING = 200
 MIN_SECTION = 40  # shorter than this is a table of contents row, not a section

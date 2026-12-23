@@ -14,7 +14,7 @@ from filings_context.defs import assets, checks
 from filings_context.manifest import age_manifest, read_manifest
 from filings_context.server import build_server
 
-QUESTION = {"query": "credit funding conditions", "ticker": "SAMPLE-BANK"}
+QUESTION = {"query": "continuing discontinued operations", "ticker": "SAMPLE-TOOLS"}
 QUIET = {"loggers": {"console": {"config": {"log_level": "CRITICAL"}}}}
 
 
@@ -46,23 +46,25 @@ async def walkthrough(folder: Path) -> None:
     )
 
     async with Client(build_server(), extensions=[SkillsClientExtension()]) as client:
-        filtered = await ask(client, "search_filings", QUESTION | {"section": "mdna"})
-        expect(filtered["results"] == [], "the MD&A filter to find nothing")
-        print("MD&A filter   0 results for SAMPLE-BANK")
+        rows = (await ask(client, "get_metric", {"metric": "quarterly_net_margin"}))[
+            "results"
+        ]
+        margin = {row["ticker"]: row["value"] for row in rows}
+        expect(margin["SAMPLE-TOOLS"] > margin["SAMPLE-BANK"], "the misleading margin")
+        print(
+            f"Net margin    SAMPLE-TOOLS {margin['SAMPLE-TOOLS']:.0%}, "
+            f"SAMPLE-BANK {margin['SAMPLE-BANK']:.0%}"
+        )
 
         [skill] = await client.list_skills()
         guide = await client.read_skill(skill.uri)
-        expect(b'section="mdna"' in guide.files["data-traps.md"], "the trap")
-        print(f"Data guide    {skill.uri} explains why")
+        expect(b"SAMPLE-TOOLS" in guide.files["data-traps.md"], "the trap")
+        print(f"Data guide    {skill.uri} says to check for a sale")
 
         answer = await ask(client, "search_filings", QUESTION)
         top = answer["results"][0]
-        expect(top["section"] == "financial_statements", "the text under Item 1")
-        print(f"No filter     {top['chunk_id']}, labeled {top['section']}")
-
-        metric = {"metric": "quarterly_net_margin", "ticker": "SAMPLE-BANK"}
-        [row] = (await ask(client, "get_metric", metric))["results"]
-        print(f"Metric        net margin {row['value']:.0%} for the quarter")
+        expect("continuing operations 214" in top["body"], "the split in the filing")
+        print(f"Filing text   {top['chunk_id']}: $214M of the $914M is the business")
 
         age_manifest(48)
         context = (await ask(client, "search_filings", QUESTION))["context"]
