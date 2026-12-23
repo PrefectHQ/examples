@@ -108,6 +108,24 @@ examples:
   - oauth
   - keycloak
   - cimd
+- slug: recover_inventory_run
+  path: prefect/integrations/primitive/recover_inventory_run.py
+  kind: file
+  title: Recover a remote inventory calculation after a lost response
+  description: Retry a submission with one stable key, then use Prefect task retries to check the original Primitive run.
+  product:
+  - prefect
+  status: maintained
+  test: run
+  owner: '@h-gunasekara'
+  targets:
+    prefect: '>=3.9.8'
+  requires_secrets: []
+  timeout: 120
+  tags:
+  - retries
+  - idempotency
+  - background-jobs
 - slug: model-promotion
   path: prefect/patterns/model-promotion
   kind: folder
