@@ -21,6 +21,25 @@ examples:
   - migration
   - partitions
   - time-zones
+- slug: airflow-shop-migration
+  path: dagster/projects/airflow-shop-migration
+  kind: folder
+  title: Test an Airflow 2 migration to Dagster
+  description: Convert four shop DAGs, test a late delivery and compare all 250 orders in DuckDB, including a refund that row counts miss.
+  product:
+  - dagster
+  status: maintained
+  test: run
+  owner: '@PrefectHQ/devrel'
+  targets:
+    dagster: ==1.13.33
+  requires_secrets: []
+  timeout: 900
+  tags:
+  - airflow
+  - migration
+  - duckdb
+  - data-quality
 - slug: nyc-311-lineage
   path: dagster/projects/nyc-311-lineage
   kind: folder

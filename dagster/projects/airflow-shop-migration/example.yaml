@@ -1,0 +1,7 @@
+title: Test an Airflow 2 migration to Dagster
+description: Convert four shop DAGs, test a late delivery and compare all 250 orders in DuckDB, including a refund that row counts miss.
+owner: "@PrefectHQ/devrel"
+targets:
+  dagster: "==1.13.33"
+tags: [airflow, migration, duckdb, data-quality]
+timeout: 900
