@@ -75,18 +75,19 @@ class JobFixture:
     def __call__(self, request: httpx.Request):
         run = {"id": self.receipt, "job": "inventory", "versionId": self.version}
         if request.method == "POST":
-            assert request.url.path == "/v1/jobs/inventory/runs"
+            if request.url.path != "/v1/jobs/inventory/runs":
+                raise ValueError("Expected an inventory submission")
             self.posts.append(
                 (request.headers["Idempotency-Key"], json.loads(request.content))
             )
             if len(self.posts) == 1:
                 raise httpx.ReadTimeout("Accepted, but the reply was lost")
-            assert self.posts == [(KEY, {"input": INPUT})] * 2
+            if self.posts != [(KEY, {"input": INPUT})] * 2:
+                raise ValueError("Expected two identical inventory requests")
             return httpx.Response(202, json={**run, "status": "queued"})
 
-        assert (
-            request.method == "GET" and request.url.path == f"/v1/runs/{self.receipt}"
-        )
+        if request.method != "GET" or request.url.path != f"/v1/runs/{self.receipt}":
+            raise ValueError("Expected a read of the saved run")
         self.reads += 1
         if self.reads == 1:
             return httpx.Response(200, json={**run, "status": "running"})
@@ -208,8 +209,8 @@ def inventory(submit: bool = False, resume: str | None = None):
     else:
         print(f"Save this receipt for --resume {receipt}", flush=True)
     result = read_result(receipt)
-    if demo:
-        assert len(demo.posts) == demo.reads == 2
+    if demo and (len(demo.posts) != 2 or demo.reads != 2):
+        raise ValueError("Expected two submissions and two reads in the demo")
     return result
 
 
