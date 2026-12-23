@@ -2,6 +2,25 @@
 # Change an example's frontmatter or example.yaml, then regenerate.
 # See internal/example-contract.md.
 examples:
+- slug: airflow-cutover
+  path: dagster/integrations/airflow-cutover
+  kind: folder
+  title: Check for gaps and overlaps when switching from Airflow to Dagster
+  description: Compare the last Airflow data interval with the first Dagster partition in UTC, including days when the clocks change.
+  product:
+  - dagster
+  status: maintained
+  test: run
+  owner: '@PrefectHQ/devrel'
+  targets:
+    dagster: ==1.13.34
+  requires_secrets: []
+  timeout: 600
+  tags:
+  - airflow
+  - migration
+  - partitions
+  - time-zones
 - slug: airflow-shop-migration
   path: dagster/projects/airflow-shop-migration
   kind: folder
