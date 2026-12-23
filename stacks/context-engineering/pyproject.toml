@@ -1,0 +1,41 @@
+[project]
+name = "filings-context"
+version = "0.1.0"
+requires-python = ">=3.12,<3.15"
+dependencies = [
+    "dagster==1.13.35",
+    "dagster-dg-cli==1.13.35",
+    "dagster-webserver==1.13.35",
+    "duckdb==2.0.1",
+    "fastmcp==4.2.11",
+]
+
+[dependency-groups]
+dev = ["pytest>=8.3.5"]
+
+[project.scripts]
+filings-server = "filings_context.server:main"
+age-manifest = "filings_context.manifest:age_main"
+
+[build-system]
+requires = ["hatchling"]
+build-backend = "hatchling.build"
+
+[tool.hatch.build.targets.wheel]
+packages = ["src/filings_context"]
+
+[tool.dg]
+directory_type = "project"
+
+[tool.dg.project]
+root_module = "filings_context"
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]
+
+[tool.ruff.lint]
+extend-select = ["I", "UP"]
+
+[tool.ruff.lint.isort]
+known-first-party = ["filings_context"]
+known-third-party = ["dagster", "fastmcp"]
