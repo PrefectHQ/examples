@@ -149,6 +149,30 @@ examples:
   - deployments
   - artifacts
   - ml
+- slug: context-engineering
+  path: stacks/context-engineering
+  kind: folder
+  title: Build and serve SEC filing context with Dagster and FastMCP
+  description: Turn 10-Qs into a searchable DuckDB index with Dagster, then serve it to an agent with its age and a data guide attached to every answer.
+  product:
+  - dagster
+  - fastmcp
+  status: maintained
+  test: run
+  owner: '@PrefectHQ/devrel'
+  targets:
+    dagster: ==1.13.35
+    fastmcp: ==4.2.11
+  requires_secrets: []
+  timeout: 600
+  tags:
+  - context-engineering
+  - asset-checks
+  - duckdb
+  - full-text-search
+  - skills
+  - mcp
+  - public-data
 - slug: scheduled-workflows
   path: stacks/scheduled-workflows
   kind: folder
