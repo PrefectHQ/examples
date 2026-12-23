@@ -1,0 +1,20 @@
+services:
+  airflow:
+    build: .
+    user: "${AIRFLOW_UID:-50000}:0"
+    network_mode: none
+    environment:
+      AIRFLOW__CORE__LOAD_EXAMPLES: "false"
+      AIRFLOW__CORE__EXECUTOR: SequentialExecutor
+      AIRFLOW__LOGGING__LOGGING_LEVEL: WARNING
+      AIRFLOW_VAR_LANDING_DIR: /output/landing
+      AIRFLOW_VAR_REPORT_DIR: /output/reports
+      AIRFLOW_CONN_LANDING_FS: '{"conn_type":"fs","extra":{"path":"/output/landing"}}'
+      AIRFLOW_CONN_WAREHOUSE_DUCKDB: '{"conn_type":"generic","host":"/output/warehouse.duckdb"}'
+      PYTHONDONTWRITEBYTECODE: "1"
+    volumes:
+      - ./dags:/opt/airflow/dags:ro
+      - ./baseline.py:/opt/airflow/baseline.py:ro
+      - ${SKILL_SCRIPTS:?Set the migration scripts path}:/scripts:ro
+      - ${AIRFLOW_OUTPUT:?Set the output directory}:/output
+    command: python /opt/airflow/baseline.py
