@@ -18,11 +18,21 @@ Section labels come from the part and item numbers in the filing. Most companies
 put Management's Discussion and Analysis (MD&A) in Part I, Item 2, which gets the
 label `mdna`. Some put the same discussion in Part I, Item 1, together with the
 financial statements. That text gets the label `financial_statements`, and the
-filing has no `mdna` chunks at all.
+filing has no `mdna` chunks at all. Others leave out the item headings. That text
+has no label, so no `section` value finds it.
 
 **What to do:** search again with the same query and ticker and no `section`. If
 that finds the discussion, answer from it and mention where the company put it.
-SAMPLE-BANK is filed this way.
+SAMPLE-BANK is filed the first way and JPM the second.
+
+## A section can hold only a pointer to another one
+
+Companies often answer an item with one sentence that sends the reader elsewhere.
+A search with `section="market_risk"` can return just that sentence.
+
+**What to do:** if a result says "refer to" or "see" another section, search again
+without `section`. In the third quarter of 2026, JPM, BAC and CAT all do this for
+market risk.
 
 ## A filing tags the quarter and the year to date with the same name
 

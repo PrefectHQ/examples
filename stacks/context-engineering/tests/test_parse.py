@@ -45,6 +45,38 @@ def test_table_of_contents_makes_no_chunks():
     assert parse_filing(html)[0] == []
 
 
+CONTENTS = "".join(
+    f"<p>{row}</p>"
+    for row in (
+        "Part I. Financial Information",
+        "Item 1. Financial Statements",
+        "Item 2. Management’s Discussion",
+        "Part II. Other Information",
+        "Item 1. Legal Proceedings",
+        "Item 6. Exhibits",
+    )
+)
+
+
+def test_first_heading_after_the_contents_belongs_to_part_one():
+    # Bank of America's MD&A follows the table of contents with no "Part I" line.
+    html = (
+        f"{CONTENTS}<h3>Item 2. Management’s Discussion</h3>{body('Review.')}"
+        f"<h2>Part II</h2><h3>Item 6. Exhibits</h3>{body('List.')}"
+    )
+    assert sections(html) == ["mdna", "other_disclosures"]
+
+
+def test_text_without_item_headings_has_no_label():
+    # JPMorgan's review and statements have no item headings at all.
+    html = (
+        f"{CONTENTS}{body('Credit conditions.')}"
+        f"<h3>Item 4. Controls and Procedures</h3>{body('Effective.')}"
+        f"<h2>Part II</h2><h3>Item 6. Exhibits</h3>{body('List.')}"
+    )
+    assert sections(html) == [None, "controls", "other_disclosures"]
+
+
 def test_long_sections_are_split_between_lines():
     lines = [character * 500 for character in "abcde"]
     packed = _pack(lines)

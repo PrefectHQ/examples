@@ -31,7 +31,7 @@ def evaluations(result):
 def test_definitions_load():
     repository = defs().get_repository_def()
     assert repository.has_schedule_def("daily_refresh")
-    assert len(repository.asset_graph.asset_check_keys) == 2
+    assert len(repository.asset_graph.asset_check_keys) == 3
 
 
 def test_build_publishes_a_manifest_that_matches_the_index(build):
@@ -100,6 +100,42 @@ def test_too_many_unlabeled_chunks_warn_without_blocking(build, tmp_path, monkey
     assert not check.passed
     assert check.severity == dg.AssetCheckSeverity.WARN
     assert check.metadata["unlabeled_chunks"].value == 1
+
+
+@pytest.mark.parametrize(
+    ("revenue", "net_income"),
+    [
+        ("us-gaap:RevenuesNetOfInterestExpense", "us-gaap:NetIncomeLoss"),
+        ("us-gaap:Revenues", "us-gaap:ProfitLoss"),
+    ],
+)
+def test_metrics_read_the_tags_real_filers_use(
+    build, ask, tmp_path, monkeypatch, revenue, net_income
+):
+    listed = json.loads((filings_dir() / "filings.json").read_text("utf-8"))[:1]
+    html = (filings_dir() / listed[0]["file"]).read_text("utf-8")
+    html = html.replace("us-gaap:Revenues", revenue)
+    html = html.replace("us-gaap:NetIncomeLoss", net_income)
+    use_filings(tmp_path / "tags", monkeypatch, listed, [(listed[0]["file"], html)])
+    assert evaluations(build())["filings_have_metrics"].passed
+    assert ask("get_metric", metric="quarterly_net_margin")["results"][0]["value"] > 0
+
+
+def test_a_missing_metric_warns_without_blocking(build, tmp_path, monkeypatch):
+    listed = json.loads((filings_dir() / "filings.json").read_text("utf-8"))[:2]
+    files = [
+        (f["file"], (filings_dir() / f["file"]).read_text("utf-8")) for f in listed
+    ]
+    files[0] = (files[0][0], files[0][1].replace("us-gaap:NetIncomeLoss", "x:Other"))
+    use_filings(tmp_path / "gap", monkeypatch, listed, files)
+    result = build()
+    assert result.success
+    check = evaluations(result)["filings_have_metrics"]
+    assert not check.passed
+    assert check.severity == dg.AssetCheckSeverity.WARN
+    assert check.metadata["missing"].value == [
+        f"{listed[0]['ticker']} quarterly_net_margin"
+    ]
 
 
 def test_failed_swap_leaves_the_old_manifest(build, monkeypatch):

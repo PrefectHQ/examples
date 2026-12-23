@@ -3,8 +3,8 @@ from contextlib import closing
 import dagster as dg
 import duckdb
 
-from filings_context.defs.assets import filing_chunks
-from filings_context.paths import chunks_db
+from filings_context.defs.assets import filing_chunks, search_index
+from filings_context.paths import candidate_db, chunks_db
 
 UNLABELED_LIMIT = 0.10
 
@@ -37,4 +37,21 @@ def chunks_have_a_section() -> dg.AssetCheckResult:
         passed=unlabeled <= chunks * UNLABELED_LIMIT,
         severity=dg.AssetCheckSeverity.WARN,
         metadata={"unlabeled_chunks": unlabeled, "chunks": chunks},
+    )
+
+
+@dg.asset_check(asset=search_index)
+def filings_have_metrics() -> dg.AssetCheckResult:
+    """Warn when a filing has no value for a metric, so a gap can't pass unnoticed."""
+    with closing(duckdb.connect(str(candidate_db()), read_only=True)) as db:
+        missing = db.execute(
+            "SELECT ticker, metric "
+            "FROM filings CROSS JOIN (SELECT DISTINCT metric FROM metrics) "
+            "ANTI JOIN metrics USING (filing_id, metric) ORDER BY ALL"
+        ).fetchall()
+        [metrics] = db.execute("SELECT count(*) FROM metrics").fetchone()
+    return dg.AssetCheckResult(
+        passed=metrics > 0 and not missing,
+        severity=dg.AssetCheckSeverity.WARN,
+        metadata={"missing": [f"{ticker} {metric}" for ticker, metric in missing]},
     )

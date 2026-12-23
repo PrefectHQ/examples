@@ -42,7 +42,7 @@ Open the printed URL, go to **Assets** and select **Materialize all**. To build 
 | `search_index` | Adds a BM25 keyword index and [the metrics](src/filings_context/metrics.sql). |
 | `published_manifest` | Copies the index to `data/published/`, then replaces `manifest.json` in one step. The manifest holds the build time and a checksum. |
 
-Two [checks](src/filings_context/defs/checks.py) run on `filing_chunks`. `build_is_not_empty` stops the run before anything is published. `chunks_have_a_section` counts chunks with no label and warns when they pass 10 percent. The sample build has one.
+Three [checks](src/filings_context/defs/checks.py) run with them. `build_is_not_empty` stops the run before anything is published. `chunks_have_a_section` counts chunks with no label and warns when they pass 10 percent. The sample build has one. `filings_have_metrics` warns when a filing has no revenue or no net margin.
 
 The build time is when `raw_filings` ran. Rerunning only the last asset can't make old filings look new.
 
@@ -102,9 +102,11 @@ Ask again. `manifest_stale` is `false`. The server reads the manifest on every c
 
 ## Use real filings
 
-Copy `.env.example` to `.env`, set `FILINGS_SOURCE=sec` and set `SEC_USER_AGENT` to your name and email. SEC [asks automated clients for a contact](https://www.sec.gov/os/accessing-edgar-data), so the run fails with an error until you set it. The next build downloads the 10-Qs for September 30, 2026 from the companies listed in [sec.py](src/filings_context/sec.py).
+Copy `.env.example` to `.env`, set `FILINGS_SOURCE=sec` and set `SEC_USER_AGENT` to your name and email. SEC [asks automated clients for a contact](https://www.sec.gov/os/accessing-edgar-data), so the run fails with an error until you set it. The next build downloads the 10-Qs for September 30, 2026 from JPMorgan Chase, Bank of America and Caterpillar. Change the list in [sec.py](src/filings_context/sec.py). Git ignores `.env`, so your email stays on your machine.
 
-We tested this path with saved responses, not against sec.gov. Real filings are longer and less regular than the samples. Check the unlabeled count before you trust a section filter.
+The build makes about 1,250 chunks, and `chunks_have_a_section` warns that 47 percent have no label. That's expected. JPMorgan doesn't put item headings on its financial statements or its MD&A, so a search of JPM with `section` set to `mdna` returns nothing.
+
+Our first real build passed every check and was wrong. The parser took the table of contents for the filing and mislabeled about 770 chunks of the two banks' text, and two companies had no net margin because they use other tags. We fixed the parser and the tags, and added `filings_have_metrics`. Expect to do the same for companies you add.
 
 To use your own documents, point `FILINGS_DIR` at a folder with the same layout as `sample_filings`. Then change the labels in [parse.py](src/filings_context/parse.py) and write down the traps you find in [data-traps.md](src/filings_context/skills/data-guide/data-traps.md).
 

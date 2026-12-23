@@ -112,11 +112,16 @@ def parse_filing(html: str) -> tuple[list[dict], list[dict]]:
 def _chunks(lines: list[str]) -> list[dict]:
     part, section, heading = "", "cover", "Cover page"
     sections: list[tuple[str | None, str, list[str]]] = [(section, heading, [])]
-    for line in lines:
-        match = HEADING.match(line)
-        if len(line) <= MAX_HEADING and (match["part"] or match["item"]):
-            part = (match["part"] or part).upper()
-            item = (match["item"] or "").upper()
+    contents_end = _contents_end(lines)
+    for number, line in enumerate(lines):
+        part_name, item = _heading(line)
+        if number == contents_end:
+            # The filing itself starts here. Text before its first heading has no label.
+            del sections[1:]
+            part = "I"
+            sections.append((None, "No item heading", []))
+        elif part_name or item:
+            part = part_name or part
             sections.append((LABELS.get((part, item)), line, []))
         else:
             sections[-1][2].append(line)
@@ -128,6 +133,25 @@ def _chunks(lines: list[str]) -> list[dict]:
         for text in _pack(body):
             chunks.append({"section": section, "heading": heading, "body": text})
     return chunks
+
+
+def _heading(line: str) -> tuple[str, str]:
+    """Return the part and item a line announces, or two empty strings."""
+    match = HEADING.match(line)
+    if len(line) > MAX_HEADING:
+        return "", ""
+    return (match["part"] or "").upper(), (match["item"] or "").upper()
+
+
+def _contents_end(lines: list[str]) -> int | None:
+    """Find the last row of the table of contents.
+
+    Item 6 is the last item in a 10-Q. When it shows up twice, the first one closes
+    the table of contents. Without this, text that follows the table without a new
+    part heading would be labeled as Part II.
+    """
+    last_items = [n for n, line in enumerate(lines) if _heading(line)[1] == "6"]
+    return last_items[0] if len(last_items) > 1 else None
 
 
 def _pack(lines: list[str]) -> list[str]:

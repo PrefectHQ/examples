@@ -14,13 +14,20 @@ WITH quarter AS (
 amounts AS (
     SELECT
         filing_id,
+        -- Companies tag the same line differently. Banks often report revenue after
+        -- interest expense, and some filers tag net income only as ProfitLoss, which
+        -- includes the share that belongs to minority owners.
         coalesce(
+            max(value) FILTER (concept = 'us-gaap:RevenuesNetOfInterestExpense'),
             max(value) FILTER (concept = 'us-gaap:Revenues'),
             max(value) FILTER (
                 concept = 'us-gaap:RevenueFromContractWithCustomerExcludingAssessedTax'
             )
         ) AS revenue,
-        max(value) FILTER (concept = 'us-gaap:NetIncomeLoss') AS net_income
+        coalesce(
+            max(value) FILTER (concept = 'us-gaap:NetIncomeLoss'),
+            max(value) FILTER (concept = 'us-gaap:ProfitLoss')
+        ) AS net_income
     FROM quarter
     GROUP BY filing_id
 )
