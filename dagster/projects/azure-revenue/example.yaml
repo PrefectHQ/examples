@@ -1,0 +1,8 @@
+title: Check revenue files after an Azure Data Factory copy
+description: Use a Dagster sensor and a blocking asset check to catch missing or repeated payment providers before publishing a daily total.
+owner: "@PrefectHQ/devrel"
+targets:
+  dagster: "==1.13.34"
+  dagster-azure: "==0.29.34"
+tags: [azure, data-factory, blob-storage, asset-checks, sensors]
+entrypoint: verify.py
