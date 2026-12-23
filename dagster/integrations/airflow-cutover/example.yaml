@@ -1,0 +1,7 @@
+title: Check for gaps and overlaps when switching from Airflow to Dagster
+description: Compare the last Airflow data interval with the first Dagster partition in UTC, including days when the clocks change.
+owner: "@PrefectHQ/devrel"
+targets:
+  dagster: "==1.13.34"
+tags: [airflow, migration, partitions, time-zones]
+entrypoint: test_cutover.py

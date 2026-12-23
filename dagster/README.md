@@ -2,6 +2,10 @@
 
 Examples for [Dagster](https://docs.dagster.io) and Dagster+.
 
+Migrating from Airflow? Use the [Airflow cutover checker](integrations/airflow-cutover/)
+to find gaps or overlaps between the last Airflow data interval and the first
+Dagster partition, including on days when the clocks change.
+
 | Folder | What goes here |
 | --- | --- |
 | `projects/<name>/` | Complete showcase projects, each a self-contained Dagster project |
