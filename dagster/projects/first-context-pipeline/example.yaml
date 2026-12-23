@@ -1,0 +1,6 @@
+title: Build your first Dagster context pipeline with a coding agent
+description: Turn a mix of published and draft FAQs into a support prompt and use a blocking asset check to stop incomplete answers from reaching it.
+owner: "@PrefectHQ/devrel"
+targets:
+  dagster: "==1.13.34"
+tags: [getting-started, context-engineering, asset-checks, coding-agents]
