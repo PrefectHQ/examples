@@ -6,7 +6,7 @@ Reuse a test pipeline that accepts `fileName` and writes to `landing/runs/<ADF p
 
 Upload `complete.csv`, `missing-provider.csv` and `restored.csv` to the root of the `incoming` blob container. Leave `absent.csv` out for the failure test. Use a separate `landing` container for output.
 
-Use an Azure Blob Storage linked service with the [factory's managed identity](https://learn.microsoft.com/en-us/azure/data-factory/connector-azure-blob-storage#system-assigned-managed-identity-authentication). Keep credentials out of the pipeline and code.
+Use an Azure Blob Storage linked service with the [factory's managed identity](https://learn.microsoft.com/en-us/azure/data-factory/connector-azure-blob-storage#managed-identity). Keep credentials out of the pipeline and code.
 
 - **ADF** needs **Storage Blob Data Reader** on `incoming` and **Storage Blob Data Contributor** on `landing`.
 - **Dagster** needs permission to [query pipeline runs](https://learn.microsoft.com/en-us/azure/role-based-access-control/permissions/analytics#microsoftdatafactory) and **Storage Blob Data Reader** on `landing`.

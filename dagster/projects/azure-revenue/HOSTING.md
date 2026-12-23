@@ -48,7 +48,7 @@ uv run dagster-cloud workspace add-location revenue \
 
 In [Deployment → Environment variables](https://dagster.io/docs/deployment/dagster-plus/management/environment-variables/dagster-ui), scope these settings to the test deployment and `revenue`. Reload the location after saving.
 
-- Set `AZURE_SUBSCRIPTION_ID`, `ADF_RESOURCE_GROUP`, `ADF_FACTORY`, `ADF_PIPELINE` (`copy_revenue`) and `AZURE_STORAGE_ACCOUNT_URL` (`https://<account>.blob.core.windows.net`). Leave `AZURITE_TEST_KEY` unset.
+- Set `AZURE_SUBSCRIPTION_ID`, `ADF_RESOURCE_GROUP`, `ADF_FACTORY`, `ADF_PIPELINE` (`copy_revenue`) and `AZURE_STORAGE_ACCOUNT_URL` (`https://<account>.blob.core.windows.net`).
 - Set `AZURE_CLIENT_ID` to the shared identity’s **client ID** so [DefaultAzureCredential](https://learn.microsoft.com/en-us/python/api/azure-identity/azure.identity.defaultazurecredential) selects it.
 
 ## 4. Verify one copy

@@ -5,4 +5,4 @@ targets:
   dagster: "==1.13.34"
   dagster-azure: "==0.29.34"
 tags: [azure, data-factory, blob-storage, asset-checks, sensors]
-entrypoint: demo.py
+entrypoint: verify.py

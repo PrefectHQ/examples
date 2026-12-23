@@ -8,7 +8,12 @@ from azure.mgmt.datafactory import DataFactoryManagementClient
 from azure.mgmt.datafactory.models import RunFilterParameters, RunQueryFilter
 
 import dagster as dg
-from revenue.report import all_providers_reported, daily_revenue, published_report
+from revenue.report import (
+    all_providers_reported,
+    daily_revenue,
+    delivery_rows,
+    published_report,
+)
 
 
 def run_config(delivery_id: str) -> dict:
@@ -54,9 +59,7 @@ class AdfDelivery(dg.Component, dg.Model, dg.Resolvable):
     """One externally scheduled ADF pipeline feeds one checked report."""
 
     def build_defs(self, context: dg.ComponentLoadContext) -> dg.Definitions:
-        report_job = dg.define_asset_job(
-            "report_job", executor_def=dg.in_process_executor
-        )
+        report_job = dg.define_asset_job("report_job")
 
         @dg.sensor(job=report_job, minimum_interval_seconds=60)
         def watch_adf(context: dg.SensorEvaluationContext):
@@ -67,26 +70,35 @@ class AdfDelivery(dg.Component, dg.Model, dg.Resolvable):
                 if context.cursor
                 else before - timedelta(hours=1)
             )
+            pipeline = os.environ["ADF_PIPELINE"]
             with (
                 DefaultAzureCredential() as credential,
                 DataFactoryManagementClient(
                     credential, os.environ["AZURE_SUBSCRIPTION_ID"]
                 ) as client,
             ):
-                yield from completed_copies(
-                    client.pipeline_runs,
-                    os.environ["ADF_PIPELINE"],
-                    after,
-                    before,
-                    context.log,
+                requests = list(
+                    completed_copies(
+                        client.pipeline_runs,
+                        pipeline,
+                        after,
+                        before,
+                        context.log,
+                    )
                 )
             context.update_cursor(before.isoformat())
+            if not requests:
+                return dg.SkipReason(
+                    f"No successful runs for {pipeline} from {after.isoformat()} to {before.isoformat()}."
+                )
+            return requests
 
         return dg.Definitions(
             assets=[daily_revenue, published_report],
             asset_checks=[all_providers_reported],
             jobs=[report_job],
             sensors=[watch_adf],
-            # Each job keeps its own rows in memory, even with concurrent deliveries.
-            resources={"io_manager": dg.mem_io_manager},
+            # Apply the same execution model to UI selections and the sensor job.
+            executor=dg.in_process_executor,
+            resources={"delivery_rows": delivery_rows},
         )

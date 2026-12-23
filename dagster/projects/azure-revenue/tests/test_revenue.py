@@ -15,9 +15,10 @@ from azure.core.exceptions import ResourceExistsError, ResourceNotFoundError
 from azure.core.pipeline.transport import RequestsTransport, RequestsTransportResponse
 from azure.mgmt.datafactory import DataFactoryManagementClient
 from azure.storage.blob import BlobServiceClient
+from dagster_azure.blob import AzureBlobStorageKeyCredential, AzureBlobStorageResource
 from revenue.components import adf_delivery
 from revenue.definitions import defs
-from revenue.report import read_delivery
+from revenue.report import DeliveryRows, read_delivery
 
 import dagster as dg
 
@@ -32,6 +33,17 @@ ENV = {
 
 def factory_run(run_id, status="Succeeded", pipeline=PIPELINE):
     return {"pipelineName": pipeline, "runId": run_id, "status": status}
+
+
+def emulator_rows():
+    return DeliveryRows(
+        AzureBlobStorageResource(
+            account_url="http://127.0.0.1:10792/revenue",
+            credential=AzureBlobStorageKeyCredential(
+                key=os.environ["AZURITE_TEST_KEY"]
+            ),
+        )
+    )
 
 
 def simulate_sensor(*pages):
@@ -69,7 +81,7 @@ def simulate_sensor(*pages):
     ):
         tick = defs().resolve_sensor_def("watch_adf").evaluate_tick(context)
         assert datetime.fromisoformat(tick.cursor) <= datetime.now(UTC)
-    return tick.run_requests, payloads
+    return tick, payloads
 
 
 class ReportTests(unittest.TestCase):
@@ -77,9 +89,9 @@ class ReportTests(unittest.TestCase):
     def setUpClass(cls):
         cls.job = defs().resolve_job_def("report_job")
 
-    def check_report(self, run_config, passed, missing, extra="None"):
+    def check_report(self, run_config, passed, missing, extra="None", resources=None):
         result = self.job.execute_in_process(
-            run_config=run_config, raise_on_error=False
+            run_config=run_config, resources=resources, raise_on_error=False
         )
         self.assertEqual(result.success, passed)
         (check,) = result.get_asset_check_evaluations()
@@ -115,12 +127,15 @@ class ReportTests(unittest.TestCase):
             factory_run(str(uuid4()), state)
             for state in ("Failed", "InProgress", "Queued", "Cancelled")
         ]
-        requests_, _ = simulate_sensor({"value": runs})
-        self.assertEqual(requests_, [])
+        tick, _ = simulate_sensor({"value": runs})
+        self.assertEqual(tick.run_requests, [])
+        self.assertIn(PIPELINE, tick.skip_message)
+        self.assertIn(" from ", tick.skip_message)
+        self.assertIn(" to ", tick.skip_message)
 
     def test_filter_pagination_and_stable_run_key(self):
         run_id = str(uuid4())
-        runs, bodies = simulate_sensor(
+        tick, bodies = simulate_sensor(
             {
                 "value": [factory_run(str(uuid4()), pipeline="another")],
                 "continuationToken": "page2",
@@ -132,11 +147,59 @@ class ReportTests(unittest.TestCase):
             [{"operand": "PipelineName", "operator": "Equals", "values": [PIPELINE]}],
         )
         self.assertEqual(bodies[1]["continuationToken"], "page2")
+        runs = tick.run_requests
         again, _ = simulate_sensor({"value": [factory_run(run_id)]})
         self.assertEqual([r.run_key for r in runs], [run_id])
-        self.assertEqual(again[0].run_key, run_id)
+        self.assertEqual(again.run_requests[0].run_key, run_id)
         self.assertEqual(runs[0].tags["adf_run_id"], run_id)
         self.assertEqual(runs[0].run_config, adf_delivery.run_config(run_id))
+
+    def test_standalone_check_and_report_follow_the_last_delivery(self):
+        job = defs().resolve_job_def("__ASSET_JOB")
+        daily = dg.AssetKey("daily_revenue")
+        report = dg.AssetKey("published_report")
+        check = dg.AssetCheckKey(daily, "all_providers_reported")
+        with dg.DagsterInstance.ephemeral() as instance:
+
+            def launch(assets, checks, key=None):
+                selected = job.get_subset(
+                    asset_selection=set(assets),
+                    asset_check_selection=set(checks),
+                )
+                return selected.execute_in_process(
+                    instance=instance,
+                    run_config=adf_delivery.run_config(key) if key else {},
+                    raise_on_error=False,
+                )
+
+            self.assertTrue(launch([daily, report], [check], "complete").success)
+            self.assertTrue(launch([], [check]).get_asset_check_evaluations()[0].passed)
+            failed = launch([daily, report], [check], "missing-provider")
+            self.assertFalse(failed.success)
+            self.assertFalse(failed.get_asset_check_evaluations()[0].passed)
+            self.assertFalse(
+                launch([], [check]).get_asset_check_evaluations()[0].passed
+            )
+            rejected = launch([report], [])
+            self.assertFalse(rejected.success)
+            self.assertIn(
+                "exactly once",
+                rejected.failure_data_for_node("published_report").error.message,
+            )
+            self.assertFalse(rejected.get_asset_materialization_events())
+            self.assertTrue(launch([daily, report], [check], "restored").success)
+            self.assertTrue(launch([report], []).success)
+            self.assertTrue(launch([daily], [check]).success)
+            with patch(
+                "revenue.report.read_delivery",
+                return_value=("changed.csv", "provider,cents"),
+            ):
+                changed = launch([report], [])
+                self.assertIn(
+                    "file has changed",
+                    changed.failure_data_for_node("published_report").error.message,
+                )
+                self.assertFalse(changed.get_asset_materialization_events())
 
     def test_invalid_id_never_reads_arbitrary_files(self):
         with self.assertRaises(ValueError):
@@ -157,7 +220,7 @@ class ReportTests(unittest.TestCase):
             for run_id, fixture in ((good, "complete"), (bad, "missing-provider")):
                 blob = service.get_blob_client("landing", f"runs/{run_id}/revenue.csv")
                 blob.upload_blob(Path(f"fixtures/{fixture}.csv").read_bytes())
-            requests_, _ = simulate_sensor(
+            tick, _ = simulate_sensor(
                 {
                     "value": [
                         factory_run(absent, "Failed"),
@@ -166,8 +229,19 @@ class ReportTests(unittest.TestCase):
                     ]
                 }
             )
+            requests_ = tick.run_requests
             self.assertEqual([r.run_key for r in requests_], [bad, good])
-            self.check_report(requests_[0].run_config, False, "Google Play")
-            self.check_report(requests_[1].run_config, True, "None")
+            self.check_report(
+                requests_[0].run_config,
+                False,
+                "Google Play",
+                resources={"delivery_rows": emulator_rows()},
+            )
+            self.check_report(
+                requests_[1].run_config,
+                True,
+                "None",
+                resources={"delivery_rows": emulator_rows()},
+            )
             with self.assertRaises(ResourceNotFoundError):
-                read_delivery(absent)
+                read_delivery(absent, emulator_rows().storage)
