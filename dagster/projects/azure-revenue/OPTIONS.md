@@ -1,6 +1,6 @@
 # Which Azure pieces do I need?
 
-The example keeps an existing Data Factory schedule. The [sensor](src/revenue/components/adf_delivery.py) is custom Python using Microsoft's [pipeline run query](https://learn.microsoft.com/en-us/rest/api/datafactory/pipeline-runs/query-by-factory?view=rest-datafactory-2018-06-01). It reads individual files with the Dagster Labs [dagster-azure](https://pypi.org/project/dagster-azure/) resource. No other connector is required for this path.
+The example keeps an existing Data Factory schedule. The [custom Python sensor](src/revenue/adf_delivery.py) uses Microsoft's [pipeline run query](https://learn.microsoft.com/en-us/rest/api/datafactory/pipeline-runs/query-by-factory?view=rest-datafactory-2018-06-01) to find each successful copy and its business date. The [report job](src/revenue/report.py) uses the Dagster Labs [dagster-azure](https://pypi.org/project/dagster-azure/) resource to read the CSV and save the rows for retries.
 
 | If you already use… | What to look at | Who supplies it |
 | --- | --- | --- |

@@ -2,21 +2,39 @@
 
 import argparse
 
-from revenue.components.adf_delivery import run_config
-from revenue.definitions import defs
+from dagster_azure.blob import (
+    AzureBlobStorageAnonymousCredential,
+    AzureBlobStorageResource,
+)
+from revenue.adf_delivery import run_config
+from revenue.definitions import build_definitions
 
 import dagster as dg
 
 
+def business_date(example):
+    return "2026-01-05" if example == "complete" else "2026-01-06"
+
+
+def local_definitions():
+    # Never use a live account for the fixture demo, even in a configured shell.
+    return build_definitions(
+        AzureBlobStorageResource(
+            account_url="", credential=AzureBlobStorageAnonymousCredential()
+        )
+    )
+
+
 def job():
-    return defs().resolve_job_def("report_job")
+    return local_definitions().resolve_job_def("report_job")
 
 
 def run(report_job, instance, delivery_id):
     result = report_job.execute_in_process(
         instance=instance,
+        partition_key=business_date(delivery_id),
         run_config={
-            **run_config(delivery_id),
+            **run_config(delivery_id).to_config_dict(),
             "loggers": {"console": {"config": {"log_level": "CRITICAL"}}},
         },
         tags={"delivery": delivery_id},

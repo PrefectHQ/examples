@@ -29,6 +29,3 @@ directory_type = "project"
 
 [tool.dg.project]
 root_module = "revenue"
-registry_modules = [
-    "revenue.components.*",
-]

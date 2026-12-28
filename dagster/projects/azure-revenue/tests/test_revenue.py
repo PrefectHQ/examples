@@ -16,33 +16,30 @@ from azure.core.pipeline.transport import RequestsTransport, RequestsTransportRe
 from azure.mgmt.datafactory import DataFactoryManagementClient
 from azure.storage.blob import BlobServiceClient
 from dagster_azure.blob import AzureBlobStorageKeyCredential, AzureBlobStorageResource
-from revenue.components import adf_delivery
-from revenue.definitions import defs
-from revenue.report import DeliveryRows, read_delivery
+from demo import local_definitions
+from revenue import adf_delivery
+from revenue.definitions import build_definitions
+from revenue.report import read_delivery
 
 import dagster as dg
 
 PIPELINE = "copy_revenue"
-ENV = {
-    "ADF_RESOURCE_GROUP": "local-test",
-    "ADF_FACTORY": "my-test-factory",
-    "ADF_PIPELINE": PIPELINE,
-    "AZURE_SUBSCRIPTION_ID": str(uuid4()),
-}
+DAY = "2026-01-05"
 
 
-def factory_run(run_id, status="Succeeded", pipeline=PIPELINE):
-    return {"pipelineName": pipeline, "runId": run_id, "status": status}
+def factory_run(run_id, status="Succeeded", pipeline=PIPELINE, day=DAY):
+    return {
+        "pipelineName": pipeline,
+        "runId": run_id,
+        "status": status,
+        "parameters": {"businessDate": day},
+    }
 
 
-def emulator_rows():
-    return DeliveryRows(
-        AzureBlobStorageResource(
-            account_url="http://127.0.0.1:10792/revenue",
-            credential=AzureBlobStorageKeyCredential(
-                key=os.environ["AZURITE_TEST_KEY"]
-            ),
-        )
+def emulator_storage():
+    return AzureBlobStorageResource(
+        account_url="http://127.0.0.1:10792/revenue",
+        credential=AzureBlobStorageKeyCredential(key=os.environ["AZURITE_TEST_KEY"]),
     )
 
 
@@ -71,15 +68,24 @@ def simulate_sensor(*pages):
     )
     transport = RequestsTransport()
     transport.send = respond
-    client = DataFactoryManagementClient(
-        credential, ENV["AZURE_SUBSCRIPTION_ID"], transport=transport
+
+    class TestFactory(adf_delivery.DataFactory):
+        def client(self):
+            return DataFactoryManagementClient(
+                credential, self.subscription_id, transport=transport
+            )
+
+    adf = TestFactory(
+        subscription_id=str(uuid4()),
+        resource_group="local-test",
+        factory="my-test-factory",
+        pipeline=PIPELINE,
     )
-    with (
-        patch.dict(os.environ, ENV),
-        patch.object(adf_delivery, "DataFactoryManagementClient", return_value=client),
-        dg.build_sensor_context() as context,
-    ):
-        tick = defs().resolve_sensor_def("watch_adf").evaluate_tick(context)
+    definitions = local_definitions()
+    with dg.build_sensor_context(
+        repository_def=definitions.get_repository_def(), resources={"adf": adf}
+    ) as context:
+        tick = definitions.resolve_sensor_def("watch_adf").evaluate_tick(context)
         assert datetime.fromisoformat(tick.cursor) <= datetime.now(UTC)
     return tick, payloads
 
@@ -87,11 +93,11 @@ def simulate_sensor(*pages):
 class ReportTests(unittest.TestCase):
     @classmethod
     def setUpClass(cls):
-        cls.job = defs().resolve_job_def("report_job")
+        cls.job = local_definitions().resolve_job_def("report_job")
 
-    def check_report(self, run_config, passed, missing, extra="None", resources=None):
-        result = self.job.execute_in_process(
-            run_config=run_config, resources=resources, raise_on_error=False
+    def check_report(self, run_config, passed, missing, extra="None", job=None):
+        result = (job or self.job).execute_in_process(
+            run_config=run_config, partition_key=DAY, raise_on_error=False
         )
         self.assertEqual(result.success, passed)
         (check,) = result.get_asset_check_evaluations()
@@ -104,6 +110,7 @@ class ReportTests(unittest.TestCase):
         self.assertEqual(dg.AssetKey("published_report") in keys, passed)
         if passed:
             self.assertEqual(result.output_for_node("published_report"), "$200.00")
+        return result
 
     def test_missing_zero_and_recovery(self):
         for delivery in ("complete", "missing-provider", "restored"):
@@ -152,22 +159,64 @@ class ReportTests(unittest.TestCase):
         self.assertEqual([r.run_key for r in runs], [run_id])
         self.assertEqual(again.run_requests[0].run_key, run_id)
         self.assertEqual(runs[0].tags["adf_run_id"], run_id)
-        self.assertEqual(runs[0].run_config, adf_delivery.run_config(run_id))
+        self.assertEqual(runs[0].partition_key, DAY)
+        self.assertEqual(runs[0].tags["dagster/partition"], DAY)
+        self.assertEqual(
+            runs[0].run_config, adf_delivery.run_config(run_id).to_config_dict()
+        )
 
-    def test_standalone_check_and_report_follow_the_last_delivery(self):
-        job = defs().resolve_job_def("__ASSET_JOB")
+    def test_only_copies_with_a_valid_business_date_launch(self):
+        missing = factory_run(str(uuid4()))
+        del missing["parameters"]
+        runs = [missing] + [
+            factory_run(str(uuid4()), day=day)
+            for day in (
+                "2026-02-30",
+                "2025-12-31",
+                "2100-01-01",
+                DAY,
+                "2026-01-06",
+                DAY,
+            )
+        ]
+        tick, _ = simulate_sensor({"value": runs})
+        self.assertEqual(
+            [r.partition_key for r in tick.run_requests], [DAY, "2026-01-06", DAY]
+        )
+        self.assertEqual(
+            [r.run_key for r in tick.run_requests], [r["runId"] for r in runs[-3:]]
+        )
+
+    def test_report_job_excludes_unrelated_assets(self):
+        @dg.asset
+        def unrelated():
+            raise AssertionError("report_job should only run the two revenue assets")
+
+        merged = dg.Definitions.merge(
+            local_definitions(), dg.Definitions(assets=[unrelated])
+        )
+        self.check_report(
+            adf_delivery.run_config("complete"),
+            True,
+            "None",
+            job=merged.resolve_job_def("report_job"),
+        )
+
+    def test_standalone_check_and_report_follow_the_selected_day(self):
+        job = local_definitions().resolve_job_def("__ASSET_JOB")
         daily = dg.AssetKey("daily_revenue")
         report = dg.AssetKey("published_report")
         check = dg.AssetCheckKey(daily, "all_providers_reported")
         with dg.DagsterInstance.ephemeral() as instance:
 
-            def launch(assets, checks, key=None):
+            def launch(assets, checks, key=None, day=DAY):
                 selected = job.get_subset(
                     asset_selection=set(assets),
                     asset_check_selection=set(checks),
                 )
                 return selected.execute_in_process(
                     instance=instance,
+                    partition_key=day,
                     run_config=adf_delivery.run_config(key) if key else {},
                     raise_on_error=False,
                 )
@@ -187,6 +236,12 @@ class ReportTests(unittest.TestCase):
                 rejected.failure_data_for_node("published_report").error.message,
             )
             self.assertFalse(rejected.get_asset_materialization_events())
+            # A different day's success cannot unblock this day's report.
+            self.assertTrue(
+                launch([daily, report], [check], "complete", "2026-01-06").success
+            )
+            self.assertFalse(launch([report], []).success)
+            self.assertFalse(launch([report], [], day="2026-01-07").success)
             self.assertTrue(launch([daily, report], [check], "restored").success)
             self.assertTrue(launch([report], []).success)
             self.assertTrue(launch([daily], [check]).success)
@@ -194,16 +249,17 @@ class ReportTests(unittest.TestCase):
                 "revenue.report.read_delivery",
                 return_value=("changed.csv", "provider,cents"),
             ):
-                changed = launch([report], [])
+                self.assertTrue(launch([report], []).success)
+                changed = launch([daily], [check])
                 self.assertIn(
                     "file has changed",
-                    changed.failure_data_for_node("published_report").error.message,
+                    changed.failure_data_for_node("daily_revenue").error.message,
                 )
                 self.assertFalse(changed.get_asset_materialization_events())
 
     def test_invalid_id_never_reads_arbitrary_files(self):
         with self.assertRaises(ValueError):
-            read_delivery("../complete")
+            read_delivery("../complete", local_definitions().resources["blobs"])
 
     @unittest.skipUnless(
         os.getenv("AZURITE_TEST_KEY"), "Start the local Azurite emulator first"
@@ -212,10 +268,12 @@ class ReportTests(unittest.TestCase):
         with BlobServiceClient(
             "http://127.0.0.1:10792/revenue", credential=os.environ["AZURITE_TEST_KEY"]
         ) as service:
-            try:
-                service.create_container("landing")
-            except ResourceExistsError:
-                pass
+            for container in ("landing", "report-rows"):
+                try:
+                    service.create_container(container)
+                except ResourceExistsError:
+                    pass
+            job = build_definitions(emulator_storage()).resolve_job_def("report_job")
             good, bad, absent = (str(uuid4()) for _ in range(3))
             for run_id, fixture in ((good, "complete"), (bad, "missing-provider")):
                 blob = service.get_blob_client("landing", f"runs/{run_id}/revenue.csv")
@@ -235,13 +293,18 @@ class ReportTests(unittest.TestCase):
                 requests_[0].run_config,
                 False,
                 "Google Play",
-                resources={"delivery_rows": emulator_rows()},
+                job=job,
             )
-            self.check_report(
+            result = self.check_report(
                 requests_[1].run_config,
                 True,
                 "None",
-                resources={"delivery_rows": emulator_rows()},
+                job=job,
             )
+            stored = service.get_blob_client(
+                "report-rows", f"{DAY}/{result.run_id}.json"
+            )
+            rows = json.loads(stored.download_blob().readall())
+            self.assertEqual(rows, result.output_for_node("daily_revenue"))
             with self.assertRaises(ResourceNotFoundError):
-                read_delivery(absent, emulator_rows().storage)
+                read_delivery(absent, emulator_storage())
