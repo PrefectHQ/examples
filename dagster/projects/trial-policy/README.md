@@ -34,11 +34,35 @@ uv run --locked --python 3.12 python main.py --days 7
 
 The command exits successfully only if all five stages behave as expected.
 
+## Should a refund edit block a trial answer?
+
+Kite & Key shortens the refund window from seven days to five. The free trial still lasts 14 days. Run both checks against the same index before the edit, while the index is behind, and after Dagster refreshes it.
+
+```sh
+uv run --locked --python 3.12 python main.py --compare-guards
+```
+
+```text
+Step             Question         Whole index     Per page
+Original         Trial length     14 days         14 days
+Original         Refund window    7 days          7 days
+Refunds edited   Trial length     Ask support     14 days
+Refunds edited   Refund window    Ask support     Ask support
+Refreshed        Trial length     14 days         14 days
+Refreshed        Refund window    5 days          5 days
+```
+
+Both checks withhold the old refund window. The per-page check can still answer the trial question because the trial page hasn't changed.
+
+Dagster publishes each source page's fingerprint alongside the index after the blocking check passes. The app knows which single page each of these two questions needs. It compares that page's current fingerprint with the published one and reads only that page. A missing page or fingerprint sends the question to support.
+
+For open-ended search, a change to another page could affect which result ranks first. Keep the whole-index check when you can't identify every source the answer depends on. The original walkthrough and optional model runs use that check.
+
 ## Follow the code
 
 1. [The experiment](src/trial_policy/experiment.py) changes the source, skips a refresh, breaks the importer and then repairs it.
 2. [The Dagster assets and check](src/trial_policy/components/policy_index_component.py) compare the extracted text with the source and publish the search index only after the check passes.
-3. [The support app](src/trial_policy/policy.py) compares the current help center fingerprint with the one saved in the index. A mismatch stops the request before retrieval. This example fingerprints all three pages together, so editing the refund policy can temporarily block a trial answer too.
+3. [The support app](src/trial_policy/policy.py) checks the whole help center before searching or checks a single page for a question with a known source.
 
 ## Optional model runs
 

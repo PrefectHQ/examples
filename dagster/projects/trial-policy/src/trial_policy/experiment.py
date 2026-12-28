@@ -13,23 +13,26 @@ from trial_policy import models as llm
 from trial_policy.components.policy_index_component import make_definitions
 from trial_policy.policy import (
     HANDOFF,
+    REFUNDS,
     TRIAL,
     duration,
+    format_days,
     keyword_vectors,
+    policy_days,
     prompt,
     snapshot,
     support,
-    trial_length,
 )
 
 
-def change_policy(root, revision, days):
+def change_policy(root, revision, days, *, refund_days=7):
     source = {
         "version": revision,
         "docs": {
             TRIAL: "Free trial for new accounts\n\n"
-            f"If you sign up for Kite & Key today, your free trial lasts {trial_length(days)}.",
-            "refunds.md": "Refunds\n\nYou can request a refund within 7 days of a paid renewal.",
+            f"If you sign up for Kite & Key today, your free trial lasts {format_days(days)}.",
+            REFUNDS: "Refunds\n\n"
+            f"You can request a refund within {format_days(refund_days)} of a paid renewal.",
             "invitations.md": "Team invitations\n\nA link to join a workspace expires after 3 days.",
         },
     }
@@ -71,6 +74,32 @@ def refresh(definitions):
             if e.step_key is not None
         ],
     }
+
+
+def compare_guards(root):
+    """Compare the same two known questions against the same published index."""
+    defs = make_definitions(root, keyword_vectors)
+    rows = []
+
+    def record(stage):
+        source = snapshot(root)
+        index = json.loads((root / "index.json").read_bytes())
+        for topic, page in (("Trial length", TRIAL), ("Refund window", REFUNDS)):
+            whole = policy_days(source, index, page, per_page=False)
+            scoped = policy_days(source, index, page, per_page=True)
+            rows.append((stage, topic, whole, scoped))
+
+    change_policy(root, "v1", 14)
+    if not refresh(defs)["run_success"]:
+        raise RuntimeError("The initial policy index failed to publish.")
+    record("Original")
+
+    change_policy(root, "v2", 14, refund_days=5)
+    record("Refunds edited")
+    if not refresh(defs)["run_success"]:
+        raise RuntimeError("The updated policy index failed to publish.")
+    record("Refreshed")
+    return rows
 
 
 def run(root, chat=None, *, trial_days=14):

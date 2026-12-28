@@ -7,8 +7,17 @@ from tempfile import TemporaryDirectory
 from unittest.mock import Mock
 
 from trial_policy.components.policy_index_component import make_definitions
-from trial_policy.experiment import change_policy, refresh, verify
-from trial_policy.policy import HANDOFF, TRIAL, extract, snapshot, support, valid
+from trial_policy.experiment import change_policy, compare_guards, refresh, verify
+from trial_policy.policy import (
+    HANDOFF,
+    REFUNDS,
+    TRIAL,
+    extract,
+    policy_days,
+    snapshot,
+    support,
+    valid,
+)
 
 import dagster as dg
 
@@ -53,6 +62,10 @@ class PipelineTest(unittest.TestCase):
         self.assertIsNone(result["check_metadata"]["candidate_days"])
         self.assertNotIn("search_index", result["materialized"])
         self.assertEqual(self.index.read_bytes(), old)
+        source = snapshot(self.root)
+        index = json.loads(old)
+        self.assertIsNone(policy_days(source, index, TRIAL, per_page=True))
+        self.assertEqual(policy_days(source, index, REFUNDS, per_page=True), 7)
         fault.unlink()
         self.assertTrue(refresh(self.defs)["run_success"])
         self.assertNotEqual(self.index.read_bytes(), old)
@@ -78,6 +91,47 @@ class PipelineTest(unittest.TestCase):
         with dg.build_sensor_context() as context:
             tick = self.defs.resolve_sensor_def("policy_changed").evaluate_tick(context)
         self.assertFalse(tick.run_requests)
+
+    def test_compare_guards_before_during_and_after_refund_change(self):
+        self.assertEqual(
+            compare_guards(self.root),
+            [
+                ("Original", "Trial length", 14, 14),
+                ("Original", "Refund window", 7, 7),
+                ("Refunds edited", "Trial length", None, 14),
+                ("Refunds edited", "Refund window", None, None),
+                ("Refreshed", "Trial length", 14, 14),
+                ("Refreshed", "Refund window", 5, 5),
+            ],
+        )
+
+    def test_trial_edit_with_same_revision_keeps_refunds_available(self):
+        refresh(self.defs)
+        change_policy(self.root, "original", 9)
+        source = snapshot(self.root)
+        index = json.loads(self.index.read_bytes())
+        self.assertIsNone(policy_days(source, index, TRIAL, per_page=True))
+        self.assertIsNone(policy_days(source, index, REFUNDS, per_page=False))
+        self.assertEqual(policy_days(source, index, REFUNDS, per_page=True), 7)
+
+    def test_missing_or_unknown_page_cannot_supply_an_answer(self):
+        refresh(self.defs)
+        source = snapshot(self.root)
+        index = json.loads(self.index.read_bytes())
+        self.assertIsNone(policy_days(source, index, "invitations.md", per_page=True))
+        del source["docs"][REFUNDS]
+        self.assertIsNone(policy_days(source, index, REFUNDS, per_page=True))
+        self.assertEqual(policy_days(source, index, TRIAL, per_page=True), 21)
+        del index["docs"][TRIAL]
+        self.assertIsNone(policy_days(source, index, TRIAL, per_page=True))
+
+    def test_old_index_without_page_fingerprints_fails_closed(self):
+        refresh(self.defs)
+        source = snapshot(self.root)
+        index = json.loads(self.index.read_bytes())
+        del index["page_sha256"]
+        self.assertIsNone(policy_days(source, index, TRIAL, per_page=True))
+        self.assertEqual(policy_days(source, index, TRIAL, per_page=False), 21)
 
 
 class RecordingTest(unittest.TestCase):

@@ -46,6 +46,11 @@ def make_definitions(root: Path, embed_texts=embed):
             {
                 "version": source["version"],
                 "source_sha256": source["sha256"],
+                # Fingerprint the approved source before extraction normalizes whitespace.
+                "page_sha256": {
+                    name: digest(text.encode("utf-8"))
+                    for name, text in source["docs"].items()
+                },
                 "docs": docs,
                 "vectors": dict(zip(docs, vectors, strict=True)),
             },
