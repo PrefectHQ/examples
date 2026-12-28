@@ -1,0 +1,7 @@
+title: Check Airflow 3 upgrade risks and estimate a Dagster migration
+description: Scan local DAGs for import failures and runtime risks, then compare upgrade work with per-DAG estimates from the Dagster migration skill.
+owner: "@PrefectHQ/devrel"
+targets:
+  dagster: ">=1.13"
+tags: [airflow, migration, upgrade, cli]
+entrypoint: test_readiness.py
