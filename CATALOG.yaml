@@ -21,6 +21,25 @@ examples:
   - migration
   - partitions
   - time-zones
+- slug: kayak-inventory
+  path: dagster/projects/kayak-inventory
+  kind: folder
+  title: Is the last kayak still in stock?
+  description: Trace a stale stock claim through a Dagster inventory table and search index, then withhold the answer until the store sends a new count.
+  product:
+  - dagster
+  status: maintained
+  test: run
+  owner: '@PrefectHQ/devrel'
+  targets:
+    dagster: ==1.13.34
+  requires_secrets: []
+  timeout: 600
+  tags:
+  - freshness
+  - asset-checks
+  - lineage
+  - context-engineering
 - slug: nyc-311-lineage
   path: dagster/projects/nyc-311-lineage
   kind: folder
