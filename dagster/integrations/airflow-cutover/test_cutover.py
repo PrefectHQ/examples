@@ -11,7 +11,7 @@ import dagster as dg
 
 
 class CutoverTests(unittest.TestCase):
-    def run_check(self, start, end, key, zone="UTC"):
+    def run_check(self, start, end, key, zone="UTC", *, preview=False):
         output = StringIO()
         args = [
             "--airflow-start",
@@ -23,6 +23,8 @@ class CutoverTests(unittest.TestCase):
             "--dagster-zone",
             zone,
         ]
+        if preview:
+            args.append("--preview-backfill")
         with redirect_stdout(output):
             code = main(args)
         return code, output.getvalue()
@@ -44,6 +46,82 @@ class CutoverTests(unittest.TestCase):
         )
         self.assertEqual(code, 1)
         self.assertIn("Gap of 1 day, 0:00:00 from 2026-01-02T00:00:00+00:00", text)
+        self.assertNotIn("Backfill", text)
+
+    def test_preview_separates_the_missing_hour_from_full_days(self):
+        code, text = self.run_check(
+            "2026-11-01T04:00Z",
+            "2026-11-02T04:00Z",
+            "2026-11-04",
+            "America/New_York",
+            preview=True,
+        )
+        self.assertEqual(code, 1)
+        self.assertEqual(
+            text.splitlines()[3:],
+            [
+                "Backfill preview (America/New_York, read-only)",
+                "2026-11-01  Manual review (missing 2026-11-01T23:00:00-05:00 to 2026-11-02T00:00:00-05:00)",
+                "2026-11-02  Backfill candidate (full day missing)",
+                "2026-11-03  Backfill candidate (full day missing)",
+            ],
+        )
+
+    def test_preview_counts_short_and_long_days_as_full_partitions(self):
+        for start, end, missing, first in [
+            ("2026-03-07T05:00Z", "2026-03-08T05:00Z", "2026-03-08", "2026-03-09"),
+            ("2026-10-31T04:00Z", "2026-11-01T04:00Z", "2026-11-01", "2026-11-02"),
+        ]:
+            with self.subTest(missing=missing):
+                code, text = self.run_check(
+                    start, end, first, "America/New_York", preview=True
+                )
+                self.assertEqual(code, 1)
+                self.assertEqual(
+                    text.splitlines()[4:],
+                    [f"{missing}  Backfill candidate (full day missing)"],
+                )
+
+    def test_preview_partial_day_uses_local_key_and_never_suggests_a_full_rerun(self):
+        code, text = self.run_check(
+            "2026-01-01T18:30Z",
+            "2026-01-02T18:45Z",
+            "2026-01-04",
+            "Asia/Kolkata",
+            preview=True,
+        )
+        self.assertEqual(code, 1)
+        self.assertIn(
+            "2026-01-03  Manual review (missing 2026-01-03T00:15:00+05:30", text
+        )
+        self.assertNotIn("Backfill candidate", text)
+
+    def test_preview_skips_a_date_that_did_not_exist(self):
+        code, text = self.run_check(
+            "2011-12-28T10:00Z",
+            "2011-12-29T10:00Z",
+            "2012-01-01",
+            "Pacific/Apia",
+            preview=True,
+        )
+        self.assertEqual(code, 1)
+        self.assertEqual(
+            [
+                line.split()[0]
+                for line in text.splitlines()
+                if "Backfill candidate" in line
+            ],
+            ["2011-12-29", "2011-12-31"],
+        )
+
+    def test_preview_has_no_candidates_for_continuity_or_overlap(self):
+        for first, expected in [("2026-01-02", 0), ("2026-01-01", 1)]:
+            with self.subTest(first=first):
+                code, text = self.run_check(
+                    "2026-01-01T00:00Z", "2026-01-02T00:00Z", first, preview=True
+                )
+                self.assertEqual(code, expected)
+                self.assertEqual(text.splitlines()[4:], ["No gap to backfill."])
 
     def test_repeated_day(self):
         code, text = self.run_check(

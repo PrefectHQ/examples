@@ -1,6 +1,7 @@
 """Compare the last Airflow data interval with the first daily Dagster partition."""
 
 import argparse
+from collections.abc import Iterator
 from datetime import UTC, date, datetime
 from typing import Literal, NamedTuple
 from zoneinfo import ZoneInfo, ZoneInfoNotFoundError
@@ -59,6 +60,32 @@ def daily_partition(key: str, zone: str) -> dg.TimeWindow:
     return window
 
 
+def preview_backfill(result: Result, zone: ZoneInfo) -> Iterator[str]:
+    """List uncovered local days without launching a backfill."""
+    if result.status != "gap":
+        yield "No gap to backfill."
+        return
+
+    cursor = result.start
+    while cursor < result.end:
+        key = cursor.astimezone(zone).date().isoformat()
+        day = as_utc(daily_partition(key, zone.key))
+        if not day.start <= cursor < day.end:
+            raise ValueError(
+                f"Could not resolve the daily boundary for {key} in {zone}."
+            )
+
+        end = min(day.end, result.end)
+        if cursor == day.start and end == day.end:
+            yield f"{key}  Backfill candidate (full day missing)"
+        else:
+            start_local = cursor.astimezone(zone).isoformat()
+            end_local = end.astimezone(zone).isoformat()
+            yield f"{key}  Manual review (missing {start_local} to {end_local})"
+        # Advance to the actual partition boundary, even on 23- or 25-hour days.
+        cursor = end
+
+
 def describe(label: str, window: dg.TimeWindow, zone: ZoneInfo) -> str:
     """Show both schedules on the same local clock, with real elapsed time."""
     utc = as_utc(window)
@@ -85,6 +112,11 @@ def main(argv: list[str] | None = None) -> int:
     parser.add_argument(
         "--dagster-zone", required=True, help="IANA zone, e.g. America/New_York"
     )
+    parser.add_argument(
+        "--preview-backfill",
+        action="store_true",
+        help="List fully missing daily partition keys and partial days to review. No runs are launched.",
+    )
     args = parser.parse_args(argv)
     try:
         airflow = dg.TimeWindow(
@@ -96,12 +128,16 @@ def main(argv: list[str] | None = None) -> int:
         zone = ZoneInfo(args.dagster_zone)
         print(describe("Airflow", airflow, zone))
         print(describe("Dagster", dagster, zone))
+        print(result)
+        if args.preview_backfill:
+            print(f"Backfill preview ({zone}, read-only)")
+            for line in preview_backfill(result, zone):
+                print(line)
     except ZoneInfoNotFoundError:
         parser.error(f"Unknown time zone: {args.dagster_zone}")
     except (ValueError, OverflowError) as exc:
         parser.error(str(exc))
 
-    print(result)
     return 0 if result.status == "continuous" else 1
 
 
