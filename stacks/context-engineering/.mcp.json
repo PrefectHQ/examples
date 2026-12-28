@@ -1,0 +1,11 @@
+{
+  "mcpServers": {
+    "sec-filings": {
+      "command": "uv",
+      "args": ["run", "--locked", "filings-server"],
+      "env": {
+        "SERVE_DATA_GUIDE": "${SERVE_DATA_GUIDE:-1}"
+      }
+    }
+  }
+}
