@@ -1,0 +1,26 @@
+[
+  {
+    "filing_id": "SAMPLE-BANK-2026Q3",
+    "ticker": "SAMPLE-BANK",
+    "company": "Sample Bank (synthetic)",
+    "form": "10-Q",
+    "period_end": "2026-09-30",
+    "file": "sample-bank-10q.html"
+  },
+  {
+    "filing_id": "SAMPLE-TOOLS-2026Q3",
+    "ticker": "SAMPLE-TOOLS",
+    "company": "Sample Tools (synthetic)",
+    "form": "10-Q",
+    "period_end": "2026-09-30",
+    "file": "sample-tools-10q.html"
+  },
+  {
+    "filing_id": "SAMPLE-FOODS-2026Q3",
+    "ticker": "SAMPLE-FOODS",
+    "company": "Sample Foods (synthetic)",
+    "form": "10-Q",
+    "period_end": "2026-09-30",
+    "file": "sample-foods-10q.html"
+  }
+]
