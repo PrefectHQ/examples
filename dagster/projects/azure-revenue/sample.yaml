@@ -1,0 +1,4 @@
+ops:
+  daily_revenue:
+    config:
+      delivery_id: complete
