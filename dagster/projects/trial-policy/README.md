@@ -64,6 +64,25 @@ For open-ended search, a change to another page could affect which result ranks 
 2. [The Dagster assets and check](src/trial_policy/components/policy_index_component.py) compare the extracted text with the source and publish the search index only after the check passes.
 3. [The support app](src/trial_policy/policy.py) checks the whole help center before searching or checks a single page for a question with a known source.
 
+## Watch the sensor in Dagster
+
+The walkthrough uses a temporary help center. To keep one open while you edit the policy, start a local Dagster instance with the live embedding dependencies and webserver.
+
+```sh
+export TRIAL_STATE="$(mktemp -d)"
+uv run --locked python - <<'PY'
+import os
+from pathlib import Path
+from trial_policy.experiment import change_policy
+
+change_policy(Path(os.environ["TRIAL_STATE"]), "v1", 14)
+PY
+echo "$TRIAL_STATE/help.json"
+uv run --locked --extra live --with dagster-webserver==1.13.34 dg dev
+```
+
+In the Dagster UI, turn on `policy_changed` under **Automation**. The first refresh downloads MiniLM if needed. No Claude key is required. After `refresh_index` succeeds, change the refund window in the printed file from 7 days to 5. Wait for the next successful refresh, then change it back to 7. Compare `page_sha256` on the three `search_index` materializations. Only the refund fingerprint should change.
+
 ## Optional model runs
 
 To read the original Claude answers in your terminal, run `uv run --locked python main.py --replay`. This validates and prints the [saved trace](results/trace.json) without making any requests.

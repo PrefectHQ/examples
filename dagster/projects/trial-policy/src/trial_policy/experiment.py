@@ -60,7 +60,7 @@ def refresh(definitions):
     return {
         "run_id": result.run_id,
         "run_success": result.success,
-        "sensor_request": tick.run_requests[0].run_key,
+        "sensor_request": tick.run_requests[0].tags["policy_revision"],
         "check": "Passed" if check.passed else "Failed",
         "check_name": check.check_name,
         "check_metadata": {key: item.value for key, item in check.metadata.items()},
