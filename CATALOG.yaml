@@ -21,6 +21,27 @@ examples:
   - migration
   - partitions
   - time-zones
+- slug: azure-revenue
+  path: dagster/projects/azure-revenue
+  kind: folder
+  title: Check revenue files after an Azure Data Factory copy
+  description: Use a Dagster sensor and a blocking asset check to catch missing or repeated payment providers before publishing a daily total.
+  product:
+  - dagster
+  status: maintained
+  test: run
+  owner: '@PrefectHQ/devrel'
+  targets:
+    dagster: ==1.13.34
+    dagster-azure: ==0.29.34
+  requires_secrets: []
+  timeout: 600
+  tags:
+  - azure
+  - data-factory
+  - blob-storage
+  - asset-checks
+  - sensors
 - slug: nyc-311-lineage
   path: dagster/projects/nyc-311-lineage
   kind: folder
