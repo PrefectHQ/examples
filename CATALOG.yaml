@@ -129,6 +129,25 @@ examples:
   - oauth
   - keycloak
   - cimd
+- slug: vacation-balance
+  path: fastmcp/servers/vacation-balance
+  kind: folder
+  title: Check your own vacation balance with FastMCP
+  description: Let a trip planner discover a Python tool and read the signed-in employee's vacation balance while rejecting requests for a coworker's data.
+  product:
+  - fastmcp
+  status: maintained
+  test: run
+  owner: '@PrefectHQ/devrel'
+  targets:
+    fastmcp: ==4.2.12
+  requires_secrets: []
+  timeout: 600
+  tags:
+  - auth
+  - tools
+  - client
+  - permissions
 - slug: model-promotion
   path: prefect/patterns/model-promotion
   kind: folder
