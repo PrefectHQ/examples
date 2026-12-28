@@ -139,6 +139,24 @@ class ReadinessTests(unittest.TestCase):
         self.assertTrue(report["incomplete"])
         self.assertEqual(report["dags"], [])
 
+    def test_metadata_access_vs_application_queries(self):
+        report = self.project("""
+            from airflow.sdk import DAG, task
+            from airflow.models.dagrun import DagRun as Run
+            from airflow.utils.session import create_session
+            from airflow import settings
+            with DAG("audit", schedule=None):
+                @task
+                def audit(session):
+                    with create_session() as s:
+                        s.query(Run).count()
+                    settings.Session()
+                    session.query(Customer).count()
+        """)
+        hits = [f["line"] for f in report["findings"] if f["code"] == "metadata-db"]
+        self.assertEqual(hits, [9, 10, 11])
+        self.assertEqual(report["dags"][0]["upgrade_points"], 1)
+
     def test_runtime_risks_and_separate_sql_client(self):
         (self.root / "report.sql").write_text(
             "SELECT\n'{{ prev_ds }}', '{{ next_ds }}'"

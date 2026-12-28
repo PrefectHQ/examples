@@ -41,6 +41,10 @@ RULES = {
         "review",
         "Replace removed Airflow 2 context keys. Verify the intended logical date or interval in a rendered task.",
     ),
+    "metadata-db": (
+        "review",
+        "If this runs in a task, replace direct Airflow metadata access with the SDK or REST API.",
+    ),
     "rest-v1": (
         "review",
         "Check this Airflow REST client against /api/v2, including authentication and response fields.",
@@ -167,6 +171,28 @@ def context_key(node):
     return None
 
 
+def qualified(node, aliases):
+    first, dot, rest = dotted(node).partition(".")
+    return aliases.get(first, first) + dot + rest
+
+
+def uses_metadata_db(call, name, aliases):
+    # Match Airflow sessions and models, not ordinary application database queries.
+    if name in {"airflow.settings.Session", "airflow.utils.session.create_session"}:
+        return True
+    if not name.endswith(".query") or not call.args:
+        return False
+    model = qualified(call.args[0], aliases)
+    return model.startswith("airflow.models.") and model.split(".")[-1] in {
+        "DagRun",
+        "TaskInstance",
+        "DagModel",
+        "XCom",
+        "Variable",
+        "Connection",
+    }
+
+
 def python_hits(tree):
     aliases = {}
     yield from imports(tree, aliases)
@@ -185,8 +211,9 @@ def python_hits(tree):
 
     for node in ast.walk(tree):
         if isinstance(node, ast.Call):
-            first, dot, rest = dotted(node.func).partition(".")
-            name = aliases.get(first, first) + dot + rest
+            name = qualified(node.func, aliases)
+            if uses_metadata_db(node, name, aliases):
+                yield node.lineno, "metadata-db"
             kwargs = {kw.arg: kw.lineno for kw in node.keywords}
             if (
                 name.rpartition(".")[0] in BAG_MODULES

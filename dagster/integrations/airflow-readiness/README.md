@@ -69,6 +69,7 @@ uv run --offline --locked python main.py /path/to/airflow --skills-repo /path/to
 | Old dataset imports | Remove obsolete imports even after an autofix. Check compatibility fallbacks separately. |
 | `DagBag` | The [old module](https://github.com/apache/airflow/blob/3.4.0/airflow-core/src/airflow/models/dagbag.py) still forwards the import. The [new constructor](https://github.com/apache/airflow/blob/3.4.0/airflow-core/src/airflow/dag_processing/dagbag.py) rejects `include_examples`. |
 | Schedule and task context | Check `schedule_interval`, omitted schedules, bare cron dates, [manual runs without a logical date](https://github.com/apache/airflow/blob/3.4.0/task-sdk/src/airflow/sdk/execution_time/task_runner.py) and removed template keys. |
+| Metadata database | Check Airflow session creation and ORM queries against Airflow models. Worker tasks must use supported SDK or REST interfaces. |
 | Clients and alerts | Test Airflow REST v1 DAG endpoints and verify that legacy SLA alerts have a replacement. |
 
 Exit status is `0` for a completed scan, `1` for blockers with
