@@ -385,6 +385,8 @@ def python_hits(tree):
     for node in ast.walk(tree):
         if isinstance(node, ast.Call):
             name = qualified(node.func, aliases)
+            if name in {"gusty.create_dag", "gusty.create_dags"}:
+                yield node.lineno, "gusty-factory"
             if uses_metadata_db(node, name, aliases):
                 yield node.lineno, "metadata-db"
             kwargs = {kw.arg: kw.lineno for kw in node.keywords}

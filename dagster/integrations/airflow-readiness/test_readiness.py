@@ -477,6 +477,63 @@ class ReadinessTests(unittest.TestCase):
         self.assertIsNone(report["dags"][0]["upgrade_points"])
         self.assertEqual(report["dags"][0]["dagster"]["tasks"], 1)
 
+    def test_summary_counts_shared_helper_once_without_inventing_owners(self):
+        self.project("""
+            from airflow.sdk import DAG
+            from helper import source
+            with DAG("orders", schedule=None): pass
+            with DAG("refunds", schedule=None): pass
+        """)
+        self.project(
+            "from airflow import Dataset\nsource = Dataset('s3://a')", "helper.py"
+        )
+        status, report = self.cli(self.root, "--fail-on-blocker")
+        self.assertEqual(status, 1)
+        self.assertEqual(report["findings"][0]["dags"], [])
+        self.assertEqual([d["upgrade_points"] for d in report["dags"]], [0, 0])
+        text = main.render(report)
+        self.assertIn("1 blocker, 0 reviews", text)
+        self.assertIn("Outside DAG scores: 1 blocker, 0 reviews", text)
+        self.assertLess(text.index("helper.py:1"), text.index("orders |"))
+        self.assertEqual(text.count("helper.py:1"), 1)
+
+    def test_gusty_factory_warns_even_when_static_dags_are_present(self):
+        self.project(MANUAL)
+        self.project(
+            """
+            from gusty import create_dag as generate
+            for folder in folders:
+                globals()[folder] = generate(folder)
+        """,
+            "factory.py",
+        )
+        for helper, expected in [
+            ("pass", "0 blockers"),
+            ("from airflow import Dataset", "1 blocker"),
+        ]:
+            self.project(helper, "helper.py")
+            status, report = self.cli(self.root, "--fail-on-blocker")
+            self.assertEqual(status, 2)
+            self.assertIn("factory.py:4", report["incomplete"][0])
+            text = main.render(report)
+            self.assertIn("Partial inventory", text)
+            self.assertIn(expected, text)
+            self.assertLess(text.index("Gusty"), text.index("orders |"))
+        self.project("from gusty import create_dag\n", "factory.py")
+        self.assertFalse(self.project("create_dag(folder)", "other.py")["incomplete"])
+        self.assertTrue(
+            self.project("import gusty as g\ng.create_dags(root)")["incomplete"]
+        )
+
+    def test_unassigned_review_exit_and_clean_scan_caveat(self):
+        self.project(MANUAL)
+        report = self.project("SELECT '{{ execution_date }}'", "helper.sql")
+        self.assertEqual(self.cli(self.root, "--fail-on-blocker")[0], 0)
+        self.assertIn("Outside DAG scores: 0 blockers, 1 review", main.render(report))
+        clean = self.project("SELECT 1", "helper.sql")
+        self.assertIn("No inventory warnings", main.render(clean))
+        self.assertIn("Verify with real runs", main.render(clean))
+
     def test_incomplete_scans_are_not_clean(self):
         self.assertEqual(self.cli(self.root)[0], 2)
         self.project(MANUAL)

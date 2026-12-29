@@ -150,6 +150,9 @@ def scan(root, inventory, planner):
             issues.add(f"{rel}: could not parse file")
             continue
         for line, code, targets in hits:
+            if code == "gusty-factory":
+                issues.add(f"{rel}:{line}: verify Gusty-generated DAGs separately")
+                continue
             severity, action = RULES[code]
             findings.append(
                 {
@@ -195,8 +198,39 @@ def scan(root, inventory, planner):
     }
 
 
+def finding_counts(hits):
+    counts = Counter(hit["severity"] for hit in hits)
+    return ", ".join(
+        f"{counts[key]} {key}" + ("" if counts[key] == 1 else "s")
+        for key in ("blocker", "review")
+    )
+
+
 def render(report):
-    lines = ["Airflow 3.4 static scan | upgrade points | estimated Dagster migration"]
+    issues = report["incomplete"]
+    hits = report["findings"]
+    unassigned = [h for h in hits if not h["dags"]]
+    coverage = "Partial inventory" if issues else "No inventory warnings"
+    lines = [
+        f"Airflow 3.4 static scan | {coverage} | {len(report['dags'])} DAG rows",
+        f"All findings: {finding_counts(hits)}",
+        f"Outside DAG scores: {finding_counts(unassigned)}",
+    ]
+    for issue in issues[:3]:
+        lines.append(f"INCOMPLETE: {issue}")
+    if len(issues) > 3:
+        lines.append(f"{len(issues) - 3} more inventory warnings below.")
+    for title, group in (
+        ("No DAG ID attached", unassigned),
+        ("Findings linked to DAGs", [h for h in hits if h["dags"]]),
+    ):
+        if group:
+            lines.append(title)
+            for hit in sorted(group, key=lambda h: h["severity"]):
+                lines.append(
+                    f"{hit['file']}:{hit['line']} [{hit['severity']}/{hit['code']}] {hit['action']}"
+                )
+    lines.append("Upgrade points | estimated Dagster migration")
     for row in report["dags"]:
         points = row["upgrade_points"]
         score = (
@@ -211,11 +245,7 @@ def render(report):
         lines.append(
             f"  {row['dag_id']} | {score} | {plan['size']} ~{plan['effort_days']:g} days, {route}"
         )
-    for hit in report["findings"]:
-        lines.append(
-            f"{hit['file']}:{hit['line']} [{hit['severity']}/{hit['code']}] {hit['action']}"
-        )
-    for issue in report["incomplete"]:
+    for issue in issues[3:]:
         lines.append(f"INCOMPLETE: {issue}")
     lines.append(
         "Count each rule once per DAG (blocker 2, review 1). Estimates are heuristic. Verify with real runs."

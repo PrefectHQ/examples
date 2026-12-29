@@ -13,10 +13,15 @@ uv run --locked python main.py sample
 ```
 
 The [orders DAG](sample/dags/orders.py) has two issues. The [notification DAG](sample/dags/notify.py)
-has no findings under these rules. The first lines of the report are
+has no findings under these rules. The report starts with coverage and
+file findings, followed by the DAG scores.
 
 ```text
-Airflow 3.4 static scan | upgrade points | estimated Dagster migration
+Airflow 3.4 static scan | No inventory warnings | 2 DAG rows
+All findings: 1 blocker, 1 review
+Outside DAG scores: 0 blockers, 0 reviews
+...
+Upgrade points | estimated Dagster migration
   orders | 3 pts | XS ~0.5 days, native rewrite
   notify | 0 pts | XS ~0.5 days, native rewrite
 ```
@@ -51,6 +56,10 @@ uv run --offline --locked python main.py /path/to/airflow --skills-repo /path/to
 
 ## Read the report
 
+- **Coverage** comes first. Check for unparsed files and generated DAGs,
+  including Gusty factories. The inventory can miss dynamic definitions even
+  when it has no warnings. Review findings without a DAG ID before using the
+  scores. A shared helper can break several workflows and receive no points.
 - **Upgrade points** count each rule once per Python DAG. A blocker adds two
   points. A review adds one. Points help prioritize investigation. Zero means
   the scanner found no matching rule.
