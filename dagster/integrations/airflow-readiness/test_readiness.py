@@ -561,6 +561,129 @@ class ReadinessTests(unittest.TestCase):
                 skill.load_skill(self.root)
             load.assert_not_called()
 
+    def test_task_runtime_context_and_sensor_aliases(self):
+        report = self.project("""
+            from airflow.sdk import task as work, get_current_context as current
+            @work()
+            def notify(ti=None, dag_run=None):
+                values = ti.dag_run.conf
+                attempts = dag_run.get_task_instances()
+                result = ti.get_dagrun().get_task_instance("extract")
+                return current()["dag_run"].dag.dag_id
+            def sensor(**context):
+                run = context["dag_run"]
+                return run.get_task_instance("upstream")
+            def link(**kwargs):
+                run = kwargs.get("dag_run")
+                return run.dag.dag_id
+            @work
+            def check():
+                ctx = current()
+                run = ctx["dag_run"]
+                return run.get_task_instances()
+        """)
+        self.assertEqual(
+            [(h["line"], h["code"]) for h in report["findings"]],
+            [
+                (5, "ti-dag-run"),
+                (6, "task-instance-lookup"),
+                (7, "task-instance-lookup"),
+                (8, "task-dag-id"),
+                (11, "task-instance-lookup"),
+                (14, "task-dag-id"),
+                (19, "task-instance-lookup"),
+            ],
+        )
+        self.assertTrue(all(h["severity"] == "review" for h in report["findings"]))
+
+    def test_sdk_replacements_and_unrelated_methods_stay_clean(self):
+        report = self.project("""
+            from airflow.decorators import task
+            @task
+            def fixed(ti=None, dag_run=None):
+                key = dag_run.dag_id
+                states = ti.get_task_states(dag_id=key, run_ids=[dag_run.run_id])
+                return ti.xcom_pull(task_ids="extract", key="finished_at")
+            def service(dag_run, ti):
+                return dag_run.get_task_instances(), ti.dag_run
+            from airflow.sdk import get_current_context
+            def client(get_current_context):
+                return get_current_context()["dag_run"].get_task_instances()
+            def sensor(**context):
+                run = context["dag_run"]
+                run = other_client()
+                return run.get_task_instance(), context["app"].get_task_instances()
+            @task
+            def outer(ti=None):
+                def helper(ti):
+                    return ti.dag_run
+                return helper(other_client())
+        """)
+        self.assertEqual(report["findings"], [])
+
+    def test_task_helper_after_sdk_import_rewrite(self):
+        source = """
+            from airflow.sdk import DAG, task
+            from airflow.models import Connection as Conn
+            from sqlalchemy.orm.session import Session as DB
+            with DAG("orders", schedule=None):
+                @task
+                def refresh():
+                    return lookup()
+
+            def lookup(db: DB):
+                return db.query(Conn).first()
+        """
+        original = self.project(source)
+        self.assertEqual(
+            [(h["line"], h["code"]) for h in original["findings"]],
+            [(11, "metadata-db")],
+        )
+        self.project(source.replace("airflow.models", "airflow.sdk"))
+        status, report = self.cli(self.root, "--fail-on-blocker")
+        self.assertEqual(status, 0)
+        (hit,) = report["findings"]
+        self.assertEqual((hit["line"], hit["code"]), (11, "sdk-orm-query"))
+        self.assertEqual((hit["severity"], hit["dags"]), ("review", ["orders"]))
+        self.assertIn("Connection.get()", hit["action"])
+        self.assertIn("REST API", hit["action"])
+
+    def test_injected_session_with_sdk_connection(self):
+        report = self.project("""
+            from airflow import sdk
+            from airflow.utils.session import provide_session as inject
+            @inject
+            def helper(session=None):
+                return session.query(sdk.Connection)
+        """)
+        self.assertEqual(
+            [(h["line"], h["code"]) for h in report["findings"]],
+            [(6, "sdk-orm-query")],
+        )
+
+    def test_sdk_lookup_and_unrelated_queries(self):
+        report = self.project("""
+            from airflow.sdk import Connection
+            from sqlalchemy.orm import Session
+            from app import Customer
+
+            def helper(session: Session, client):
+                client.query(Connection)
+                session.query(Customer)
+                return Connection.get("warehouse")
+
+            def shadowed(session: Session, Connection):
+                return session.query(Connection)
+
+            def rebound(session: Session):
+                from app import Connection
+                return session.query(Connection)
+
+            def service_only(session: Session):
+                return session.query(Customer)
+        """)
+        self.assertEqual(report["findings"], [])
+
 
 if __name__ == "__main__":
     unittest.main()

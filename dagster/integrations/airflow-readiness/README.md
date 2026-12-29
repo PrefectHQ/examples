@@ -80,7 +80,8 @@ uv run --offline --locked python main.py /path/to/airflow --skills-repo /path/to
 | `DagBag` | The [old module](https://github.com/apache/airflow/blob/3.4.0/airflow-core/src/airflow/models/dagbag.py) still forwards the import. The [new constructor](https://github.com/apache/airflow/blob/3.4.0/airflow-core/src/airflow/dag_processing/dagbag.py) rejects `include_examples`. |
 | Schedule and task context | Check `schedule_interval`, omitted schedules, bare cron dates, [manual runs without a logical date](https://github.com/apache/airflow/blob/3.4.0/task-sdk/src/airflow/sdk/execution_time/task_runner.py) and removed template keys. |
 | `ExternalTaskMarker` | An import update can leave `execution_date=` behind. Use `logical_date=` and verify the rendered date points to the intended downstream run. The checker looks for explicit keywords on directly imported or aliased Airflow markers. It checks template keys separately. |
-| Metadata database | Check Airflow session creation and ORM queries against Airflow models. Worker tasks must use supported SDK or REST interfaces. |
+| Task runtime | Check `dag_run.dag.dag_id`, task instance lookups on the run and `ti.dag_run`. The SDK objects available to a worker differ from the database models. Test a representative task with real inputs. |
+| Metadata database | Check session creation and ORM queries. A rewritten import can leave a SQLAlchemy query targeting `airflow.sdk.Connection`. The SDK class is not an ORM model. For a task that reads a connection, check `Connection.get()`. |
 | Clients and alerts | Test Airflow REST v1 DAG endpoints and verify that legacy SLA alerts have a replacement. |
 
 The checker flags direct module-level imports of `Dataset` from `airflow`

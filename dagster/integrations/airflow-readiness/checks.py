@@ -3,8 +3,13 @@
 import ast
 import re
 
+from orm_checks import ORM_RULES, orm_hits
+from runtime_checks import RUNTIME_RULES, runtime_hits
+
 # One weight per distinct rule per DAG. A review needs runtime or configuration evidence.
 RULES = {
+    **ORM_RULES,
+    **RUNTIME_RULES,
     "datasets": (
         "blocker",
         "Remove stale airflow.datasets imports. For Dataset, use airflow.sdk.Asset.",
@@ -369,6 +374,8 @@ def python_hits(tree):
     aliases = {}
     dated_calls = {}
     yield from imports(tree, aliases)
+    yield from runtime_hits(tree)
+    yield from orm_hits(tree)
     strings = [
         n
         for n in ast.walk(tree)
