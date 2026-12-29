@@ -95,6 +95,6 @@ Open the local URL printed in your terminal. In the asset graph, materialize all
 1. Open **Automation → Schedules and sensors** and turn on `default_automation_condition_sensor`. Wait for its first evaluation.
 2. Change `"$5"` to `"$7"` in [shipping_rates.json](src/first_context_pipeline/shipping_rates.json). Materialize only `shipping_rates` in the UI so Dagster reads the new price.
 3. Wait for the next evaluation. Open the checks on `faq_context`. The price check now shows the $7 rate and the $5 quote. The run fails and no new prompt is produced.
-4. Restore `"$5"` and materialize `shipping_rates` again. Once both blocking checks pass, look for a new `support_prompt` materialization. Press Ctrl+C in your terminal to stop Dagster.
+4. To reset the example, restore `"$5"` and materialize all four assets together. Confirm that both blocking checks pass and `support_prompt` has a new materialization. Press Ctrl+C in your terminal to stop Dagster.
 
 `faq_context` uses `AutomationCondition.eager()` to react to either source. The prompt also requires `all_deps_blocking_checks_passed()` so a failed price check keeps the automation from retrying the prompt against that same FAQ.
