@@ -1,0 +1,18 @@
+[project]
+name = "kayak-inventory"
+version = "0.1.0"
+requires-python = ">=3.12,<3.15"
+dependencies = ["dagster==1.13.34"]
+
+[dependency-groups]
+dev = ["dagster-dg-cli==1.13.34"]
+
+[build-system]
+requires = ["hatchling"]
+build-backend = "hatchling.build"
+
+[tool.dg]
+directory_type = "project"
+
+[tool.dg.project]
+root_module = "kayak_inventory"

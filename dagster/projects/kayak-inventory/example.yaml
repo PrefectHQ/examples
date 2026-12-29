@@ -1,0 +1,6 @@
+title: Is the last kayak still in stock?
+description: Trace a stale stock claim through a Dagster inventory table and search index, then withhold the answer until the store sends a new count.
+owner: "@PrefectHQ/devrel"
+targets:
+  dagster: "==1.13.34"
+tags: [freshness, asset-checks, lineage, context-engineering]

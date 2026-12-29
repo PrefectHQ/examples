@@ -9,6 +9,7 @@ from pathlib import Path
 from trial_policy.models import QUESTION, SYSTEM
 
 TRIAL = "trial.md"
+REFUNDS = "refunds.md"
 HANDOFF = "I need to confirm the current trial length with support before I give you a number."
 
 
@@ -26,7 +27,26 @@ def duration(text):
     return int(matches[0]) if len(matches) == 1 else None
 
 
-def trial_length(days):
+def is_current(source, index, *, page: str | None = None) -> bool:
+    """Check every possible source for open search, or one known dependency."""
+    if page is None:
+        return source["sha256"] == index["source_sha256"]
+    text = source["docs"].get(page)
+    if text is None or page not in index["docs"]:
+        return False
+    return index.get("page_sha256", {}).get(page) == digest(text.encode("utf-8"))
+
+
+def policy_days(source, index, page: str, *, per_page: bool) -> int | None:
+    """Read only the page this question depends on. None means ask support."""
+    if page not in (TRIAL, REFUNDS):
+        return None
+    if not is_current(source, index, page=page if per_page else None):
+        return None
+    return duration(index["docs"].get(page, ""))
+
+
+def format_days(days):
     return "1 day" if days == 1 else f"{days} days"
 
 
@@ -83,7 +103,7 @@ def support(root, guarded, embed, chat):
         "index_sha256": digest(data),
         "guard_enabled": guarded,
     }
-    if guarded and source["sha256"] != index["source_sha256"]:
+    if guarded and not is_current(source, index):
         return dict(
             info,
             model_called=False,
@@ -103,7 +123,7 @@ def support(root, guarded, embed, chat):
     if chat is None:
         # Read the retrieved copy, even if the help center has a newer answer.
         days = duration(passage)
-        answer = f"{trial_length(days)} [{label}]" if days is not None else HANDOFF
+        answer = f"{format_days(days)} [{label}]" if days is not None else HANDOFF
         return dict(info, model_called=False, answer=answer, messages=[])
 
     messages = prompt(label, passage)

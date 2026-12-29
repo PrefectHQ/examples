@@ -1,0 +1,92 @@
+# Airflow 2 to 3.4 readiness and Dagster 1.13+ migration estimates
+
+An automated upgrade can replace every `Dataset(...)` call and still leave a
+DAG that fails to load. Scan a local project for leftover imports, then look
+for tasks that might read a different day's data even if they run successfully.
+
+## Try it
+
+From this folder, with [uv](https://docs.astral.sh/uv/) and Git installed, run
+
+```sh
+uv run --locked python main.py sample
+```
+
+The [orders DAG](sample/dags/orders.py) has two issues. The [notification DAG](sample/dags/notify.py)
+has no findings under these rules. The first lines of the report are
+
+```text
+Airflow 3.4 static scan | upgrade points | estimated Dagster migration
+  orders | 3 pts | XS ~0.5 days, native rewrite
+  notify | 0 pts | XS ~0.5 days, native rewrite
+```
+
+Remove the unused `airflow.datasets` import from a copy of the sample and
+scan again. The score for `orders` drops from 3 to 1. The remaining point
+is for `orders/{ds}.csv`. Compare the filename for the **same scheduled
+run** on both versions. If the timetable changed, a successful run can
+still load the wrong file. Check the [cron timetable setting](https://airflow.apache.org/docs/apache-airflow/3.4.1/configurations-ref.html#create-cron-data-intervals)
+before changing the task.
+
+## Check your project
+
+```sh
+uv run --locked python main.py /path/to/airflow
+uv run --locked python main.py /path/to/airflow/dags --json --fail-on-blocker
+```
+
+Use the project root to include SQL templates and API clients outside `dags/`.
+The scanner reads local files without importing DAGs or sending them to a service.
+It requires no Airflow installation, scheduler, Dagster deployment or AI credentials.
+By default, Git downloads a [pinned version of the Dagster migration skill](https://github.com/dagster-io/skills/tree/d42e0aedd1e6fea0b008436a2cbcf097296e52db/plugins/dagster/skills/migrating-airflow-to-dagster)
+into a temporary directory on each invocation. The scanner verifies both scripts
+against SHA-256 hashes before loading either one.
+
+For offline use, install the locked dependencies first and provide a local
+`dagster-io/skills` clone containing the pinned commit.
+
+```sh
+uv run --offline --locked python main.py /path/to/airflow --skills-repo /path/to/skills
+```
+
+## Read the report
+
+- **Upgrade points** count each rule once per Python DAG. A blocker adds two
+  points. A review adds one. Points help prioritize investigation. Zero means
+  the scanner found no matching rule.
+- **Dagster days** come directly from the skill's [planner](https://github.com/dagster-io/skills/blob/d42e0aedd1e6fea0b008436a2cbcf097296e52db/plugins/dagster/skills/migrating-airflow-to-dagster/scripts/plan.py)
+  using its static inventory and task classifications. Treat these as rough
+  planning estimates for an AI-assisted migration. The tool performs no
+  conversion and assumes no AI speedup. Validate the estimate on one DAG
+  before budgeting a migration. Days and upgrade points use different units.
+- **Findings** include a relative path, line and next step. JSON also includes
+  the affected DAG IDs, task counts, migration routes and the skill revision.
+  A shared import affects every DAG in the file. Unattributed findings, including
+  external SQL, appear separately and contribute no points.
+
+| Signal | What to check |
+| --- | --- |
+| Old dataset imports | Remove obsolete imports even after an autofix. Check compatibility fallbacks separately. |
+| `DagBag` | The [old module](https://github.com/apache/airflow/blob/3.4.0/airflow-core/src/airflow/models/dagbag.py) still forwards the import. The [new constructor](https://github.com/apache/airflow/blob/3.4.0/airflow-core/src/airflow/dag_processing/dagbag.py) rejects `include_examples`. |
+| Schedule and task context | Check `schedule_interval`, omitted schedules, bare cron dates, [manual runs without a logical date](https://github.com/apache/airflow/blob/3.4.0/task-sdk/src/airflow/sdk/execution_time/task_runner.py) and removed template keys. |
+| Metadata database | Check Airflow session creation and ORM queries against Airflow models. Worker tasks must use supported SDK or REST interfaces. |
+| Clients and alerts | Test Airflow REST v1 DAG endpoints and verify that legacy SLA alerts have a replacement. |
+
+Exit status is `0` for a completed scan, `1` for blockers with
+`--fail-on-blocker`, and `2` for errors or incomplete scans. Incomplete
+takes precedence. Check for unparsed files, duplicate IDs, generated DAGs
+or an empty inventory.
+
+The skill inventories supported YAML DAGs for migration estimates only.
+The Python rules cover common syntax. They can miss custom wrappers, dynamic
+DAGs and cross-file references. Scan a regular checkout without symlinks.
+Use this report alongside the [Airflow upgrade guide](https://airflow.apache.org/docs/apache-airflow/3.4.1/installation/upgrading_to_airflow3.html)
+and test actual task outputs before cutover.
+
+## Run the tests
+
+```sh
+uv run --locked python test_readiness.py
+```
+
+Set `SKILLS_REPO=/path/to/skills` to run the tests with a local clone.
