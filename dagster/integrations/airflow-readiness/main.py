@@ -10,11 +10,12 @@ from pathlib import Path
 import ruff_checks
 from checks import (
     RULES,
-    option_dicts,
+    dag_calls,
+    dag_options,
+    delta_schedules,
     python_hits,
     request_windows,
     template_hits,
-    unpacked_options,
 )
 from report_dates import ReportDates
 from skill import REVISION, load_skill
@@ -111,24 +112,31 @@ def inspect_file(path, dags, parse_schedule, dates, diagnostics):
 
 
 def inspect_python(path, tree, dags, ranges, parse_schedule, dates):
-    mappings = option_dicts(tree) if ranges else {}
+    options = dag_options(tree)
     legacy = defaultdict(set)
+    dag_ids = defaultdict(set)
     for _, node, dag in ranges:
         if dag["kind"] != "dag":
             continue
-        fields, legacy_lines, unknown = unpacked_options(node, mappings)
-        for line in legacy_lines:
-            legacy[line].add(dag["dag_id"])
-        if dag["schedule"]["kind"] == "unspecified":
-            if fields:
-                expanded = ast.Call(
-                    func=ast.Name(id="DAG", ctx=ast.Load()), args=[], keywords=fields
-                )
-                dag["schedule"] = parse_schedule(expanded)
-            elif unknown:
-                dag["schedule"] = {"kind": "unknown"}
-                if not legacy_lines:
-                    yield dag["line"], "unknown-schedule", [dag["dag_id"]]
+        for call in dag_calls(node):
+            if call not in options:
+                continue
+            dag_ids[call].add(dag["dag_id"])
+            fields, legacy_lines, unknown = options[call]
+            for line in legacy_lines:
+                legacy[line].add(dag["dag_id"])
+            if dag["schedule"]["kind"] == "unspecified":
+                if fields:
+                    expanded = ast.Call(
+                        func=ast.Name(id="DAG", ctx=ast.Load()),
+                        args=[],
+                        keywords=fields,
+                    )
+                    dag["schedule"] = parse_schedule(expanded)
+                elif unknown:
+                    dag["schedule"] = {"kind": "unknown"}
+                    if not legacy_lines:
+                        yield dag["line"], "unknown-schedule", [dag["dag_id"]]
     window_lines = dates.record(path, tree, ranges)
     for line in request_windows(tree, parse_schedule):
         # A configuration can be consumed by a factory elsewhere. Do not
@@ -136,6 +144,7 @@ def inspect_python(path, tree, dags, ranges, parse_schedule, dates):
         yield line, "request-window", []
     for line, ids in legacy.items():
         yield line, "schedule-interval", sorted(ids)
+    yield from delta_schedules(tree, options, dag_ids)
     for dag in dags:
         if (dag.get("default_args") or {}).get("sla") is not None:
             yield dag["line"], "sla", [dag["dag_id"]]

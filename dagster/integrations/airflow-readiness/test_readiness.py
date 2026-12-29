@@ -461,6 +461,134 @@ class ReadinessTests(unittest.TestCase):
             [("cron-date", ["check"]), ("manual-date", ["manual"])],
         )
 
+    def test_duration_in_shared_options_points_to_one_line_for_both_dags(self):
+        self.project("""\
+            from datetime import timedelta
+            from airflow.sdk import DAG
+            OPTIONS = {
+                "schedule": timedelta(minutes=45),
+                "catchup": True,
+            }
+            for region in ("east", "west"):
+                with DAG(dag_id=f"ingest_{region}", **OPTIONS): pass
+            with DAG("manual", schedule=None): pass
+        """)
+        status, report = self.cli(self.root, "--fail-on-blocker")
+        self.assertEqual(status, 0)
+        (hit,) = report["findings"]
+        self.assertEqual((hit["code"], hit["line"]), ("delta-schedule", 4))
+        self.assertEqual(hit["severity"], "review")
+        self.assertEqual(hit["dags"], ["ingest_east", "ingest_west"])
+        self.assertEqual([d["upgrade_points"] for d in report["dags"]], [1, 1, 0])
+        self.assertIn("first run", hit["action"])
+        self.assertIn("DeltaDataIntervalTimetable", hit["action"])
+
+    def test_delta_snapshot_review_survives_ruff_without_changing_source(self):
+        source = dedent("""\
+            from datetime import timedelta
+            from airflow.sdk import DAG, task
+            @task
+            def snapshot(**kwargs):
+                return kwargs["data_interval_start"].strftime("stock/%Y%m%d")
+            with DAG("inventory", schedule=timedelta(days=1), catchup=False):
+                snapshot()
+        """)
+        self.project(source)
+        status, report = self.cli(self.root, "--fix", "--fail-on-blocker")
+        self.assertEqual(status, 0)
+        self.assertEqual((self.root / "dags.py").read_text(), source)
+        (hit,) = report["findings"]
+        self.assertEqual((hit["code"], hit["line"]), ("delta-schedule", 6))
+        self.assertEqual(hit["source"], "checker")
+        self.assertEqual(hit["dags"], ["inventory"])
+        self.assertIn("data_interval_start", hit["action"])
+
+    def test_duration_aliases_and_named_constants(self):
+        report = self.project("""\
+            import datetime as dt
+            from datetime import timedelta as span
+            from dateutil.relativedelta import relativedelta
+            from airflow.sdk import DAG, dag
+            PERIOD = dt.timedelta(hours=2)
+            a = DAG("two_hour", schedule=PERIOD)
+            @dag(schedule=span(minutes=15))
+            def quarter_hour(): pass
+            with DAG("monthly", **{"schedule": relativedelta(months=1)}): pass
+        """)
+        self.assertEqual(
+            [
+                (h["line"], h["dags"])
+                for h in report["findings"]
+                if h["code"] == "delta-schedule"
+            ],
+            [(6, ["two_hour"]), (7, ["quarter_hour"]), (9, ["monthly"])],
+        )
+
+    def test_explicit_timetable_or_non_schedule_duration_stays_quiet(self):
+        report = self.project("""
+            from datetime import timedelta
+            from airflow.sdk import DAG, DeltaDataIntervalTimetable, DeltaTriggerTimetable
+            from custom import timedelta as other
+            every = timedelta(days=1)
+            every = custom()
+            with DAG("runtime", schedule=every): pass
+            with DAG("interval", schedule=DeltaDataIntervalTimetable(timedelta(days=1))): pass
+            with DAG("trigger", schedule=DeltaTriggerTimetable(timedelta(minutes=5))): pass
+            with DAG("custom", schedule=other()): pass
+            with DAG("manual", schedule=None, dagrun_timeout=timedelta(hours=1)): pass
+            with DAG("override", **{"schedule": timedelta(days=2), "schedule": None}): pass
+            with DAG("legacy", schedule_interval=timedelta(minutes=5)): pass
+        """)
+        self.assertEqual([h["code"] for h in report["findings"]], ["schedule-interval"])
+
+    def test_unresolved_dag_id_leaves_duration_finding_unscored(self):
+        report = self.project("""\
+            from datetime import timedelta
+            from airflow.models import DAG
+            dag = DAG(dag_id=runtime_id(), schedule=timedelta(seconds=32))
+            with DAG("manual", schedule=None): pass
+        """)
+        self.assertTrue(report["incomplete"])
+        (hit,) = report["findings"]
+        self.assertEqual(
+            (hit["code"], hit["line"], hit["dags"]), ("delta-schedule", 3, [])
+        )
+        self.assertEqual(report["dags"][0]["upgrade_points"], 0)
+        self.assertIn("Outside DAG scores: 0 blockers, 1 review", main.render(report))
+
+    def test_duration_review_follows_airflow_alias_and_compatible_imports(self):
+        report = self.project("""\
+            from datetime import timedelta
+            try:
+                from airflow.sdk import DAG
+            except ImportError:
+                from airflow import DAG
+            from airflow.sdk import DAG as Workflow
+            with DAG("named", schedule=timedelta(minutes=15)): pass
+            with Workflow("alias", schedule=timedelta(hours=1)): pass
+        """)
+        self.assertEqual(
+            [
+                (h["line"], h["dags"])
+                for h in report["findings"]
+                if h["code"] == "delta-schedule"
+            ],
+            [(7, ["named"]), (8, [])],
+        )
+
+    def test_ignore_unrelated_constructor_or_shadowed_duration(self):
+        for source in (
+            "from custom import DAG\nfrom datetime import timedelta",
+            "from airflow import DAG\nfrom datetime import timedelta\ntimedelta = custom",
+            "from airflow import DAG\nfrom custom import timedelta",
+            "from airflow import DAG\nfrom custom import DAG\nfrom datetime import timedelta",
+        ):
+            with self.subTest(source=source):
+                report = self.project(
+                    source + '\nwith DAG("foo", schedule=timedelta(days=1)): pass\n'
+                )
+                self.assertFalse(report["findings"])
+
     def test_shared_legacy_key_is_reported_at_source_with_owners(self):
         self.project("""
             from airflow import DAG

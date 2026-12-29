@@ -169,6 +169,30 @@ time before and after upgrading.
 
 Both warnings require review. Neither rule changes your schedule or data.
 
+### Can the right cadence still produce the wrong date?
+
+Yes. In a test migration, the inventory job still ran at 07:30 UTC on
+March 1, but its snapshot label changed from February 29 to March 1.
+Another workflow kept its 45-minute cadence and started at midnight
+instead of 00:45.
+
+The `delta-schedule` review points to a duration passed directly as
+`schedule`, including simple constants and unpacked dictionaries. With
+Airflow 3.4's default [duration schedule setting](https://airflow.apache.org/docs/apache-airflow/3.4.0/configurations-ref.html#create-delta-data-intervals),
+the trigger time can become the start of the data interval. Compare the
+first scheduled run on both versions. Then pick a common trigger time and
+compare `data_interval_start` and the actual partition or filename.
+
+If the job needs the preceding interval, test an explicit timetable in
+Airflow 3.4. For example, replace `schedule=timedelta(minutes=45)` with
+`schedule=DeltaDataIntervalTimetable(timedelta(minutes=45))` after importing
+`DeltaDataIntervalTimetable` from `airflow.timetables.interval`.
+
+If the job should act at the trigger time, the plain duration may be
+correct. The checker cannot infer that intent or read scheduler settings.
+It leaves the choice to you, even with `--fix`. A schedule can appear
+outside the scores when the workflow ID is determined at runtime.
+
 ### Other upgrade signals
 
 | Signal | What to check |

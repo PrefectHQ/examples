@@ -41,7 +41,7 @@ def dotted(node):
     return ""
 
 
-def imported_calls(scope, calls, outer=None):
+def imported_calls(scope, calls, outer=None, *, equivalents=None):
     """Require an unambiguous import in scope before flagging a common keyword."""
     bindings = {}
     nested = []
@@ -64,6 +64,8 @@ def imported_calls(scope, calls, outer=None):
                 local = item.asname or item.name.split(".")[0]
                 if isinstance(node, ast.ImportFrom):
                     path = None if node.level else f"{node.module}.{item.name}"
+                    if equivalents:
+                        path = equivalents.get(path, path)
                 else:
                     path = item.name if item.asname else local
                 if bindings.setdefault(local, path) != path:
@@ -84,7 +86,7 @@ def imported_calls(scope, calls, outer=None):
         if visible.get(first):
             yield call, visible[first] + dot + rest
     for child in nested:
-        yield from imported_calls(child, calls, visible)
+        yield from imported_calls(child, calls, visible, equivalents=equivalents)
 
 
 def _subdag_import(node):

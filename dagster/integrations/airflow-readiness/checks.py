@@ -2,6 +2,7 @@
 
 import ast
 import re
+from collections import defaultdict
 
 from legacy_checks import LEGACY_RULES, dotted, imported_calls, legacy_hits
 from orm_checks import ORM_RULES, orm_hits
@@ -62,7 +63,11 @@ RULES = {
     ),
     "missing-schedule": (
         "review",
-        "An omitted schedule now defaults to None. Set the intended schedule explicitly.",
+        "An omitted schedule now defaults to None. Set the intended schedule explicitly. To preserve a daily interval anchored to start_date, check DeltaDataIntervalTimetable(timedelta(days=1)) and compare the output date.",
+    ),
+    "delta-schedule": (
+        "review",
+        "A duration schedule can trigger one interval early or shift data_interval_start to the trigger time. Compare the first run and output date. To preserve interval boundaries, check DeltaDataIntervalTimetable with the same duration.",
     ),
     "unknown-schedule": (
         "review",
@@ -211,15 +216,19 @@ def request_windows(tree, parse_schedule):
 
 
 def option_dicts(tree):
-    """Keep only single module-level bindings used exclusively through **kwargs."""
-    bindings = {}
-    allowed = {
+    """A dictionary may be mutated unless all its reads are **kwargs expansions."""
+    expansions = {
         kw.value
         for kw in ast.walk(tree)
         if isinstance(kw, ast.keyword) and kw.arg is None
     }
-    if not allowed:
-        return {}
+    return _module_values(tree, ast.Dict, expansions) if expansions else {}
+
+
+def _module_values(tree, kind, allowed_reads=None):
+    """Single module-level bindings without shadowing or reassignment."""
+    bindings = {}
+    definitions = set()
     for stmt in tree.body:
         if isinstance(stmt, ast.Assign) and len(stmt.targets) == 1:
             target = stmt.targets[0]
@@ -229,15 +238,19 @@ def option_dicts(tree):
             continue
         if (
             isinstance(target, ast.Name)
-            and isinstance(stmt.value, ast.Dict)
+            and isinstance(stmt.value, kind)
             and target.id not in bindings
         ):
             bindings[target.id] = stmt.value
-            allowed.add(target)
-    # Any other reference may mutate, alias or rebind the dictionary.
+            definitions.add(target)
     for node in ast.walk(tree):
-        if isinstance(node, ast.Name) and node not in allowed:
-            bindings.pop(node.id, None)
+        if isinstance(node, ast.Name) and node not in definitions:
+            if not isinstance(node.ctx, ast.Load) or (
+                allowed_reads is not None and node not in allowed_reads
+            ):
+                bindings.pop(node.id, None)
+        elif isinstance(node, ast.ExceptHandler):
+            bindings.pop(node.name, None)
         elif isinstance(node, ast.alias):
             bindings.pop(node.asname or node.name.split(".")[0], None)
         elif isinstance(node, ast.FunctionDef | ast.AsyncFunctionDef | ast.ClassDef):
@@ -247,49 +260,110 @@ def option_dicts(tree):
     return bindings
 
 
-def unpacked_options(node, mappings):
-    """Resolve schedule keys without evaluating the rest of the DAG arguments."""
+def dag_calls(node):
     if isinstance(node, ast.With):
-        calls = [item.context_expr for item in node.items]
-    elif isinstance(node, ast.Assign):
-        calls = [node.value]
-    else:
-        calls = node.decorator_list
+        return [item.context_expr for item in node.items]
+    if isinstance(node, ast.Assign):
+        return [node.value]
+    return node.decorator_list
 
+
+def schedule_options(call, mappings):
+    """Resolve schedule keys without evaluating the rest of the DAG arguments."""
     fields = []
     legacy_lines = set()
     unknown = False
-    for call in calls:
-        if not isinstance(call, ast.Call) or dotted(call.func).split(".")[-1] not in {
-            "DAG",
-            "dag",
-        }:
+    for kw in call.keywords:
+        if kw.arg == "schedule":
+            fields.append(kw)
+        if kw.arg is not None:
             continue
-        for kw in call.keywords:
-            if kw.arg is not None:
-                continue
-            options = kw.value
-            if isinstance(options, ast.Name):
-                options = mappings.get(options.id)
-                if options is None or options.end_lineno >= kw.lineno:
-                    unknown = True
-                    continue
-            if not isinstance(options, ast.Dict):
+        options = kw.value
+        if isinstance(options, ast.Name):
+            options = mappings.get(options.id)
+            if options is None or options.end_lineno >= kw.lineno:
                 unknown = True
                 continue
-            resolved = {}
-            for key, value in zip(options.keys, options.values):
-                if not isinstance(key, ast.Constant) or not isinstance(key.value, str):
-                    # A later **mapping can replace values, but cannot remove
-                    # an incompatible keyword that is already present.
-                    resolved.clear()
-                    unknown = True
-                elif key.value in {"schedule", "schedule_interval", "timetable"}:
-                    resolved[key.value] = ast.keyword(arg=key.value, value=value)
-                    if key.value == "schedule_interval":
-                        legacy_lines.add(key.lineno)
-            fields.extend(resolved.values())
+        if not isinstance(options, ast.Dict):
+            unknown = True
+            continue
+        resolved = {}
+        for key, value in zip(options.keys, options.values):
+            if not isinstance(key, ast.Constant) or not isinstance(key.value, str):
+                # A later **mapping can replace values, but cannot remove
+                # an incompatible keyword that is already present.
+                resolved.clear()
+                unknown = True
+            elif key.value in {"schedule", "schedule_interval", "timetable"}:
+                resolved[key.value] = ast.keyword(arg=key.value, value=value)
+                if key.value == "schedule_interval":
+                    legacy_lines.add(key.lineno)
+        fields.extend(resolved.values())
     return fields, legacy_lines, unknown
+
+
+# A cross-version fallback can bind the same constructor through two imports.
+DAG_IMPORTS = {
+    "airflow.DAG": "airflow.DAG",
+    "airflow.models.DAG": "airflow.DAG",
+    "airflow.models.dag.DAG": "airflow.DAG",
+    "airflow.sdk.DAG": "airflow.DAG",
+    "airflow.sdk.definitions.dag.DAG": "airflow.DAG",
+    "airflow.decorators.dag": "airflow.sdk.dag",
+    "airflow.sdk.dag": "airflow.sdk.dag",
+}
+
+
+def dag_options(tree):
+    """A schedule can be visible even when a generated DAG ID cannot be resolved."""
+    names = {"DAG", "dag"}
+    for node in ast.walk(tree):
+        if isinstance(node, ast.ImportFrom) and not node.level:
+            names.update(
+                item.asname
+                for item in node.names
+                if item.asname and f"{node.module}.{item.name}" in DAG_IMPORTS
+            )
+    calls = [
+        call
+        for call in ast.walk(tree)
+        if isinstance(call, ast.Call) and dotted(call.func).split(".")[-1] in names
+    ]
+    mappings = option_dicts(tree) if calls else {}
+    return {call: schedule_options(call, mappings) for call in calls}
+
+
+def delta_schedules(tree, options, dag_ids):
+    """Match the outer schedule value only. A duration inside a timetable is explicit."""
+    constants = None
+    candidates = {}
+    for dag, (fields, _, _) in options.items():
+        for field in fields:
+            if field.arg != "schedule":
+                continue
+            value = field.value
+            if isinstance(value, ast.Name):
+                if constants is None:
+                    constants = _module_values(tree, ast.Call)
+                value = constants.get(value.id)
+                if value is None or value.end_lineno >= field.value.lineno:
+                    continue
+            if isinstance(value, ast.Call):
+                candidates[dag, field.value.lineno] = value
+    if not candidates:
+        return
+
+    calls = {dag for dag, _ in candidates} | set(candidates.values())
+    imports = dict(imported_calls(tree, calls, equivalents=DAG_IMPORTS))
+    owners = defaultdict(set)
+    for (dag, line), value in candidates.items():
+        if imports.get(dag) in DAG_IMPORTS and imports.get(value) in {
+            "datetime.timedelta",
+            "dateutil.relativedelta.relativedelta",
+        }:
+            owners[line].update(dag_ids[dag])
+    for line, ids in owners.items():
+        yield line, "delta-schedule", sorted(ids)
 
 
 def guarded_lines(tree):
