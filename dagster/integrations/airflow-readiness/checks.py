@@ -3,11 +3,13 @@
 import ast
 import re
 
+from legacy_checks import LEGACY_RULES, dotted, imported_calls, legacy_hits
 from orm_checks import ORM_RULES, orm_hits
 from runtime_checks import RUNTIME_RULES, runtime_hits
 
 # One weight per distinct rule per DAG. A review needs runtime or configuration evidence.
 RULES = {
+    **LEGACY_RULES,
     **ORM_RULES,
     **RUNTIME_RULES,
     "datasets": (
@@ -57,6 +59,10 @@ RULES = {
     "unknown-schedule": (
         "review",
         "Check the unpacked DAG arguments for schedule or the removed schedule_interval key.",
+    ),
+    "report-day": (
+        "review",
+        "This imported task uses data_interval_start as a calendar date. A cron upgrade can shift it to the trigger day. Compare the expected report day for the same scheduled run on both versions.",
     ),
     "cron-date": (
         "review",
@@ -135,14 +141,6 @@ def template_hits(text, start=1):
             keys.append("execution_date")
         for code in context_rules(keys):
             yield start + text.count("\n", 0, match.start()), code
-
-
-def dotted(node):
-    if isinstance(node, ast.Name):
-        return node.id
-    if isinstance(node, ast.Attribute):
-        return f"{dotted(node.value)}.{node.attr}"
-    return ""
 
 
 def option_dicts(tree):
@@ -307,52 +305,6 @@ def qualified(node, aliases):
     return aliases.get(first, first) + dot + rest
 
 
-def marker_hits(scope, calls, outer):
-    """Require an unambiguous import in scope before flagging a common keyword."""
-    bindings = {}
-    nested = []
-    candidates = []
-    pending = list(ast.iter_child_nodes(scope))
-    while pending:
-        node = pending.pop()
-        if isinstance(node, ast.FunctionDef | ast.AsyncFunctionDef | ast.ClassDef):
-            bindings[node.name] = None
-            nested.append(node)
-            continue
-        if isinstance(
-            node,
-            ast.Lambda | ast.ListComp | ast.SetComp | ast.DictComp | ast.GeneratorExp,
-        ):
-            nested.append(node)
-            continue
-        if isinstance(node, ast.Import | ast.ImportFrom):
-            for item in node.names:
-                local = item.asname or item.name.split(".")[0]
-                if isinstance(node, ast.ImportFrom):
-                    path = None if node.level else f"{node.module}.{item.name}"
-                else:
-                    path = item.name if item.asname else local
-                if bindings.setdefault(local, path) != path:
-                    bindings[local] = None
-        elif isinstance(node, ast.arg):
-            bindings[node.arg] = None
-        elif isinstance(node, ast.Name) and not isinstance(node.ctx, ast.Load):
-            bindings[node.id] = None
-        elif isinstance(node, ast.ExceptHandler) and node.name:
-            bindings[node.name] = None
-        elif node in calls:
-            candidates.append(node)
-        pending.extend(ast.iter_child_nodes(node))
-
-    visible = outer | bindings
-    for call in candidates:
-        first, dot, rest = dotted(call.func).partition(".")
-        if visible.get(first) and visible[first] + dot + rest in MARKERS:
-            yield calls[call], "marker-execution-date"
-    for child in nested:
-        yield from marker_hits(child, calls, visible)
-
-
 def uses_metadata_db(call, name, aliases):
     # Match Airflow sessions and models, not ordinary application database queries.
     if name in {"airflow.settings.Session", "airflow.utils.session.create_session"}:
@@ -374,6 +326,7 @@ def python_hits(tree):
     aliases = {}
     dated_calls = {}
     yield from imports(tree, aliases)
+    yield from legacy_hits(tree)
     yield from runtime_hits(tree)
     yield from orm_hits(tree)
     strings = [
@@ -426,4 +379,6 @@ def python_hits(tree):
             for code in context_rules({key}):
                 yield node.lineno, code
     if dated_calls:
-        yield from marker_hits(tree, dated_calls, {})
+        for call, name in imported_calls(tree, dated_calls):
+            if name in MARKERS:
+                yield dated_calls[call], "marker-execution-date"

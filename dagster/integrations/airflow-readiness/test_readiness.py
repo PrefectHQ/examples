@@ -41,6 +41,121 @@ class ReadinessTests(unittest.TestCase):
             status = main.main([str(path), "--json", *flags])
         return status, json.loads(buf.getvalue())
 
+    def test_removed_operator_patterns_affect_exit_and_scores(self):
+        self.project("""
+            from airflow.sdk import DAG
+            from airflow.operators.subdag import SubDagOperator
+            from airflow.operators.python import PythonOperator
+            with DAG("first", schedule=None):
+                PythonOperator(provide_context=True)
+            with DAG("second", schedule=None):
+                pass
+        """)
+        status, report = self.cli(self.root, "--fail-on-blocker")
+        self.assertEqual(status, 1)
+        self.assertEqual([d["upgrade_points"] for d in report["dags"]], [4, 2])
+        self.assertEqual(
+            [(h["code"], h["dags"]) for h in report["findings"]],
+            [("subdag-import", ["first", "second"]), ("provide-context", ["first"])],
+        )
+
+    def test_cron_reads_day_in_imported_task(self):
+        tasks = self.root / "nested/dags/lib"
+        tasks.mkdir(parents=True)
+        (tasks / "reports.py").write_text(
+            dedent("""\
+            from airflow.decorators import task as job
+            @job()
+            def daily(**context):
+                return context["data_interval_start"].date()
+            @job
+            def weekly(**context):
+                return context["data_interval_start"]
+            @job
+            def unused(**kwargs):
+                return kwargs["data_interval_start"].date()
+        """)
+        )
+        self.project(
+            """
+            from airflow import DAG
+            from lib.reports import daily as report, weekly
+            with DAG("daily", schedule="0 2 * * *"):
+                report()
+                report()
+                weekly()
+            with DAG("manual", schedule=None):
+                report()
+        """,
+            "nested/dags/workflow.py",
+        )
+        status, report = self.cli(self.root, "--fail-on-blocker")
+        self.assertEqual(status, 0)
+        (hit,) = report["findings"]
+        self.assertEqual((hit["code"], hit["severity"]), ("report-day", "review"))
+        self.assertEqual((hit["file"], hit["line"]), ("nested/dags/lib/reports.py", 4))
+        self.assertEqual(hit["dags"], ["daily"])
+        self.assertEqual([row["upgrade_points"] for row in report["dags"]], [1, 0])
+
+    def test_imported_day_respects_corrected_and_unrelated_code(self):
+        source = """
+            from airflow.sdk import DAG
+            import helpers as h
+            with DAG("daily", schedule="@daily"):
+                h.report()
+        """
+        for body in (
+            'return context["data_interval_end"].subtract(days=1).date()',
+            'return params["data_interval_start"].date()',
+            'return context["data_interval_start"]',
+        ):
+            with self.subTest(body=body):
+                self.project(
+                    f"""
+                    from airflow.sdk import task
+                    @task
+                    def report(**context):
+                        {body}
+                """,
+                    "helpers.py",
+                )
+                report = self.project(source)
+                self.assertEqual(report["findings"], [])
+        self.project(
+            """
+            from airflow.sdk import task
+            @task
+            def report(data_interval_start=None):
+                return data_interval_start.strftime("%F")
+        """,
+            "helpers.py",
+        )
+        self.assertEqual(self.project(source)["findings"][0]["code"], "report-day")
+        for schedule in ("None", "CronDataIntervalTimetable('0 2 * * *')"):
+            report = self.project(source.replace('"@daily"', schedule))
+            self.assertEqual(report["findings"], [])
+
+    def test_ambiguous_imports_or_unrelated_helpers_do_not_get_day_reviews(self):
+        source = """
+            from airflow.sdk import DAG
+            from helpers import report
+            with DAG("daily", schedule="@daily"):
+                report()
+        """
+        (self.root / "dags").mkdir()
+        helper = """
+            from airflow.sdk import task
+            @task
+            def report(**ctx):
+                return ctx.get("data_interval_start").date()
+        """
+        self.project(helper.replace("airflow.sdk", "app"), "helpers.py")
+        self.assertFalse(self.project(source, "dags/work.py")["findings"])
+        self.project(helper, "helpers.py")
+        self.assertEqual(len(self.project(source, "dags/work.py")["findings"]), 1)
+        self.project(helper, "dags/helpers.py")
+        self.assertFalse(self.project(source, "dags/work.py")["findings"])
+
     def test_partial_autofix_and_estimates(self):
         status, report = self.cli(SAMPLE)
         self.assertEqual(status, 0)
@@ -686,4 +801,6 @@ class ReadinessTests(unittest.TestCase):
 
 
 if __name__ == "__main__":
+    from test_legacy_checks import LegacyChecksTests as LegacyChecksTests
+
     unittest.main()

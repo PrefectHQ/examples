@@ -8,6 +8,7 @@ from collections import Counter, defaultdict
 from pathlib import Path
 
 from checks import RULES, option_dicts, python_hits, template_hits, unpacked_options
+from report_dates import ReportDates
 from skill import REVISION, load_skill
 
 SHARED_IMPORT_RULES = {
@@ -16,6 +17,7 @@ SHARED_IMPORT_RULES = {
     "dagbag-import",
     "dataset-root",
     "mappedoperator-import",
+    "subdag-import",
 }
 
 
@@ -56,7 +58,7 @@ def owners(tree, dags):
     return ranges
 
 
-def inspect_file(path, dags, parse_schedule):
+def inspect_file(path, dags, parse_schedule, dates):
     source = path.read_text(encoding="utf-8-sig")
     if path.suffix == ".sql":
         for line, code in sorted(set(template_hits(source))):
@@ -88,6 +90,7 @@ def inspect_file(path, dags, parse_schedule):
                 dag["schedule"] = {"kind": "unknown"}
                 if not legacy_lines:
                     yield dag["line"], "unknown-schedule", [dag["dag_id"]]
+    dates.record(path, tree, ranges)
     for line, ids in legacy.items():
         yield line, "schedule-interval", sorted(ids)
     for dag in dags:
@@ -138,13 +141,32 @@ def scan(root, inventory, planner):
             "No static DAGs found. Check the directory and any dynamic DAG factories."
         )
 
+    dates = ReportDates(root, sources)
     findings = []
     codes = defaultdict(set)
+
+    def add(rel, line, code, targets):
+        severity, action = RULES[code]
+        findings.append(
+            {
+                "file": rel,
+                "line": line,
+                "code": code,
+                "severity": severity,
+                "action": action,
+                "dags": targets,
+            }
+        )
+        for key in targets:
+            codes[key].add(code)
+
     for path in sources:
         rel = str(path.relative_to(root))
         try:
             hits = list(
-                inspect_file(path, definitions.get(rel, []), inventory.parse_schedule)
+                inspect_file(
+                    path, definitions.get(rel, []), inventory.parse_schedule, dates
+                )
             )
         except (SyntaxError, UnicodeError):
             issues.add(f"{rel}: could not parse file")
@@ -153,19 +175,9 @@ def scan(root, inventory, planner):
             if code == "gusty-factory":
                 issues.add(f"{rel}:{line}: verify Gusty-generated DAGs separately")
                 continue
-            severity, action = RULES[code]
-            findings.append(
-                {
-                    "file": rel,
-                    "line": line,
-                    "code": code,
-                    "severity": severity,
-                    "action": action,
-                    "dags": targets,
-                }
-            )
-            for key in targets:
-                codes[key].add(code)
+            add(rel, line, code, targets)
+    for rel, line, targets in dates.findings():
+        add(rel, line, "report-day", targets)
 
     rows = []
     for estimate in planner.build(manifest, None, None)["dags"]:
