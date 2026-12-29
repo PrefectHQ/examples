@@ -65,7 +65,7 @@ examples:
   path: dagster/projects/first-context-pipeline
   kind: folder
   title: Build your first Dagster context pipeline with a coding agent
-  description: Turn a mix of published and draft FAQs into a support prompt and use a blocking asset check to stop incomplete answers from reaching it.
+  description: Build a support prompt from published FAQs. Block incomplete answers and incorrect shipping prices, and flag articles due for review.
   product:
   - dagster
   status: maintained

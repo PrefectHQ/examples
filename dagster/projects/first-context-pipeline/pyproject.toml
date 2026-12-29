@@ -9,6 +9,7 @@ dependencies = [
 [dependency-groups]
 dev = [
     "dagster-dg-cli",
+    "dagster-webserver==1.13.34",
 ]
 
 [build-system]
