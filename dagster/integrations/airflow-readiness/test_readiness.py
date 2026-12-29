@@ -258,6 +258,57 @@ class ReadinessTests(unittest.TestCase):
         )
         self.assertTrue(all(h["severity"] == "review" for h in report["findings"]))
 
+    def test_invalid_sdk_paths_in_generated_upgrades(self):
+        for module, symbol in (
+            ("airflow.dag", "DAG"),
+            ("airflow.operators.dag", "DAG"),
+            ("airflow.task", "task"),
+            ("airflow.decorators", "task_decorator"),
+            ("airflow.decorators", "taskflow"),
+            ("airflow.decorators.task", "task"),
+            ("airflow.decorators.python", "task"),
+        ):
+            with self.subTest(module=module, symbol=symbol):
+                header = f"from {module} import {symbol} as legacy\n"
+                report = self.project(
+                    header + MANUAL + 'with DAG("second", schedule=None): pass\n'
+                )
+                (hit,) = report["findings"]
+                self.assertEqual(
+                    (hit["code"], hit["severity"], hit["line"]),
+                    ("invalid-sdk-import", "blocker", 1),
+                )
+                self.assertEqual(hit["dags"], ["orders", "second"])
+                self.assertIn("airflow.sdk", hit["action"])
+
+    def test_invalid_sdk_paths_respect_conditional_and_relative_imports(self):
+        self.project("""
+            from airflow.sdk import DAG, task
+            from airflow.models.dag import DAG as Classic
+            from airflow.decorators import task as decorate
+            from .airflow.dag import DAG as Local
+            try:
+                from airflow.operators.dag import DAG as Old
+            except ImportError:
+                Old = DAG
+            def helper():
+                from airflow.decorators import task_decorator
+            with DAG("orders", schedule=None): pass
+        """)
+        status, report = self.cli(self.root, "--fail-on-blocker", "--ruff")
+        self.assertEqual(status, 0)
+        self.assertEqual(
+            [
+                (h["line"], h["severity"])
+                for h in report["findings"]
+                if h["code"] == "invalid-sdk-review"
+            ],
+            [(7, "review"), (11, "review")],
+        )
+        self.assertFalse(
+            any(h["code"] == "invalid-sdk-import" for h in report["findings"])
+        )
+
     def test_valid_imports_and_lookalikes_stay_clean(self):
         report = self.project("""
             from airflow.sdk import DAG, Asset

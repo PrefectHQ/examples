@@ -12,6 +12,14 @@ RULES = {
     **LEGACY_RULES,
     **ORM_RULES,
     **RUNTIME_RULES,
+    "invalid-sdk-import": (
+        "blocker",
+        "This import failed on Airflow 3.4. Use from airflow.sdk import DAG, task and apply @task directly.",
+    ),
+    "invalid-sdk-review": (
+        "review",
+        "Check whether Airflow 3.4 reaches this fallback or deferred import. DAG and task are available from airflow.sdk.",
+    ),
     "datasets": (
         "blocker",
         "Remove stale airflow.datasets imports. For Dataset, use airflow.sdk.Asset.",
@@ -50,7 +58,7 @@ RULES = {
     ),
     "schedule-interval": (
         "blocker",
-        "Replace schedule_interval with schedule and verify the timetable.",
+        "Replace schedule_interval with schedule. For a timedelta, compare the first run time and consider DeltaDataIntervalTimetable to preserve the interval.",
     ),
     "missing-schedule": (
         "review",
@@ -66,7 +74,7 @@ RULES = {
     ),
     "empty-window": (
         "review",
-        "With a bare cron, Airflow 3 can set data_interval_start equal to data_interval_end. This SQL range then selects zero rows. Compare counts for the same scheduled run and verify the timetable or create_cron_data_intervals setting.",
+        "With a bare cron, equal start and end times select zero rows. To keep interval scheduling, check CronDataIntervalTimetable on the DAG. Compare counts at the same trigger time.",
     ),
     "report-day": (
         "review",
@@ -74,7 +82,7 @@ RULES = {
     ),
     "cron-date": (
         "review",
-        "Compare the same scheduled run on both versions. A bare cron can shift the logical date and data interval.",
+        "Compare the same scheduled run on both versions. A bare cron can shift the logical date and data interval. Verify catchup if missed runs matter.",
     ),
     "manual-date": (
         "review",
@@ -130,6 +138,18 @@ BAG_MODULES = {
 MARKERS = {
     "airflow.sensors.external_task.ExternalTaskMarker",
     "airflow.providers.standard.sensors.external_task.ExternalTaskMarker",
+}
+
+# Exact module and symbol pairs seen in generated upgrades and tested
+# against Airflow 3.4. A similar-looking path can be a valid re-export.
+INVALID_SDK_IMPORTS = {
+    ("airflow.dag", "DAG"),
+    ("airflow.operators.dag", "DAG"),
+    ("airflow.task", "task"),
+    ("airflow.decorators", "task_decorator"),
+    ("airflow.decorators", "taskflow"),
+    ("airflow.decorators.task", "task"),
+    ("airflow.decorators.python", "task"),
 }
 
 
@@ -308,6 +328,11 @@ def imports(tree, aliases):
             yield node.lineno, mapped
         for name in node.names:
             full = f"{module}.{name.name}" if module else name.name
+            if (module, name.name) in INVALID_SDK_IMPORTS:
+                yield (
+                    name.lineno,
+                    "invalid-sdk-import" if node in top_level else "invalid-sdk-review",
+                )
             if module or name.asname:
                 aliases[name.asname or name.name] = full
             if full == "airflow.models.mappedoperator":

@@ -172,6 +172,7 @@ Both warnings require review. Neither rule changes your schedule or data.
 
 | Signal | What to check |
 | --- | --- |
+| Generated imports | An edit can introduce a path like `from airflow.dag import DAG`. Check the exact imports against Airflow 3.4. For DAGs and task decorators, use `from airflow.sdk import DAG, task`. The checker covers seven specific invalid imports and treats conditional or deferred imports as review items. |
 | Old dataset imports | Remove stale `from airflow import Dataset` and `airflow.datasets` imports even when autofix already added `airflow.sdk.Asset`. |
 | Mapped operators | Airflow 3.4 cannot load `airflow.models.mappedoperator`. Check `MappedOperator` and `OperatorPartial` in `airflow.sdk.definitions.mappedoperator` against your pinned version. The shorter `from airflow.models import MappedOperator` still works in 3.4.0. |
 | `DagBag` | The [old module](https://github.com/apache/airflow/blob/3.4.0/airflow-core/src/airflow/models/dagbag.py) still forwards the import. The [new constructor](https://github.com/apache/airflow/blob/3.4.0/airflow-core/src/airflow/dag_processing/dagbag.py) rejects `include_examples`. |

@@ -21,6 +21,7 @@ from skill import REVISION, load_skill
 from workflow_inventory import factory_calls, planning_manifest, resolve_ids
 
 SHARED_IMPORT_RULES = {
+    "invalid-sdk-import",
     "datasets",
     "datasets-fallback",
     "dagbag-import",
