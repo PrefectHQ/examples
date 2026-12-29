@@ -56,6 +56,55 @@ For offline use, install the locked dependencies first and provide a local
 uv run --offline --locked python main.py /path/to/airflow --skills-repo /path/to/skills
 ```
 
+## Run Ruff with the readiness checker
+
+Add `--ruff` for a **read-only** scan that includes [Ruff](https://docs.astral.sh/ruff/).
+The locked environment supplies Ruff. The regular command still runs the
+standalone checker, as in the [original benchmark](benchmark/README.md).
+
+```sh
+uv run --locked python main.py /path/to/airflow --ruff
+uv run --locked python main.py /path/to/airflow --ruff --json --fail-on-blocker
+```
+
+Ruff checks the same Python files using its preview Airflow 3 rules (`AIR3`)
+and [unused imports](https://docs.astral.sh/ruff/rules/unused-import/) (`F401`).
+The report limits F401 to known obsolete imports of `DummyOperator`, `days_ago`,
+`Dataset` and `SubDagOperator`. We ignore project Ruff settings for a consistent
+scan. Ruff still respects inline `noqa` comments.
+
+Try both tools on a temporary file. The old import can prevent Python from
+loading the workflow. The obsolete schedule setting is hidden in a dictionary.
+
+```sh
+demo=$(mktemp -d)
+cat > "$demo/orders.py" <<'PY'
+from airflow.sdk import DAG
+from airflow.utils.dates import days_ago
+
+options = {"schedule_interval": "@daily"}
+with DAG("orders", **options):
+    pass
+PY
+uv run --locked python main.py "$demo" --ruff
+uv run --locked python main.py "$demo" --fix
+```
+
+**`--fix` edits files in place** and includes `--ruff`. Ruff removes the unused
+`days_ago` import. The checker still flags `schedule_interval` in the updated
+file. Change the key to `schedule` and verify the intended reporting day.
+
+Use a clean working tree or a copy. The command requests only fixes Ruff
+classifies as safe, then rebuilds the inventory and reports remaining findings.
+It skips F401 cleanup in `__init__.py` and keeps guarded imports. If the
+cleanup would change any other code, the file keeps its unused imports for
+manual review. Inspect the diff before running the upgraded workflows.
+
+The report credits Ruff by rule code. A shared finding such as
+`schedule-interval + Ruff AIR301` counts once. In JSON, `source` is
+`checker`, `ruff` or `both`. Each finding lists matching Ruff codes in `ruff`.
+The top-level `ruff` object records the version, file count and changed paths.
+
 ## Read the report
 
 - **Coverage** comes first. Check for unparsed files and generated DAGs,

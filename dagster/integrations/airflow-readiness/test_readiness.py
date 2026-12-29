@@ -667,6 +667,152 @@ class ReadinessTests(unittest.TestCase):
         with self.assertRaisesRegex(ValueError, "links"):
             main.scan(self.root, *self.modules)
 
+    def test_ruff_scan_is_optional_read_only_and_preserves_distinct_arguments(self):
+        path = self.root / "dags.py"
+        self.project("""
+            from airflow.sdk import DAG
+            with DAG("orders", schedule_interval="@daily", default_view="grid"):
+                pass
+        """)
+        original = path.read_bytes()
+        (self.root / "ruff.toml").write_text('fix = true\\nignore = ["AIR301"]')
+        status, report = self.cli(self.root, "--ruff", "--fail-on-blocker")
+        self.assertEqual(status, 1)
+        self.assertEqual(path.read_bytes(), original)
+        self.assertFalse((self.root / ".ruff_cache").exists())
+        self.assertEqual(report["ruff"]["files_changed"], [])
+        hits = {h["code"]: h for h in report["findings"]}
+        self.assertEqual(len(report["findings"]), 2)
+        self.assertEqual(hits["schedule-interval"]["source"], "both")
+        self.assertEqual(hits["schedule-interval"]["ruff"], ["AIR301"])
+        self.assertEqual(hits["AIR301"]["source"], "ruff")
+        self.assertIn("default_view", hits["AIR301"]["action"])
+        self.assertEqual(report["dags"][0]["upgrade_points"], 4)
+        self.assertIn("schedule-interval + Ruff AIR301", main.render(report))
+        _, plain = self.cli(self.root)
+        self.assertNotIn("ruff", plain)
+        self.assertEqual([h["code"] for h in plain["findings"]], ["schedule-interval"])
+
+    def test_ruff_fixes_rescan_and_only_remove_obsolete_imports(self):
+        path = self.root / "dags.py"
+        self.project("""
+            from airflow.sdk import DAG
+            from airflow.operators.dummy import DummyOperator
+            from airflow.utils.dates import days_ago as old
+            from airflow import (
+                Dataset,
+                settings,
+            )
+            import sys
+            with DAG("orders", schedule_interval="@daily"):
+                DummyOperator(task_id="export")
+        """)
+        _, before = self.cli(self.root, "--ruff")
+        imports = [h for h in before["findings"] if "F401" in h["ruff"]]
+        self.assertEqual(len(imports), 2)
+        self.assertEqual({h["source"] for h in imports}, {"both", "ruff"})
+        self.assertEqual(sum(h["code"] == "dataset-root" for h in imports), 1)
+        status, report = self.cli(self.root, "--fix", "--fail-on-blocker")
+        self.assertEqual(status, 0)
+        self.assertEqual(report["ruff"]["files_changed"], ["dags.py"])
+        self.assertIn("Ruff edited: dags.py", main.render(report))
+        self.assertEqual(report["findings"], [])
+        self.assertEqual(report["dags"][0]["upgrade_points"], 0)
+        edited = path.read_text()
+        for token in ("DummyOperator", "Dataset", "days_ago", "schedule_interval"):
+            self.assertNotIn(token, edited)
+        for token in ("settings", "import sys", "EmptyOperator", "schedule="):
+            self.assertIn(token, edited)
+        _, again = self.cli(self.root, "--fix")
+        self.assertEqual(again["ruff"]["files_changed"], [])
+        self.assertEqual(edited, path.read_text())
+
+    def test_ruff_does_not_remove_relative_imports_or_guarded_names(self):
+        self.project("""
+            from .plugins import register
+            from airflow.utils.dates import days_ago
+            from airflow.sdk import DAG
+            if old_version:
+                from airflow.operators.dummy import DummyOperator
+            with DAG("orders", schedule=None):
+                pass
+        """)
+        _, result = self.cli(self.root, "--fix")
+        source = (self.root / "dags.py").read_text()
+        self.assertIn("from .plugins import register", source)
+        self.assertIn("from airflow.operators.dummy import DummyOperator", source)
+        self.assertFalse(any("register" in h["action"] for h in result["findings"]))
+        guarded = next(h for h in result["findings"] if "DummyOperator" in h["action"])
+        self.assertEqual(guarded["severity"], "review")
+
+    def test_ruff_leaves_indirect_schedule_and_unsafe_moves_for_review(self):
+        self.project("""
+            from airflow import DAG
+            options = {"schedule_interval": "@daily"}
+            with DAG("orders", **options):
+                pass
+        """)
+        status, report = self.cli(self.root, "--fix", "--fail-on-blocker")
+        self.assertEqual(status, 1)
+        self.assertFalse(report["ruff"]["files_changed"])
+        hits = {h["code"]: h for h in report["findings"]}
+        self.assertEqual(hits["schedule-interval"]["source"], "checker")
+        self.assertEqual(hits["AIR311"]["severity"], "review")
+
+    def test_ruff_incomplete_and_skipped_inputs(self):
+        self.project(MANUAL)
+        self.project("from airflow import (", "broken.py")
+        ignored = self.root / ".venv"
+        ignored.mkdir()
+        old = "from airflow.utils.dates import days_ago"
+        (ignored / "ignored.py").write_text(old)
+        status, report = self.cli(self.root, "--fix")
+        self.assertEqual(status, 2)
+        self.assertEqual(report["ruff"]["files_checked"], 2)
+        self.assertEqual((ignored / "ignored.py").read_text(), old)
+        self.assertFalse(report["ruff"]["files_changed"])
+
+    def test_ruff_preserves_reexports_and_explicit_suppressions(self):
+        self.project(MANUAL)
+        old = "from airflow.utils.dates import days_ago"
+        (self.root / "__init__.py").write_text(old)
+        (self.root / "ignored.py").write_text(old + "  # noqa: F401")
+        _, report = self.cli(self.root, "--fix")
+        self.assertFalse(report["ruff"]["files_changed"])
+        self.assertNotIn("ignored.py", [h["file"] for h in report["findings"]])
+
+    def test_ruff_combines_matching_rules_but_preserves_other_warnings(self):
+        self.project("""
+            from airflow.sdk import DAG
+            from airflow.operators.python import PythonOperator as Op
+            with DAG("first", schedule=None):
+                Op(task_id="abc", provide_context=True)
+            with DAG("second", schedule=None):
+                pass
+        """)
+        _, report = self.cli(self.root, "--ruff")
+        hits = report["findings"]
+        self.assertCountEqual([h["code"] for h in hits], ["provide-context", "AIR312"])
+        self.assertTrue(all(h["dags"] == ["first"] for h in hits))
+        self.assertEqual([d["upgrade_points"] for d in report["dags"]], [3, 0])
+
+    def test_ruff_failure_cannot_report_a_clean_scan(self):
+        self.project(MANUAL)
+        with patch("ruff_checks.subprocess.run") as run:
+            run.return_value.returncode = 2
+            run.return_value.stderr = b"Ruff could not start"
+            with self.assertRaisesRegex(ValueError, "Ruff could not start"):
+                main.scan(self.root, *self.modules, ruff=True)
+
+    def test_ruff_rejects_links_before_any_edits(self):
+        self.project("from airflow.utils.dates import days_ago\\n" + MANUAL)
+        path = self.root / "dags.py"
+        before = path.read_bytes()
+        (self.root / "linked.py").symlink_to(path)
+        with self.assertRaisesRegex(ValueError, "links"):
+            main.scan(self.root, *self.modules, fix=True)
+        self.assertEqual(path.read_bytes(), before)
+
     def test_mismatched_script_is_never_loaded(self):
         with (
             patch.object(skill, "_git", return_value=b"untrusted"),
@@ -801,6 +947,6 @@ class ReadinessTests(unittest.TestCase):
 
 
 if __name__ == "__main__":
-    from test_legacy_checks import LegacyChecksTests as LegacyChecksTests
+    from test_legacy_checks import LegacyChecksTests  # noqa: F401
 
     unittest.main()

@@ -7,6 +7,7 @@ import os
 from collections import Counter, defaultdict
 from pathlib import Path
 
+import ruff_checks
 from checks import RULES, option_dicts, python_hits, template_hits, unpacked_options
 from report_dates import ReportDates
 from skill import REVISION, load_skill
@@ -58,20 +59,46 @@ def owners(tree, dags):
     return ranges
 
 
-def inspect_file(path, dags, parse_schedule, dates):
+def finding(line, code, targets):
+    if code == "gusty-factory":
+        return {"line": line, "code": code}
+    severity, action = RULES[code]
+    return {
+        "line": line,
+        "code": code,
+        "severity": severity,
+        "action": action,
+        "dags": targets,
+    }
+
+
+def inspect_file(path, dags, parse_schedule, dates, diagnostics):
     source = path.read_text(encoding="utf-8-sig")
     if path.suffix == ".sql":
-        for line, code in sorted(set(template_hits(source))):
-            if code == "removed-context":
-                yield line, code, []
-        return
+        return [
+            finding(line, code, [])
+            for line, code in sorted(set(template_hits(source)))
+            if code == "removed-context"
+        ]
     if path.suffix != ".py":
-        return  # The skill inventories YAML. Python checks don't apply to it.
+        return []  # The skill inventories YAML. Python checks don't apply to it.
     tree = ast.parse(source)
     # Keep the pinned planner's manifest unchanged. Only the readiness rules
     # need the schedule supplied through **options.
     dags = [dag.copy() for dag in dags]
     ranges = owners(tree, dags)
+    hits = [
+        finding(line, code, targets)
+        for line, code, targets in inspect_python(
+            path, tree, dags, ranges, parse_schedule, dates
+        )
+    ]
+    if diagnostics:
+        ruff_checks.merge(diagnostics, tree, hits, ranges, dags)
+    return hits
+
+
+def inspect_python(path, tree, dags, ranges, parse_schedule, dates):
     mappings = option_dicts(tree) if ranges else {}
     legacy = defaultdict(set)
     for _, node, dag in ranges:
@@ -113,8 +140,11 @@ def inspect_file(path, dags, parse_schedule, dates):
         yield line, code, sorted(d["dag_id"] for d in targets)
 
 
-def scan(root, inventory, planner):
+def scan(root, inventory, planner, *, ruff=False, fix=False):
     sources = list(files(root, inventory.SKIP_DIRS))
+    diagnostics, summary = {}, None
+    if ruff or fix:
+        diagnostics, summary = ruff_checks.run(root, sources, fix)
     manifest = inventory.build_manifest(root, set())
     issues = set()
     definitions = defaultdict(list)
@@ -143,48 +173,44 @@ def scan(root, inventory, planner):
 
     dates = ReportDates(root, sources)
     findings = []
-    codes = defaultdict(set)
+    codes = defaultdict(dict)
 
-    def add(rel, line, code, targets):
-        severity, action = RULES[code]
-        findings.append(
-            {
-                "file": rel,
-                "line": line,
-                "code": code,
-                "severity": severity,
-                "action": action,
-                "dags": targets,
-            }
-        )
-        for key in targets:
-            codes[key].add(code)
+    def add(rel, hit):
+        if hit["code"] == "gusty-factory":
+            issues.add(f"{rel}:{hit['line']}: verify Gusty-generated DAGs separately")
+            return
+        if summary:
+            hit.setdefault("source", "checker")
+            hit.setdefault("ruff", [])
+        findings.append({"file": rel, **hit})
+        for key in hit["dags"]:
+            weight = 2 if hit["severity"] == "blocker" else 1
+            codes[key][hit["code"]] = max(weight, codes[key].get(hit["code"], 0))
 
     for path in sources:
         rel = str(path.relative_to(root))
         try:
-            hits = list(
-                inspect_file(
-                    path, definitions.get(rel, []), inventory.parse_schedule, dates
-                )
+            hits = inspect_file(
+                path,
+                definitions.get(rel, []),
+                inventory.parse_schedule,
+                dates,
+                diagnostics.get(path),
             )
         except (SyntaxError, UnicodeError):
             issues.add(f"{rel}: could not parse file")
             continue
-        for line, code, targets in hits:
-            if code == "gusty-factory":
-                issues.add(f"{rel}:{line}: verify Gusty-generated DAGs separately")
-                continue
-            add(rel, line, code, targets)
+        for hit in hits:
+            add(rel, hit)
     for rel, line, targets in dates.findings():
-        add(rel, line, "report-day", targets)
+        add(rel, finding(line, "report-day", targets))
 
     rows = []
     for estimate in planner.build(manifest, None, None)["dags"]:
         key = estimate["dag_id"]
         if key in duplicates or key not in ids:
             continue
-        points = sum(2 if RULES[code][0] == "blocker" else 1 for code in codes[key])
+        points = sum(codes[key].values())
         rows.append(
             {
                 "dag_id": key,
@@ -197,6 +223,7 @@ def scan(root, inventory, planner):
             }
         )
     return {
+        **({"ruff": summary} if summary else {}),
         "target": "Airflow 3.4",
         "skill_revision": REVISION,
         "heuristic": True,
@@ -228,6 +255,12 @@ def render(report):
         f"All findings: {finding_counts(hits)}",
         f"Outside DAG scores: {finding_counts(unassigned)}",
     ]
+    if info := report.get("ruff"):
+        changed = info["files_changed"]
+        lines.append(
+            f"Ruff {info['version']} | {info['files_checked']} Python files checked | {len(changed)} changed"
+        )
+        lines.extend(f"Ruff edited: {name}" for name in changed)
     for issue in issues[:3]:
         lines.append(f"INCOMPLETE: {issue}")
     if len(issues) > 3:
@@ -239,8 +272,12 @@ def render(report):
         if group:
             lines.append(title)
             for hit in sorted(group, key=lambda h: h["severity"]):
+                label = hit["code"]
+                if hit.get("ruff"):
+                    credit = "Ruff " + ", ".join(hit["ruff"])
+                    label = credit if hit["source"] == "ruff" else f"{label} + {credit}"
                 lines.append(
-                    f"{hit['file']}:{hit['line']} [{hit['severity']}/{hit['code']}] {hit['action']}"
+                    f"{hit['file']}:{hit['line']} [{hit['severity']}/{label}] {hit['action']}"
                 )
     lines.append("Upgrade points | estimated Dagster migration")
     for row in report["dags"]:
@@ -279,11 +316,26 @@ def main(argv=None):
     parser.add_argument(
         "--fail-on-blocker", action="store_true", help="Exit 1 for blocking findings"
     )
+    parser.add_argument(
+        "--ruff",
+        action="store_true",
+        help="Include Ruff AIR3 checks and obsolete unused Airflow imports (F401)",
+    )
+    parser.add_argument(
+        "--fix",
+        action="store_true",
+        help="Apply safe Ruff migration fixes in place, then rescan (implies --ruff)",
+    )
     args = parser.parse_args(argv)
     try:
         if not args.project.is_dir():
             raise ValueError("Pass a directory containing DAGs.")
-        report = scan(args.project.resolve(), *load_skill(args.skills_repo))
+        report = scan(
+            args.project.resolve(),
+            *load_skill(args.skills_repo),
+            ruff=args.ruff,
+            fix=args.fix,
+        )
     except (OSError, ValueError, RecursionError) as exc:
         parser.error(str(exc))
     print(json.dumps(report, indent=2) if args.json else render(report))
