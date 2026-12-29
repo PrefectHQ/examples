@@ -66,11 +66,24 @@ uv run --offline --locked python main.py /path/to/airflow --skills-repo /path/to
 
 | Signal | What to check |
 | --- | --- |
-| Old dataset imports | Remove obsolete imports even after an autofix. Check compatibility fallbacks separately. |
+| Old dataset imports | Remove stale `from airflow import Dataset` and `airflow.datasets` imports even when autofix already added `airflow.sdk.Asset`. |
+| Mapped operators | Airflow 3.4 cannot load `airflow.models.mappedoperator`. Check `MappedOperator` and `OperatorPartial` in `airflow.sdk.definitions.mappedoperator` against your pinned version. The shorter `from airflow.models import MappedOperator` still works in 3.4.0. |
 | `DagBag` | The [old module](https://github.com/apache/airflow/blob/3.4.0/airflow-core/src/airflow/models/dagbag.py) still forwards the import. The [new constructor](https://github.com/apache/airflow/blob/3.4.0/airflow-core/src/airflow/dag_processing/dagbag.py) rejects `include_examples`. |
 | Schedule and task context | Check `schedule_interval`, omitted schedules, bare cron dates, [manual runs without a logical date](https://github.com/apache/airflow/blob/3.4.0/task-sdk/src/airflow/sdk/execution_time/task_runner.py) and removed template keys. |
+| `ExternalTaskMarker` | An import update can leave `execution_date=` behind. Use `logical_date=` and verify the rendered date points to the intended downstream run. The checker looks for explicit keywords on directly imported or aliased Airflow markers. It checks template keys separately. |
 | Metadata database | Check Airflow session creation and ORM queries against Airflow models. Worker tasks must use supported SDK or REST interfaces. |
 | Clients and alerts | Test Airflow REST v1 DAG endpoints and verify that legacy SLA alerts have a replacement. |
+
+The checker flags direct module-level imports of `Dataset` from `airflow`
+and the removed `mappedoperator` module as blockers. It asks for review
+when these imports occur inside a function, conditional or fallback.
+
+The checker follows simple dictionaries unpacked into `DAG` or `@dag`. For
+example, `options = {"schedule": None}` sets a manual schedule when passed
+as `**options`. A legacy `schedule_interval` key is flagged where the
+dictionary defines it, with the affected DAG IDs in the JSON report.
+For imported, modified or computed mappings, `unknown-schedule` asks you
+to check the arguments before assuming the schedule was omitted.
 
 Exit status is `0` for a completed scan, `1` for blockers with
 `--fail-on-blocker`, and `2` for errors or incomplete scans. Incomplete

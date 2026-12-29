@@ -74,6 +74,92 @@ class ReadinessTests(unittest.TestCase):
         self.assertEqual(status, 0)
         self.assertEqual([f["code"] for f in report["findings"]], ["datasets-fallback"])
 
+    def test_removed_mapped_module_and_aliases(self):
+        for statement in (
+            "import airflow.models.mappedoperator",
+            "import airflow.models.mappedoperator as mapped",
+            "from airflow.models import mappedoperator as mapped",
+            "from airflow.models.mappedoperator import OperatorPartial as Partial",
+            "from airflow.models.mappedoperator import MappedOperator, OperatorPartial",
+        ):
+            with self.subTest(statement=statement):
+                self.project(statement + "\n" + MANUAL)
+                status, report = self.cli(self.root, "--fail-on-blocker")
+                self.assertEqual(status, 1)
+                (hit,) = report["findings"]
+                self.assertEqual(
+                    (hit["code"], hit["line"]), ("mappedoperator-import", 1)
+                )
+                self.assertEqual(
+                    (hit["severity"], hit["dags"]), ("blocker", ["orders"])
+                )
+                self.assertIn(
+                    "airflow.sdk.definitions.mappedoperator", main.render(report)
+                )
+
+    def test_root_dataset_import_left_beside_asset_still_blocks_loading(self):
+        report = self.project("""
+            from airflow import (
+                Dataset as LegacyDataset,
+            )
+            from airflow.sdk import DAG, Asset
+            with DAG("orders", schedule=None): pass
+            with DAG("sales", schedule=None): pass
+        """)
+        (hit,) = report["findings"]
+        self.assertEqual((hit["code"], hit["line"]), ("dataset-root", 3))
+        self.assertEqual(hit["dags"], ["orders", "sales"])
+        self.assertEqual([d["upgrade_points"] for d in report["dags"]], [2, 2])
+        self.assertIn("airflow.sdk.Asset", hit["action"])
+        self.assertEqual(self.cli(self.root, "--fail-on-blocker")[0], 1)
+
+    def test_import_fallbacks_and_deferred_imports_need_review(self):
+        self.project("""
+            from airflow.sdk import DAG
+            try:
+                from airflow.sdk import Asset
+            except ImportError:
+                from airflow import Dataset as Asset
+            try:
+                from airflow.models.mappedoperator import MappedOperator
+            except (ImportError, ModuleNotFoundError):
+                from airflow.sdk.definitions.mappedoperator import MappedOperator
+            def legacy_plugin():
+                import airflow.models.mappedoperator
+            if TYPE_CHECKING:
+                from airflow.models.mappedoperator import OperatorPartial
+            with DAG("orders", schedule=None): pass
+        """)
+        status, report = self.cli(self.root, "--fail-on-blocker")
+        self.assertEqual(status, 0)
+        self.assertEqual(
+            [(h["line"], h["code"]) for h in report["findings"]],
+            [
+                (6, "dataset-root-review"),
+                (8, "mappedoperator-review"),
+                (12, "mappedoperator-review"),
+                (14, "mappedoperator-review"),
+            ],
+        )
+        self.assertTrue(all(h["severity"] == "review" for h in report["findings"]))
+
+    def test_valid_imports_and_lookalikes_stay_clean(self):
+        report = self.project("""
+            from airflow.sdk import DAG, Asset
+            from airflow.sdk.definitions.mappedoperator import MappedOperator, OperatorPartial
+            from airflow.models import MappedOperator as Mapped
+            from airflow.utils.dates import cron_presets
+            from .airflow import Dataset
+            from .airflow.models.mappedoperator import MappedOperator
+            from airflow.models.mappedoperator_utils import something
+            from other import Dataset
+            # import airflow.models.mappedoperator
+            text = "from airflow import Dataset"
+            hourly = cron_presets["@hourly"]
+            with DAG("orders", schedule=None): pass
+        """)
+        self.assertEqual(report["findings"], [])
+
     def test_dagbag_shim_vs_removed_keyword(self):
         for module in (
             "airflow.models",
@@ -97,6 +183,81 @@ class ReadinessTests(unittest.TestCase):
                     len(report["findings"]), 1 if "dag_processing" in module else 2
                 )
 
+    def test_external_marker_keyword_before_and_after_import_migration(self):
+        for module in (
+            "airflow.sensors.external_task",
+            "airflow.providers.standard.sensors.external_task",
+        ):
+            for statement, target in (
+                (f"from {module} import ExternalTaskMarker", "ExternalTaskMarker"),
+                (f"from {module} import ExternalTaskMarker as Mark", "Mark"),
+                (f"import {module} as tasks", "tasks.ExternalTaskMarker"),
+                (f"import {module}", f"{module}.ExternalTaskMarker"),
+            ):
+                with self.subTest(statement=statement):
+                    self.project(f"""
+                        from airflow.sdk import DAG
+                        {statement}
+                        with DAG("orders", schedule=None):
+                            {target}(
+                                execution_date=when,
+                            )
+                            {target}(execution_date=other)
+                        with DAG("sales", schedule=None):
+                            {target}(logical_date=when)
+                    """)
+                    status, report = self.cli(self.root, "--fail-on-blocker")
+                    self.assertEqual(status, 1)
+                    self.assertEqual(
+                        [(h["code"], h["line"], h["dags"]) for h in report["findings"]],
+                        [("marker-execution-date", n, ["orders"]) for n in (6, 8)],
+                    )
+                    self.assertEqual(
+                        [d["upgrade_points"] for d in report["dags"]], [2, 0]
+                    )
+                    self.assertIn("logical_date", main.render(report))
+
+    def test_marker_keyword_and_template_are_independent(self):
+        report = self.project("""
+            from airflow.sdk import DAG
+            from airflow.providers.standard.sensors.external_task import ExternalTaskMarker
+            with DAG("daily", schedule="0 0 * * *"):
+                ExternalTaskMarker(execution_date="{{ logical_date.isoformat() }}")
+                ExternalTaskMarker(logical_date="{{ execution_date }}")
+        """)
+        self.assertEqual(
+            [(h["line"], h["code"]) for h in report["findings"]],
+            [(5, "cron-date"), (5, "marker-execution-date"), (6, "removed-context")],
+        )
+
+    def test_marker_requires_an_unambiguous_airflow_import(self):
+        report = self.project("""
+            from airflow.sensors.external_task import ExternalTaskMarker as Mark
+            from airflow.sensors.external_task import ExternalTaskSensor
+            from .airflow.sensors.external_task import ExternalTaskMarker as Relative
+            Mark(execution_date=when)
+            def wrapper(Mark):
+                Mark(execution_date=when)
+            def replacement():
+                Mark = custom
+                Mark(execution_date=when)
+            def local():
+                from airflow.sensors.external_task import ExternalTaskMarker
+                ExternalTaskMarker(execution_date=when)
+            def other():
+                ExternalTaskMarker(execution_date=when)
+            Relative(execution_date=when)
+            something.ExternalTaskMarker(execution_date=when)
+            ExternalTaskSensor(execution_date_fn=lookup)
+            TriggerDagRunOperator(execution_date=when)
+            XCom.get_many(execution_date=when)
+            text = "Mark(execution_date=when)"
+        """)
+        self.assertEqual(
+            [(h["line"], h["code"]) for h in report["findings"]],
+            [(5, "marker-execution-date"), (13, "marker-execution-date")],
+        )
+
     def test_file_scopes_and_weight_per_rule(self):
         report = self.project("""
             from airflow import DAG
@@ -114,6 +275,107 @@ class ReadinessTests(unittest.TestCase):
         self.assertEqual(
             [f["dags"] for f in report["findings"] if f["code"] == "cron-date"],
             [["daily"], ["daily"]],
+        )
+
+    def test_schedule_in_unpacked_options_keeps_date_checks(self):
+        report = self.project("""
+            from airflow.sdk import DAG, dag
+            shared = {"schedule": "*/15 * * * *", "start_date": make_date()}
+            for env in environments:
+                @dag(dag_id=f"check_{env}", **shared)
+                def check():
+                    query = "{{ ds }}"
+            manual: dict = {"schedule": None, "on_failure_callback": alert}
+            with DAG("manual", **manual):
+                query = "{{ ds }}"
+            once = DAG("once", **{"schedule": "@once"})
+        """)
+        self.assertEqual(
+            [(h["code"], h["dags"]) for h in report["findings"]],
+            [("cron-date", ["check"]), ("manual-date", ["manual"])],
+        )
+
+    def test_shared_legacy_key_is_reported_at_source_with_owners(self):
+        self.project("""
+            from airflow import DAG
+            opts = {
+                "schedule_interval": None,
+                "start_date": get_start(),
+            }
+            with DAG("first", **opts): pass
+            second = DAG("second", **opts)
+            with DAG("safe", schedule=None): pass
+        """)
+        status, report = self.cli(self.root, "--fail-on-blocker")
+        self.assertEqual(status, 1)
+        self.assertEqual(len(report["findings"]), 1)
+        hit = report["findings"][0]
+        self.assertEqual(hit["dags"], ["first", "second"])
+        self.assertEqual((hit["code"], hit["line"]), ("schedule-interval", 4))
+        self.assertIn("dags.py:4 [blocker/schedule-interval]", main.render(report))
+        self.assertEqual([d["upgrade_points"] for d in report["dags"]], [2, 2, 0])
+
+    def test_uncertain_options_are_never_treated_as_omissions(self):
+        for setup in (
+            "from config import opts",
+            "opts = make_options()",
+            "opts = {key: None}",
+            "opts = {**defaults}",
+            "opts = {}\nopts.update(extra)",
+            "opts = {'schedule_interval': None}\nopts.pop('schedule_interval')",
+            "opts = {}\nopts['schedule'] = None",
+            "opts = {}\nif flag: opts = defaults",
+            "opts = {}\nalias = opts\nalias.clear()",
+        ):
+            with self.subTest(setup=setup):
+                report = self.project(
+                    f'from airflow import DAG\n{setup}\nwith DAG("x", **opts): pass\n'
+                )
+                self.assertEqual(
+                    [(h["severity"], h["code"]) for h in report["findings"]],
+                    [("review", "unknown-schedule")],
+                )
+
+    def test_unpacked_schedule_controls(self):
+        report = self.project("""
+            from airflow.sdk import DAG
+            opts = {"schedule_interval": None}
+            unrelated(**opts)
+            with DAG("omitted", default_args={"schedule": None}, **{"catchup": False}): pass
+            with DAG("direct", schedule=None, **dynamic()): pass
+            with DAG("legacy", schedule_interval=None, **dynamic()): pass
+            with DAG("both", schedule=None, **opts): pass
+        """)
+        self.assertCountEqual(
+            [(h["code"], h["dags"]) for h in report["findings"]],
+            [
+                ("missing-schedule", ["omitted"]),
+                ("schedule-interval", ["legacy"]),
+                ("schedule-interval", ["both"]),
+            ],
+        )
+
+    def test_schedule_overrides_follow_dictionary_order(self):
+        report = self.project("""
+            from airflow.sdk import DAG
+            repeated = {"schedule": None, "schedule": "@daily"}
+            with DAG("daily", **repeated):
+                query = "{{ ds }}"
+            with DAG("uncertain", **{"schedule": None, **overrides}):
+                query = "{{ ds }}"
+            with DAG("manual", **{**overrides, "schedule": None}):
+                query = "{{ ds }}"
+            with DAG("legacy", **{"schedule_interval": None, **overrides}):
+                query = "{{ ds }}"
+        """)
+        self.assertCountEqual(
+            [(h["code"], h["dags"]) for h in report["findings"]],
+            [
+                ("cron-date", ["daily"]),
+                ("unknown-schedule", ["uncertain"]),
+                ("manual-date", ["manual"]),
+                ("schedule-interval", ["legacy"]),
+            ],
         )
 
     def test_context_calls_and_sla_in_defaults(self):

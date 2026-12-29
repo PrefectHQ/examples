@@ -7,8 +7,16 @@ import os
 from collections import Counter, defaultdict
 from pathlib import Path
 
-from checks import RULES, python_hits, template_hits
+from checks import RULES, option_dicts, python_hits, template_hits, unpacked_options
 from skill import REVISION, load_skill
+
+SHARED_IMPORT_RULES = {
+    "datasets",
+    "datasets-fallback",
+    "dagbag-import",
+    "dataset-root",
+    "mappedoperator-import",
+}
 
 
 def files(root, skip):
@@ -37,16 +45,18 @@ def owners(tree, dags):
     by_line = {dag["line"]: dag for dag in dags}
     for node in ast.walk(tree):
         if (
-            isinstance(node, ast.With | ast.FunctionDef | ast.Assign)
+            isinstance(
+                node, ast.With | ast.FunctionDef | ast.AsyncFunctionDef | ast.Assign
+            )
             and node.lineno in by_line
         ):
             decorators = getattr(node, "decorator_list", [])
             start = decorators[0].lineno if decorators else node.lineno
-            ranges.append((start, node.end_lineno, by_line[node.lineno]))
+            ranges.append((start, node, by_line[node.lineno]))
     return ranges
 
 
-def inspect_file(path, dags):
+def inspect_file(path, dags, parse_schedule):
     source = path.read_text(encoding="utf-8-sig")
     if path.suffix == ".sql":
         for line, code in sorted(set(template_hits(source))):
@@ -56,17 +66,38 @@ def inspect_file(path, dags):
     if path.suffix != ".py":
         return  # The skill inventories YAML. Python checks don't apply to it.
     tree = ast.parse(source)
+    # Keep the pinned planner's manifest unchanged. Only the readiness rules
+    # need the schedule supplied through **options.
+    dags = [dag.copy() for dag in dags]
     ranges = owners(tree, dags)
+    mappings = option_dicts(tree) if ranges else {}
+    legacy = defaultdict(set)
+    for _, node, dag in ranges:
+        if dag["kind"] != "dag":
+            continue
+        fields, legacy_lines, unknown = unpacked_options(node, mappings)
+        for line in legacy_lines:
+            legacy[line].add(dag["dag_id"])
+        if dag["schedule"]["kind"] == "unspecified":
+            if fields:
+                expanded = ast.Call(
+                    func=ast.Name(id="DAG", ctx=ast.Load()), args=[], keywords=fields
+                )
+                dag["schedule"] = parse_schedule(expanded)
+            elif unknown:
+                dag["schedule"] = {"kind": "unknown"}
+                if not legacy_lines:
+                    yield dag["line"], "unknown-schedule", [dag["dag_id"]]
+    for line, ids in legacy.items():
+        yield line, "schedule-interval", sorted(ids)
     for dag in dags:
         if (dag.get("default_args") or {}).get("sla") is not None:
             yield dag["line"], "sla", [dag["dag_id"]]
         if dag["kind"] == "dag" and dag["schedule"]["kind"] == "unspecified":
             yield dag["line"], "missing-schedule", [dag["dag_id"]]
     for line, code in sorted(set(python_hits(tree))):
-        targets = [d for start, end, d in ranges if start <= line <= end]
-        if not targets and (
-            len(dags) == 1 or code in {"datasets", "datasets-fallback", "dagbag-import"}
-        ):
+        targets = [d for start, node, d in ranges if start <= line <= node.end_lineno]
+        if not targets and (len(dags) == 1 or code in SHARED_IMPORT_RULES):
             targets = dags
         if code == "date-key":
             for kind in ("cron", "manual"):
@@ -112,7 +143,9 @@ def scan(root, inventory, planner):
     for path in sources:
         rel = str(path.relative_to(root))
         try:
-            hits = list(inspect_file(path, definitions.get(rel, [])))
+            hits = list(
+                inspect_file(path, definitions.get(rel, []), inventory.parse_schedule)
+            )
         except (SyntaxError, UnicodeError):
             issues.add(f"{rel}: could not parse file")
             continue

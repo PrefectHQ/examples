@@ -13,6 +13,22 @@ RULES = {
         "review",
         "Check the Airflow 3 branch of this compatibility import.",
     ),
+    "dataset-root": (
+        "blocker",
+        "Remove Dataset from the airflow import, even if unused. Replace remaining uses with airflow.sdk.Asset.",
+    ),
+    "dataset-root-review": (
+        "review",
+        "Check whether Airflow 3 reaches this Dataset import. Use airflow.sdk.Asset on the Airflow 3 path.",
+    ),
+    "mappedoperator-import": (
+        "blocker",
+        "Airflow 3.4 removed airflow.models.mappedoperator. Check the required symbols in airflow.sdk.definitions.mappedoperator.",
+    ),
+    "mappedoperator-review": (
+        "review",
+        "Check whether Airflow 3 reaches this import. airflow.models.mappedoperator is missing in 3.4.",
+    ),
     "dagbag-import": (
         "review",
         "DagBag moved to airflow.dag_processing.dagbag. Check the deprecated import.",
@@ -21,6 +37,10 @@ RULES = {
         "blocker",
         "DagBag no longer accepts include_examples. Remove it and pass an explicit dag_folder.",
     ),
+    "marker-execution-date": (
+        "blocker",
+        "Replace execution_date with logical_date on ExternalTaskMarker. Verify the rendered date selects the intended downstream run.",
+    ),
     "schedule-interval": (
         "blocker",
         "Replace schedule_interval with schedule and verify the timetable.",
@@ -28,6 +48,10 @@ RULES = {
     "missing-schedule": (
         "review",
         "An omitted schedule now defaults to None. Set the intended schedule explicitly.",
+    ),
+    "unknown-schedule": (
+        "review",
+        "Check the unpacked DAG arguments for schedule or the removed schedule_interval key.",
     ),
     "cron-date": (
         "review",
@@ -84,6 +108,10 @@ BAG_MODULES = {
     "airflow.models.dagbag",
     "airflow.dag_processing.dagbag",
 }
+MARKERS = {
+    "airflow.sensors.external_task.ExternalTaskMarker",
+    "airflow.providers.standard.sensors.external_task.ExternalTaskMarker",
+}
 
 
 def context_rules(keys):
@@ -112,6 +140,88 @@ def dotted(node):
     return ""
 
 
+def option_dicts(tree):
+    """Keep only single module-level bindings used exclusively through **kwargs."""
+    bindings = {}
+    allowed = {
+        kw.value
+        for kw in ast.walk(tree)
+        if isinstance(kw, ast.keyword) and kw.arg is None
+    }
+    if not allowed:
+        return {}
+    for stmt in tree.body:
+        if isinstance(stmt, ast.Assign) and len(stmt.targets) == 1:
+            target = stmt.targets[0]
+        elif isinstance(stmt, ast.AnnAssign):
+            target = stmt.target
+        else:
+            continue
+        if (
+            isinstance(target, ast.Name)
+            and isinstance(stmt.value, ast.Dict)
+            and target.id not in bindings
+        ):
+            bindings[target.id] = stmt.value
+            allowed.add(target)
+    # Any other reference may mutate, alias or rebind the dictionary.
+    for node in ast.walk(tree):
+        if isinstance(node, ast.Name) and node not in allowed:
+            bindings.pop(node.id, None)
+        elif isinstance(node, ast.alias):
+            bindings.pop(node.asname or node.name.split(".")[0], None)
+        elif isinstance(node, ast.FunctionDef | ast.AsyncFunctionDef | ast.ClassDef):
+            bindings.pop(node.name, None)
+        elif isinstance(node, ast.arg):
+            bindings.pop(node.arg, None)
+    return bindings
+
+
+def unpacked_options(node, mappings):
+    """Resolve schedule keys without evaluating the rest of the DAG arguments."""
+    if isinstance(node, ast.With):
+        calls = [item.context_expr for item in node.items]
+    elif isinstance(node, ast.Assign):
+        calls = [node.value]
+    else:
+        calls = node.decorator_list
+
+    fields = []
+    legacy_lines = set()
+    unknown = False
+    for call in calls:
+        if not isinstance(call, ast.Call) or dotted(call.func).split(".")[-1] not in {
+            "DAG",
+            "dag",
+        }:
+            continue
+        for kw in call.keywords:
+            if kw.arg is not None:
+                continue
+            options = kw.value
+            if isinstance(options, ast.Name):
+                options = mappings.get(options.id)
+                if options is None or options.end_lineno >= kw.lineno:
+                    unknown = True
+                    continue
+            if not isinstance(options, ast.Dict):
+                unknown = True
+                continue
+            resolved = {}
+            for key, value in zip(options.keys, options.values):
+                if not isinstance(key, ast.Constant) or not isinstance(key.value, str):
+                    # A later **mapping can replace values, but cannot remove
+                    # an incompatible keyword that is already present.
+                    resolved.clear()
+                    unknown = True
+                elif key.value in {"schedule", "schedule_interval", "timetable"}:
+                    resolved[key.value] = ast.keyword(arg=key.value, value=value)
+                    if key.value == "schedule_interval":
+                        legacy_lines.add(key.lineno)
+            fields.extend(resolved.values())
+    return fields, legacy_lines, unknown
+
+
 def guarded_lines(tree):
     """An import with an ImportError fallback may work across both versions."""
     for node in ast.walk(tree):
@@ -133,14 +243,30 @@ def guarded_lines(tree):
 
 def imports(tree, aliases):
     guarded = set(guarded_lines(tree))
+    # A function, version check or fallback can keep an old import off the 3.4 path.
+    top_level = set(tree.body)
     for node in ast.walk(tree):
         if not isinstance(node, ast.Import | ast.ImportFrom):
             continue
+        if isinstance(node, ast.ImportFrom) and node.level:
+            continue
         module = node.module if isinstance(node, ast.ImportFrom) else None
+        mapped = (
+            "mappedoperator-import" if node in top_level else "mappedoperator-review"
+        )
+        if module == "airflow.models.mappedoperator":
+            yield node.lineno, mapped
         for name in node.names:
             full = f"{module}.{name.name}" if module else name.name
             if module or name.asname:
                 aliases[name.asname or name.name] = full
+            if full == "airflow.models.mappedoperator":
+                yield name.lineno, mapped
+            if module == "airflow" and name.name == "Dataset":
+                yield (
+                    name.lineno,
+                    "dataset-root" if node in top_level else "dataset-root-review",
+                )
             if full == "airflow.datasets" or full.startswith("airflow.datasets."):
                 yield (
                     node.lineno,
@@ -176,6 +302,52 @@ def qualified(node, aliases):
     return aliases.get(first, first) + dot + rest
 
 
+def marker_hits(scope, calls, outer):
+    """Require an unambiguous import in scope before flagging a common keyword."""
+    bindings = {}
+    nested = []
+    candidates = []
+    pending = list(ast.iter_child_nodes(scope))
+    while pending:
+        node = pending.pop()
+        if isinstance(node, ast.FunctionDef | ast.AsyncFunctionDef | ast.ClassDef):
+            bindings[node.name] = None
+            nested.append(node)
+            continue
+        if isinstance(
+            node,
+            ast.Lambda | ast.ListComp | ast.SetComp | ast.DictComp | ast.GeneratorExp,
+        ):
+            nested.append(node)
+            continue
+        if isinstance(node, ast.Import | ast.ImportFrom):
+            for item in node.names:
+                local = item.asname or item.name.split(".")[0]
+                if isinstance(node, ast.ImportFrom):
+                    path = None if node.level else f"{node.module}.{item.name}"
+                else:
+                    path = item.name if item.asname else local
+                if bindings.setdefault(local, path) != path:
+                    bindings[local] = None
+        elif isinstance(node, ast.arg):
+            bindings[node.arg] = None
+        elif isinstance(node, ast.Name) and not isinstance(node.ctx, ast.Load):
+            bindings[node.id] = None
+        elif isinstance(node, ast.ExceptHandler) and node.name:
+            bindings[node.name] = None
+        elif node in calls:
+            candidates.append(node)
+        pending.extend(ast.iter_child_nodes(node))
+
+    visible = outer | bindings
+    for call in candidates:
+        first, dot, rest = dotted(call.func).partition(".")
+        if visible.get(first) and visible[first] + dot + rest in MARKERS:
+            yield calls[call], "marker-execution-date"
+    for child in nested:
+        yield from marker_hits(child, calls, visible)
+
+
 def uses_metadata_db(call, name, aliases):
     # Match Airflow sessions and models, not ordinary application database queries.
     if name in {"airflow.settings.Session", "airflow.utils.session.create_session"}:
@@ -195,6 +367,7 @@ def uses_metadata_db(call, name, aliases):
 
 def python_hits(tree):
     aliases = {}
+    dated_calls = {}
     yield from imports(tree, aliases)
     strings = [
         n
@@ -215,6 +388,8 @@ def python_hits(tree):
             if uses_metadata_db(node, name, aliases):
                 yield node.lineno, "metadata-db"
             kwargs = {kw.arg: kw.lineno for kw in node.keywords}
+            if "execution_date" in kwargs:
+                dated_calls[node] = kwargs["execution_date"]
             if (
                 name.rpartition(".")[0] in BAG_MODULES
                 and name.endswith(".DagBag")
@@ -241,3 +416,5 @@ def python_hits(tree):
         if key in REMOVED or key in DATES:
             for code in context_rules({key}):
                 yield node.lineno, code
+    if dated_calls:
+        yield from marker_hits(tree, dated_calls, {})
