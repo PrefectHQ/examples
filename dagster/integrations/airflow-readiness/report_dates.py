@@ -1,12 +1,13 @@
-"""Link a cron workflow to calendar-day reads in directly imported TaskFlow tasks."""
+"""Link cron workflows to calendar-day reads and potentially empty SQL windows."""
 
 import ast
-from collections import defaultdict
+from collections import Counter, defaultdict
 from pathlib import Path
 
 from checks import context_key
 from legacy_checks import dotted, imported_calls
 from runtime_checks import _body
+from sql_windows import OPERATORS, query, windows
 
 
 def _day_reads(tree):
@@ -69,25 +70,49 @@ class ReportDates:
         self.sources = set(sources)
         self.reads = defaultdict(set)
         self.callers = defaultdict(set)
+        self.windows = defaultdict(set)
+        self.sql_files = {}
+        self.sql_callers = defaultdict(set)
+
+    def record_sql(self, path, source):
+        if "data_interval_start" in source:
+            self.sql_files[path] = {line for line, _ in windows(source)}
 
     def record(self, path, tree, ranges):
         for name, line in _day_reads(tree):
             self.reads[path, name].add(line)
-        calls = {
-            call: dag["dag_id"]
-            for _, node, dag in ranges
-            if dag["schedule"]["kind"] == "cron"
-            for call in ast.walk(node)
-            if isinstance(call, ast.Call)
-        }
+        # One literal factory loop can expand to multiple DAGs on the same node.
+        owners = defaultdict(set)
+        for _, node, dag in ranges:
+            if dag["schedule"]["kind"] == "cron":
+                owners[node].add(dag["dag_id"])
+        calls = defaultdict(set)
+        for node, ids in owners.items():
+            for call in ast.walk(node):
+                if isinstance(call, ast.Call):
+                    calls[call].update(ids)
+        inline = Counter()
         if not calls:
-            return
+            return inline
         # Resolve only unique files in the scanned project or DAG directory.
         roots = {self.root, path.parent}
         roots.update(
             p for p in path.parents if p.name == "dags" and p.is_relative_to(self.root)
         )
         for call, qualified in imported_calls(tree, calls):
+            if qualified in OPERATORS:
+                value = query(call)
+                if value is None:
+                    continue
+                if value.value.endswith(".sql"):
+                    # Join only relative paths already read by the scanner.
+                    if not Path(value.value).is_absolute():
+                        self.sql_callers[path.parent / value.value].update(calls[call])
+                else:
+                    for line, end in windows(value.value, value.lineno):
+                        self.windows[path, line].update(calls[call])
+                        inline.update((line, end))
+                continue
             module, _, task = qualified.rpartition(".")
             if not module or module.startswith("airflow."):
                 continue
@@ -96,7 +121,20 @@ class ReportDates:
             if len(matches) == 1:
                 helper = matches.pop()
                 if helper != path:
-                    self.callers[helper, task].add(calls[call])
+                    self.callers[helper, task].update(calls[call])
+
+        return inline
+
+    def window_findings(self):
+        for path in self.sql_files.keys() & self.sql_callers.keys():
+            for line in self.sql_files[path]:
+                yield (
+                    str(path.relative_to(self.root)),
+                    line,
+                    sorted(self.sql_callers[path]),
+                )
+        for (path, line), ids in self.windows.items():
+            yield str(path.relative_to(self.root)), line, sorted(ids)
 
     def findings(self):
         for key in self.callers.keys() & self.reads.keys():

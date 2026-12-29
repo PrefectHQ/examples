@@ -60,6 +60,14 @@ RULES = {
         "review",
         "Check the unpacked DAG arguments for schedule or the removed schedule_interval key.",
     ),
+    "request-window": (
+        "review",
+        "This cron configuration uses both interval bounds as request parameters. They can coincide on Airflow 3. Check the rendered request and expected records for the same trigger time.",
+    ),
+    "empty-window": (
+        "review",
+        "With a bare cron, Airflow 3 can set data_interval_start equal to data_interval_end. This SQL range then selects zero rows. Compare counts for the same scheduled run and verify the timetable or create_cron_data_intervals setting.",
+    ),
     "report-day": (
         "review",
         "This imported task reads or formats data_interval_start. A cron upgrade can shift it to the trigger day. Verify the report date and time for the same scheduled run on both versions.",
@@ -141,6 +149,45 @@ def template_hits(text, start=1):
             keys.append("execution_date")
         for code in context_rules(keys):
             yield start + text.count("\n", 0, match.start()), code
+
+
+def request_windows(tree, parse_schedule):
+    """Look for paired API bounds in literal cron configurations used by DAG factories."""
+    if not any(
+        isinstance(stmt, ast.ImportFrom)
+        and stmt.module in {"airflow", "airflow.sdk", "airflow.decorators"}
+        and any(alias.name in {"dag", "DAG"} for alias in stmt.names)
+        for stmt in tree.body
+    ):
+        return
+    for call in ast.walk(tree):
+        if not isinstance(call, ast.Call):
+            continue
+        options = {kw.arg: kw.value for kw in call.keywords}
+        if not {"dag_id", "endpoint", "schedule"} <= options.keys():
+            continue
+        params = options.get("templated_params") or options.get("query_params")
+        if not isinstance(params, ast.Dict) or parse_schedule(call)["kind"] != "cron":
+            continue
+        if not all(isinstance(key, ast.Constant) for key in params.keys):
+            continue  # **overrides can replace either bound.
+        fields = {key.value: value for key, value in zip(params.keys, params.values)}
+        for first, last in (("startDate", "endDate"), ("start", "end"), ("from", "to")):
+            pair = (fields.get(first), fields.get(last))
+            if not all(
+                isinstance(v, ast.Constant) and isinstance(v.value, str) for v in pair
+            ):
+                continue
+            start, end = (
+                re.fullmatch(
+                    r"{{\s*data_interval_" + bound + r"(\.isoformat\(\))?\s*}}",
+                    value.value.strip(),
+                )
+                for value, bound in zip(pair, ("start", "end"))
+            )
+            if start and end and start[1] == end[1]:
+                yield pair[0].lineno
+                break
 
 
 def option_dicts(tree):

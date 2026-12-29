@@ -4,7 +4,9 @@ An automated upgrade can replace every `Dataset(...)` call and still leave a
 DAG that fails to load. Scan a local project for leftover imports, then look
 for tasks that might read a different day's data even if they run successfully.
 
-[Compare the results on 40 public projects](benchmark/README.md), including ten kept separate until we froze the rules.
+[Compare the original results on 40 public projects](benchmark/README.md).
+That [snapshot](https://github.com/PrefectHQ/examples/tree/32e7af3e8aa35bc6c30588ba6061e035d6c0d6ca/dagster/integrations/airflow-readiness)
+predates the optional Ruff integration, expanded workflow inventory and interval checks.
 
 ## Try it
 
@@ -121,8 +123,52 @@ The top-level `ruff` object records the version, file count and changed paths.
   before budgeting a migration. Days and upgrade points use different units.
 - **Findings** include a relative path, line and next step. JSON also includes
   the affected DAG IDs, task counts, migration routes and the skill revision.
-  A shared import affects every DAG in the file. Unattributed findings, including
-  external SQL, appear separately and contribute no points.
+  A shared import affects every DAG in the file. Unattributed findings appear
+  separately and contribute no points.
+
+### Which workflows did the checker find?
+
+The checker reads source code without importing your project. It can recover
+IDs from simple string constants, unambiguous imports, f-strings and short
+loops such as `for region in ("east", "west")` with `DAG(dag_id=f"sales_{region}")`.
+Check the IDs and task counts against the workflows Airflow actually loads.
+
+Some projects call a shared Python function to build workflows at runtime.
+The terminal shows a sample of these calls. The `factory_calls` list in
+`--json` includes the call site, builder location and candidate ID when known.
+One call can create zero or several workflows, so these calls receive no
+score. Check runtime configuration and the Airflow registry before estimating
+the work for a partial inventory.
+
+### Can a successful query return the wrong numbers?
+
+Consider a billing workflow scheduled at 02:00 UTC. Its query counts orders
+between two consecutive runs.
+
+```sql
+SELECT COUNT(*) FROM orders
+WHERE created_at >= '{{ data_interval_start }}'
+  AND created_at < '{{ data_interval_end }}'
+```
+
+For a January 2 run, an interval from January 1 at 02:00 to January 2 at
+02:00 might contain three orders. If both bounds become January 2 at 02:00,
+the same query succeeds and counts zero. Check the deployment's
+[timetable and data interval](https://airflow.apache.org/docs/apache-airflow/3.4.0/authoring-and-scheduling/timetable.html#data-interval-shape).
+Compare row counts, totals and output partition names at the same trigger
+time before and after upgrading.
+
+- `empty-window` flags this pattern on a single column in a literal query or
+  a relative SQL file used by a recognized SQL operator. The warning names
+  the linked cron workflows. Computed SQL and custom operators can be missed.
+- `request-window` flags paired start and end parameters in literal cron
+  configurations for API requests. Inspect how the API treats equal bounds.
+  The checker leaves the finding unscored because the caller can build
+  workflows dynamically.
+
+Both warnings require review. Neither rule changes your schedule or data.
+
+### Other upgrade signals
 
 | Signal | What to check |
 | --- | --- |

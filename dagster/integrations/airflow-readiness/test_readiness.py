@@ -667,6 +667,45 @@ class ReadinessTests(unittest.TestCase):
         with self.assertRaisesRegex(ValueError, "links"):
             main.scan(self.root, *self.modules)
 
+    def test_request_window_in_factory_config_is_an_unscored_review(self):
+        source = """
+            from airflow.sdk import dag
+            configs = [
+                ExtractConfig(
+                    dag_id="roads", schedule="@daily", endpoint="/roads",
+                    templated_params={
+                        "startDate": "{{ data_interval_start.isoformat() }}",
+                        "endDate": "{{ data_interval_end.isoformat() }}",
+                    },
+                )
+            ]
+        """
+        result = self.project(source)
+        (hit,) = result["findings"]
+        self.assertEqual(
+            (hit["code"], hit["severity"], hit["line"]), ("request-window", "review", 7)
+        )
+        self.assertEqual(hit["dags"], [])
+        plain = (
+            source.replace("templated_params", "query_params")
+            .replace("startDate", "from")
+            .replace("endDate", "to")
+            .replace(".isoformat()", "")
+        )
+        self.assertEqual(self.project(plain)["findings"], [hit])
+        for other in (
+            source.replace('"@daily"', "None"),
+            source.replace('"@daily"', "CronDataIntervalTimetable('@daily')"),
+            source.replace("data_interval_start", "data_interval_end.subtract(days=1)"),
+            source.replace('"endDate"', '"deadline"'),
+            source.replace("data_interval_end.isoformat()", "data_interval_end"),
+            source.replace("data_interval_end", "data_interval_ end"),
+            source.replace("from airflow.sdk", "from unrelated"),
+            source.replace("templated_params={", "templated_params={**other,"),
+        ):
+            with self.subTest(other=other):
+                self.assertFalse(self.project(other)["findings"])
+
     def test_ruff_scan_is_optional_read_only_and_preserves_distinct_arguments(self):
         path = self.root / "dags.py"
         self.project("""
@@ -948,5 +987,7 @@ class ReadinessTests(unittest.TestCase):
 
 if __name__ == "__main__":
     from test_legacy_checks import LegacyChecksTests  # noqa: F401
+    from test_silent_data import SilentDataTests  # noqa: F401
+    from test_workflow_detection import WorkflowDetectionTests  # noqa: F401
 
     unittest.main()
