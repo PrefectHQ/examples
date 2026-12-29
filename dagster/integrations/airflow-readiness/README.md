@@ -4,9 +4,10 @@ An automated upgrade can replace every `Dataset(...)` call and still leave a
 DAG that fails to load. Scan a local project for leftover imports, then look
 for tasks that might read a different day's data even if they run successfully.
 
-[Compare the original results on 40 public projects](benchmark/README.md).
-That [snapshot](https://github.com/PrefectHQ/examples/tree/32e7af3e8aa35bc6c30588ba6061e035d6c0d6ca/dagster/integrations/airflow-readiness)
-predates the optional Ruff integration, expanded workflow inventory and interval checks.
+[Compare 100 public projects](benchmark/pilot-100/README.md) or
+[see which agent edits passed the migration tests](benchmark/agent-study/README.md).
+The first study checks source files. The second runs controlled examples
+against Airflow 2.11 and 3.4.
 
 ## Try it
 

@@ -1,5 +1,11 @@
 # What can still break after an Airflow 3 upgrade?
 
+**Latest results** · [100 public projects](pilot-100/README.md) · [20 controlled migration scenarios](agent-study/README.md)
+
+The 100-project study includes the 40 below. The controlled scenarios are separate and use synthetic data.
+
+## Original 40-project study
+
 A report runs every morning at 2 a.m. and summarizes yesterday’s data. After an upgrade it can run on time, finish successfully and summarize **today** instead. An import test will never tell you which day the report used.
 
 The [readiness checker](../README.md) scans local Airflow source before an upgrade. It flags code that can stop a workflow from loading and points to calculations worth testing. Teams comparing an upgrade with a move to Dagster can use that list alongside the migration estimate to decide which workflow to test first.
@@ -76,6 +82,6 @@ To run all 40 projects, omit `--only` and use a new output directory. This downl
 
 [The runner](reproduce.py) executes Ruff with `--isolated --preview --select AIR3 --no-cache` and runs both checkers on the same directories. Only a temporary copy receives `--fix --unsafe-fixes`. The runner then scans that copy again. Five of 40 projects reached Ruff's iteration limit in at least one file. The results describe the resulting copies, including any unfinished edits. Review unsafe changes manually.
 
-Each run writes a CSV, per-file hashes, command metadata, raw JSON and stderr. Keep those logs local because they contain paths and source excerpts. Compare `results.csv` with the [reference results](results.csv). The runner records both phases. `base` denotes the merged checker and `new` the update. Checker exit 2 with valid JSON means partial coverage, which takes precedence over blockers. Malformed output is an error.
+Each run writes a CSV, per-file hashes, command metadata, raw JSON and stderr. Keep those logs local because they contain paths and source excerpts. Compare `results.csv` with the [reference results](results.csv). The runner records both phases. Use [the original study revision](https://github.com/PrefectHQ/examples/tree/32e7af3e8aa35bc6c30588ba6061e035d6c0d6ca/dagster/integrations/airflow-readiness/benchmark) to reproduce the historical CSV exactly. `base` denotes the merged checker and `new` the update. Checker exit 2 with valid JSON means partial coverage, which takes precedence over blockers. Malformed output is an error.
 
 A clean scan means none of the implemented rules matched the inspected files. Load your DAGs in the target environment, exercise representative tasks and callbacks, and compare dates and outputs before switching.
