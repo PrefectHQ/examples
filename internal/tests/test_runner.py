@@ -11,8 +11,16 @@ import pytest
 
 from .. import runner
 from ..catalog import discover
-from ..runner import Result, build_command, main, run_example, select
-from .test_catalog import FILE_EXAMPLE, FOLDER_MANIFEST, folder_example, write
+from ..runner import Result, build_checks, build_command, main, run_example, select
+from .test_catalog import (
+    DAGSTER_MANIFEST,
+    DG_PYPROJECT,
+    FILE_EXAMPLE,
+    FOLDER_MANIFEST,
+    dagster_example,
+    folder_example,
+    write,
+)
 
 DEMO = FILE_EXAMPLE.replace('">=3.4"', '"==3.4.11"').replace(
     "# tags:", "# product: prefect\n# tags:"
@@ -309,9 +317,11 @@ def test_main_writes_results_and_summary(repo, tmp_path, monkeypatch):
     monkeypatch.setattr(
         runner,
         "build_command",
-        lambda example, **_: python("raise SystemExit(1)")
-        if example.slug == "weather"
-        else python("pass"),
+        lambda example, **_: (
+            python("raise SystemExit(1)")
+            if example.slug == "weather"
+            else python("pass")
+        ),
     )
     results_file = tmp_path / "results.json"
 
@@ -349,3 +359,69 @@ def test_open_issues_creates_then_comments(tmp_path):
     assert "Example failing: weather" in create
     assert "@octocat" in create[-1]
     assert next(c for c in calls if c[1] == "comment")[2] == "7"
+
+
+# Dagster checks ----------------------------------------------------------------
+
+LOCKED = ["uv", "run", "--project", ".", "--locked"]
+DG_CHECKS = [[*LOCKED, "dg", "check", what] for what in ("toml", "yaml", "defs")]
+
+
+def test_dagster_checks_without_tests(tmp_path):
+    dagster_example(tmp_path)
+    assert build_checks(by_slug(tmp_path, "orders"), tmp_path) == DG_CHECKS
+
+
+@pytest.mark.parametrize(
+    ("pyproject", "expected"),
+    [
+        (DG_PYPROJECT, ["unittest", "discover", "-s", "tests", "-t", "."]),
+        (
+            DG_PYPROJECT.replace('"dagster-dg-cli"', '"dagster-dg-cli", "pytest"'),
+            ["pytest", "-q", "tests"],
+        ),
+    ],
+)
+def test_dagster_checks_run_the_examples_tests(tmp_path, pyproject, expected):
+    dagster_example(tmp_path, pyproject=pyproject)
+    write(tmp_path, "dagster/projects/orders/tests/test_orders.py")
+    checks = build_checks(by_slug(tmp_path, "orders"), tmp_path)
+    assert checks == [*DG_CHECKS, [*LOCKED, "python", "-m", *expected]]
+
+
+def test_dagster_checks_follow_upgrades(tmp_path):
+    dagster_example(tmp_path)
+    for check in build_checks(
+        by_slug(tmp_path, "orders"), tmp_path, upgrade=["dagster"], prerelease=True
+    ):
+        assert check[4:8] == ["--upgrade-package", "dagster", "--prerelease", "allow"]
+
+
+def test_other_and_exempt_examples_have_no_checks(repo):
+    dagster_example(repo, manifest=DAGSTER_MANIFEST + "dg_exempt: A CLI.\n")
+    for example in examples(repo):
+        assert build_checks(example, repo) == []
+
+
+def test_run_stops_at_the_first_failed_check(tmp_path):
+    dagster_example(tmp_path)
+    orders = by_slug(tmp_path, "orders")
+    ran = []
+
+    def run(argv, **kwargs):
+        assert kwargs["cwd"] == tmp_path / "dagster/projects/orders"
+        ran.append(argv)
+        return 1 if argv[-1] == "defs" else 0
+
+    result = run_example(orders, tmp_path, run=run)
+    assert ran == DG_CHECKS  # the entrypoint never ran
+    assert (result.outcome, result.reason) == (
+        "failed",
+        "exit code 1 from `dg check defs`",
+    )
+    assert result.command.endswith("dg check defs")
+
+    ran.clear()
+    result = run_example(orders, tmp_path, run=lambda argv, **_: ran.append(argv) or 0)
+    assert result.outcome == "passed"
+    assert ran == [*DG_CHECKS, [*LOCKED, "python", "main.py"]]

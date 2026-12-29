@@ -5,3 +5,4 @@ targets:
   dagster: "==1.13.33"
 tags: [airflow, migration, duckdb, data-quality]
 timeout: 900
+dg_exempt: The walkthrough generates dg.toml and the Dagster definitions in a new run directory after importing the Airflow DAGs.

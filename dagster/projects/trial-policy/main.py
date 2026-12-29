@@ -5,8 +5,21 @@ import json
 from pathlib import Path
 from tempfile import TemporaryDirectory
 
-from trial_policy.experiment import run, verify
-from trial_policy.policy import HANDOFF
+from trial_policy.experiment import compare_guards, run, verify
+from trial_policy.policy import HANDOFF, format_days
+
+
+def show_comparison():
+    def display(days):
+        return "Ask support" if days is None else format_days(days)
+
+    print("The trial stays at 14 days. The refund window changes from 7 to 5 days.")
+    with TemporaryDirectory(prefix="trial-policy-") as work:
+        rows = compare_guards(Path(work))
+    print()
+    print(f"{'Step':<17}{'Question':<17}{'Whole index':<16}Per page")
+    for stage, topic, whole, scoped in rows:
+        print(f"{stage:<17}{topic:<17}{display(whole):<16}{display(scoped)}")
 
 
 def main():
@@ -16,11 +29,20 @@ def main():
         "--days", type=int, default=14, help="New trial length in days (default 14)"
     )
     mode.add_argument(
+        "--compare-guards",
+        action="store_true",
+        help="Compare whole-index and per-page checks when only refunds change",
+    )
+    mode.add_argument(
         "--replay",
         action="store_true",
         help="Print the original Claude exchange from disk",
     )
     args = parser.parse_args()
+
+    if args.compare_guards:
+        show_comparison()
+        return
 
     if args.replay:
         recording = Path(__file__).parent / "results" / "trace.json"

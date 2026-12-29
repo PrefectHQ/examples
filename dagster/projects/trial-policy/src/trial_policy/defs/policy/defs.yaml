@@ -1,2 +1,3 @@
 type: trial_policy.components.policy_index_component.PolicyIndexComponent
-attributes: {}
+attributes:
+  folder: "{{ env('TRIAL_STATE', '.trial-state') }}"

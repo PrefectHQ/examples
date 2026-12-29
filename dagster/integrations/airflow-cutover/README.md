@@ -57,6 +57,39 @@ uv run --locked python cutover.py \
   --dagster-key 2026-11-02 --dagster-zone America/New_York
 ```
 
+## Preview the daily partitions to backfill
+
+Suppose the same Airflow run ends at 11 p.m. on November 1, but Dagster
+starts on November 4. Which days would you rerun? Add `--preview-backfill`
+to see the missing time grouped by daily partition key.
+
+```sh
+uv run --locked python cutover.py \
+  --airflow-start 2026-11-01T04:00:00Z \
+  --airflow-end 2026-11-02T04:00:00Z \
+  --dagster-key 2026-11-04 --dagster-zone America/New_York \
+  --preview-backfill
+```
+
+The command still exits 1 for the gap. It adds these lines to the report.
+
+```text
+Backfill preview (America/New_York, read-only)
+2026-11-01  Manual review (missing 2026-11-01T23:00:00-05:00 to 2026-11-02T00:00:00-05:00)
+2026-11-02  Backfill candidate (full day missing)
+2026-11-03  Backfill candidate (full day missing)
+```
+
+Airflow already covered the first 24 hours of November 1. Check how to
+recover the last hour without duplicating those orders. November 2 and 3
+are fully missing. Dagster takes over at midnight on November 4, so that
+key stays out of the preview.
+
+The preview uses the daily boundaries in `--dagster-zone`, including 23-
+and 25-hour days. It works from the intervals you supply and never launches
+runs or changes data. Before backfilling, check that your asset defines
+the suggested keys and that another run hasn't already filled the gap.
+
 ## Check your own plan
 
 1. Copy [`data_interval_start` and `data_interval_end`](https://airflow.apache.org/docs/apache-airflow/2.11.0/templates-ref.html)
