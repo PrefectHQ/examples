@@ -1,0 +1,7 @@
+title: Check your own vacation balance with FastMCP
+description: Let a trip planner discover a Python tool and read the signed-in employee's vacation balance while rejecting requests for a coworker's data.
+owner: "@PrefectHQ/devrel"
+targets:
+  fastmcp: "==4.2.12"
+tags: [auth, tools, client, permissions]
+entrypoint: test_vacation.py
