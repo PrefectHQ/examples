@@ -4,7 +4,7 @@ An automated upgrade can replace every `Dataset(...)` call and still leave a
 DAG that fails to load. Scan a local project for leftover imports, then look
 for tasks that might read a different day's data even if they run successfully.
 
-[Compare the results on 30 public projects](benchmark/README.md), including ten held back from rule development.
+[Compare the results on 40 public projects](benchmark/README.md), including ten kept separate until we froze the rules.
 
 ## Try it
 
@@ -82,6 +82,8 @@ uv run --offline --locked python main.py /path/to/airflow --skills-repo /path/to
 | `DagBag` | The [old module](https://github.com/apache/airflow/blob/3.4.0/airflow-core/src/airflow/models/dagbag.py) still forwards the import. The [new constructor](https://github.com/apache/airflow/blob/3.4.0/airflow-core/src/airflow/dag_processing/dagbag.py) rejects `include_examples`. |
 | Schedule and task context | Check `schedule_interval`, omitted schedules, bare cron dates, [manual runs without a logical date](https://github.com/apache/airflow/blob/3.4.0/task-sdk/src/airflow/sdk/execution_time/task_runner.py) and removed template keys. |
 | `ExternalTaskMarker` | An import update can leave `execution_date=` behind. Use `logical_date=` and verify the rendered date points to the intended downstream run. The checker looks for explicit keywords on directly imported or aliased Airflow markers. It checks template keys separately. |
+| Legacy operators | Remove `provide_context` from Python, branching and short-circuit operators. Check the callable accepts the context keys it uses. Replace removed SubDAG imports and review dependencies before regrouping tasks. |
+| Imported task dates | A cron workflow can call a task defined elsewhere. Verify the expected report day when that task reads `data_interval_start` with `.date()` or `.strftime()`. [See the 2 a.m. example](benchmark/README.md#a-report-can-run-for-the-wrong-day). |
 | Task runtime | Check `dag_run.dag.dag_id`, task instance lookups on the run and `ti.dag_run`. The SDK objects available to a worker differ from the database models. Test a representative task with real inputs. |
 | Metadata database | Check session creation and ORM queries. A rewritten import can leave a SQLAlchemy query targeting `airflow.sdk.Connection`. The SDK class is not an ORM model. For a task that reads a connection, check `Connection.get()`. |
 | Clients and alerts | Test Airflow REST v1 DAG endpoints and verify that legacy SLA alerts have a replacement. |
@@ -96,6 +98,13 @@ as `**options`. A legacy `schedule_interval` key is flagged where the
 dictionary defines it, with the affected DAG IDs in the JSON report.
 For imported, modified or computed mappings, `unknown-schedule` asks you
 to check the arguments before assuming the schedule was omitted.
+
+These operator checks follow direct imports and aliases. Explicit `provide_context`
+keywords count even when set to `False`. Calls in conditional or fallback branches
+get a review. The reporting-day check follows a direct call to an imported
+`@task` in a uniquely resolved Python file under the scan root, the calling
+file's directory or its `dags` directory. It cannot establish the runtime
+import path, follow arbitrary wrappers or decide which day a report should use.
 
 Exit status is `0` for a completed scan, `1` for blockers with
 `--fail-on-blocker`, and `2` for errors or incomplete scans. Incomplete

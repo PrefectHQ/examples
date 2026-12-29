@@ -1,67 +1,20 @@
-<svg xmlns="http://www.w3.org/2000/svg" width="1000" height="430" viewBox="0 0 1000 430" role="img" aria-labelledby="title desc">
-<title id="title">Breakdown of 52 additional blocker locations</title><desc id="desc">46 marker arguments, five stale imports and one legacy schedule key.</desc>
-<rect width="1000" height="430" fill="#F7F9F6"/>
-<text x="40" y="43" fill="#00695E" text-anchor="start" font-family="Menlo, Consolas, monospace" font-size="16" font-weight="600">DEVELOPMENT SAMPLE   /   20 PROJECTS</text>
-<text x="40" y="96" fill="#102E31" text-anchor="start" font-family="Helvetica Neue, Helvetica, Arial, sans-serif" font-size="38" font-weight="700">One rule accounts for 46 of 52 new flags</text>
-<text x="40" y="137" fill="#102E31" text-anchor="start" font-family="Helvetica Neue, Helvetica, Arial, sans-serif" font-size="21" font-weight="400">Additional blocker locations after Ruff, grouped by source pattern</text>
-<rect x="40.0" y="180" width="14" height="60" fill="#00695E"/>
-<rect x="57.7" y="180" width="14" height="60" fill="#00695E"/>
-<rect x="75.4" y="180" width="14" height="60" fill="#00695E"/>
-<rect x="93.1" y="180" width="14" height="60" fill="#00695E"/>
-<rect x="110.8" y="180" width="14" height="60" fill="#00695E"/>
-<rect x="128.5" y="180" width="14" height="60" fill="#00695E"/>
-<rect x="146.2" y="180" width="14" height="60" fill="#00695E"/>
-<rect x="163.89999999999998" y="180" width="14" height="60" fill="#00695E"/>
-<rect x="181.6" y="180" width="14" height="60" fill="#00695E"/>
-<rect x="199.29999999999998" y="180" width="14" height="60" fill="#00695E"/>
-<rect x="217.0" y="180" width="14" height="60" fill="#00695E"/>
-<rect x="234.7" y="180" width="14" height="60" fill="#00695E"/>
-<rect x="252.39999999999998" y="180" width="14" height="60" fill="#00695E"/>
-<rect x="270.1" y="180" width="14" height="60" fill="#00695E"/>
-<rect x="287.79999999999995" y="180" width="14" height="60" fill="#00695E"/>
-<rect x="305.5" y="180" width="14" height="60" fill="#00695E"/>
-<rect x="323.2" y="180" width="14" height="60" fill="#00695E"/>
-<rect x="340.9" y="180" width="14" height="60" fill="#00695E"/>
-<rect x="358.59999999999997" y="180" width="14" height="60" fill="#00695E"/>
-<rect x="376.3" y="180" width="14" height="60" fill="#00695E"/>
-<rect x="394.0" y="180" width="14" height="60" fill="#00695E"/>
-<rect x="411.7" y="180" width="14" height="60" fill="#00695E"/>
-<rect x="429.4" y="180" width="14" height="60" fill="#00695E"/>
-<rect x="447.09999999999997" y="180" width="14" height="60" fill="#00695E"/>
-<rect x="464.79999999999995" y="180" width="14" height="60" fill="#00695E"/>
-<rect x="482.5" y="180" width="14" height="60" fill="#00695E"/>
-<rect x="500.2" y="180" width="14" height="60" fill="#00695E"/>
-<rect x="517.9" y="180" width="14" height="60" fill="#00695E"/>
-<rect x="535.5999999999999" y="180" width="14" height="60" fill="#00695E"/>
-<rect x="553.3" y="180" width="14" height="60" fill="#00695E"/>
-<rect x="571.0" y="180" width="14" height="60" fill="#00695E"/>
-<rect x="588.6999999999999" y="180" width="14" height="60" fill="#00695E"/>
-<rect x="606.4" y="180" width="14" height="60" fill="#00695E"/>
-<rect x="624.1" y="180" width="14" height="60" fill="#00695E"/>
-<rect x="641.8" y="180" width="14" height="60" fill="#00695E"/>
-<rect x="659.5" y="180" width="14" height="60" fill="#00695E"/>
-<rect x="677.1999999999999" y="180" width="14" height="60" fill="#00695E"/>
-<rect x="694.9" y="180" width="14" height="60" fill="#00695E"/>
-<rect x="712.6" y="180" width="14" height="60" fill="#00695E"/>
-<rect x="730.3" y="180" width="14" height="60" fill="#00695E"/>
-<rect x="748.0" y="180" width="14" height="60" fill="#00695E"/>
-<rect x="765.6999999999999" y="180" width="14" height="60" fill="#00695E"/>
-<rect x="783.4" y="180" width="14" height="60" fill="#00695E"/>
-<rect x="801.1" y="180" width="14" height="60" fill="#00695E"/>
-<rect x="818.8" y="180" width="14" height="60" fill="#00695E"/>
-<rect x="836.5" y="180" width="14" height="60" fill="#00695E"/>
-<rect x="854.1999999999999" y="180" width="14" height="60" fill="#657680"/>
-<rect x="871.9" y="180" width="14" height="60" fill="#657680"/>
-<rect x="889.5999999999999" y="180" width="14" height="60" fill="#657680"/>
-<rect x="907.3" y="180" width="14" height="60" fill="#657680"/>
-<rect x="925.0" y="180" width="14" height="60" fill="#657680"/>
-<rect x="942.6999999999999" y="180" width="14" height="60" fill="#B64622"/>
-<text x="40" y="303" fill="#00695E" text-anchor="start" font-family="Helvetica Neue, Helvetica, Arial, sans-serif" font-size="40" font-weight="700">46</text>
-<text x="40" y="337" fill="#102E31" text-anchor="start" font-family="Helvetica Neue, Helvetica, Arial, sans-serif" font-size="22" font-weight="500">Marker arguments</text>
-<text x="401" y="303" fill="#657680" text-anchor="start" font-family="Helvetica Neue, Helvetica, Arial, sans-serif" font-size="40" font-weight="700">5</text>
-<text x="401" y="337" fill="#102E31" text-anchor="start" font-family="Helvetica Neue, Helvetica, Arial, sans-serif" font-size="22" font-weight="500">Stale imports</text>
-<text x="698" y="303" fill="#B64622" text-anchor="start" font-family="Helvetica Neue, Helvetica, Arial, sans-serif" font-size="40" font-weight="700">1</text>
-<text x="698" y="337" fill="#102E31" text-anchor="start" font-family="Helvetica Neue, Helvetica, Arial, sans-serif" font-size="22" font-weight="500">Schedule key</text>
-<path d="M40 366H960" stroke="#CEDBD8"/>
-<text x="40" y="404" fill="#102E31" text-anchor="start" font-family="Helvetica Neue, Helvetica, Arial, sans-serif" font-size="20" font-weight="400">Wikimedia accounts for 37 marker calls. Their runtime impact remains unverified.</text>
+<svg xmlns="http://www.w3.org/2000/svg" width="1000" height="441" viewBox="0 0 1000 441" role="img" aria-labelledby="title desc">
+<title id="title">What day did the report select?</title><desc id="desc">For January 2 at 2 a.m. UTC the original calculation selected today on a trigger timetable. The correction selected yesterday on both timetables.</desc>
+<rect width="1000" height="441" fill="#F7F9F6"/>
+<text x="40" y="44" fill="#00695E" text-anchor="start" font-family="Menlo, Consolas, monospace" font-size="16" font-weight="600">ISOLATED TIMETABLE TEST   /   AIRFLOW 3.4.0</text>
+<text x="40" y="98" fill="#102E31" text-anchor="start" font-family="Helvetica Neue, Helvetica, Arial, sans-serif" font-size="39" font-weight="700">Same run, different reporting day</text>
+<text x="40" y="139" fill="#102E31" text-anchor="start" font-family="Helvetica Neue, Helvetica, Arial, sans-serif" font-size="23" font-weight="400">The January 2 run at 02:00 UTC should summarize January 1.</text>
+<text x="40" y="204" fill="#657680" text-anchor="start" font-family="Helvetica Neue, Helvetica, Arial, sans-serif" font-size="19" font-weight="600">Timetable</text>
+<text x="494" y="204" fill="#657680" text-anchor="start" font-family="Helvetica Neue, Helvetica, Arial, sans-serif" font-size="19" font-weight="600">Old lookup</text>
+<text x="736" y="204" fill="#657680" text-anchor="start" font-family="Helvetica Neue, Helvetica, Arial, sans-serif" font-size="19" font-weight="600">Corrected lookup</text>
+<path d="M40 223H960" stroke="#CEDBD8"/>
+<text x="40" y="267" fill="#102E31" text-anchor="start" font-family="Menlo, Consolas, monospace" font-size="23" font-weight="500">CronDataIntervalTimetable</text>
+<text x="494" y="267" fill="#00695E" text-anchor="start" font-family="Helvetica Neue, Helvetica, Arial, sans-serif" font-size="23" font-weight="600">Jan 1</text>
+<text x="736" y="267" fill="#00695E" text-anchor="start" font-family="Helvetica Neue, Helvetica, Arial, sans-serif" font-size="23" font-weight="600">Jan 1</text>
+<path d="M40 294H960" stroke="#CEDBD8"/>
+<text x="40" y="341" fill="#102E31" text-anchor="start" font-family="Menlo, Consolas, monospace" font-size="23" font-weight="500">CronTriggerTimetable</text>
+<text x="494" y="341" fill="#B64622" text-anchor="start" font-family="Helvetica Neue, Helvetica, Arial, sans-serif" font-size="23" font-weight="600">Jan 2   (wrong day)</text>
+<text x="736" y="341" fill="#00695E" text-anchor="start" font-family="Helvetica Neue, Helvetica, Arial, sans-serif" font-size="23" font-weight="600">Jan 1</text>
+<path d="M40 368H960" stroke="#CEDBD8"/>
+<text x="40" y="408" fill="#102E31" text-anchor="start" font-family="Helvetica Neue, Helvetica, Arial, sans-serif" font-size="21" font-weight="400">OpenCVE’s fix calculates the previous day from the end of the interval.</text>
 </svg>

@@ -402,5 +402,126 @@
     ],
     "airflow2": "2.7.3",
     "migration": "https://github.com/kiwayu/e-commerce-analytics-pipeline/pull/7"
+  },
+  {
+    "group": "independent",
+    "key": "kellypj24_data-engineering",
+    "repo": "kellypj24/data-engineering",
+    "url": "https://github.com/kellypj24/data-engineering.git",
+    "sha": "1f36919fc7ece67132b41308ce095edf50612b51",
+    "paths": [
+      "orchestration/airflow/dags"
+    ],
+    "airflow2": "2.8",
+    "migration": "https://github.com/kellypj24/data-engineering/pull/430"
+  },
+  {
+    "group": "independent",
+    "key": "ryanho87_pixbyt",
+    "repo": "ryanho87/pixbyt",
+    "url": "https://github.com/ryanho87/pixbyt.git",
+    "sha": "7fa22cddd7b47c3271c7d212ce5504b225aefbfa",
+    "paths": [
+      "plugins/airflow/dags"
+    ],
+    "airflow2": "2.11.2",
+    "migration": "https://github.com/ryanho87/pixbyt/pull/4"
+  },
+  {
+    "group": "independent",
+    "key": "CarlosDiazData_news-analysis-pipeline",
+    "repo": "CarlosDiazData/news-analysis-pipeline",
+    "url": "https://github.com/CarlosDiazData/news-analysis-pipeline.git",
+    "sha": "687f2e71115610dc6490dcba8ef678f806db1320",
+    "paths": [
+      "dags"
+    ],
+    "airflow2": "2.11.2",
+    "migration": "https://github.com/CarlosDiazData/news-analysis-pipeline/pull/8"
+  },
+  {
+    "group": "independent",
+    "key": "gestaogovbr_Ro-dou",
+    "repo": "gestaogovbr/Ro-dou",
+    "url": "https://github.com/gestaogovbr/Ro-dou.git",
+    "sha": "0214ec16827f0b5e4faffaeac67e6cbcaf813fc4",
+    "paths": [
+      "dag_load_inlabs",
+      "src"
+    ],
+    "airflow2": "2.10.0",
+    "migration": "https://github.com/gestaogovbr/Ro-dou/pull/290"
+  },
+  {
+    "group": "independent",
+    "key": "jerome-perera_grid-pulse",
+    "repo": "jerome-perera/grid-pulse",
+    "url": "https://github.com/jerome-perera/grid-pulse.git",
+    "sha": "a489e1d2bc76ebb5af3bd80f88e6e0fef92a0539",
+    "paths": [
+      "dags"
+    ],
+    "airflow2": "2.9.3",
+    "migration": "https://github.com/jerome-perera/grid-pulse/pull/1"
+  },
+  {
+    "group": "independent",
+    "key": "aminnkhann_PortPulse",
+    "repo": "aminnkhann/PortPulse",
+    "url": "https://github.com/aminnkhann/PortPulse.git",
+    "sha": "7fb0b6f5a211220d0fd1b8d1358fae3a4d6909cc",
+    "paths": [
+      "dags"
+    ],
+    "airflow2": "2.10.5",
+    "migration": "https://github.com/aminnkhann/PortPulse/pull/21"
+  },
+  {
+    "group": "independent",
+    "key": "usama29shahid_ai-nexusflow",
+    "repo": "usama29shahid/ai-nexusflow",
+    "url": "https://github.com/usama29shahid/ai-nexusflow.git",
+    "sha": "7a1dd24ccc178039cbc163377d6dc7ae12980e72",
+    "paths": [
+      "orchestration/airflow/dags"
+    ],
+    "airflow2": "2.10.5",
+    "migration": "https://github.com/usama29shahid/ai-nexusflow/pull/5"
+  },
+  {
+    "group": "independent",
+    "key": "bcgov_cas-airflow",
+    "repo": "bcgov/cas-airflow",
+    "url": "https://github.com/bcgov/cas-airflow.git",
+    "sha": "bf5d35dc325a47aa9f41b43598131f11d0335cd1",
+    "paths": [
+      "dags"
+    ],
+    "airflow2": "2.10.5",
+    "migration": "https://github.com/bcgov/cas-airflow/pull/213"
+  },
+  {
+    "group": "independent",
+    "key": "kashish1928_MarketVault",
+    "repo": "kashish1928/MarketVault",
+    "url": "https://github.com/kashish1928/MarketVault.git",
+    "sha": "030a68b6bce8e127c0555f48540ecc11b6240b7e",
+    "paths": [
+      "airflow/dags"
+    ],
+    "airflow2": "2.7.0",
+    "migration": "https://github.com/kashish1928/MarketVault/pull/1"
+  },
+  {
+    "group": "independent",
+    "key": "aiwithqasim_weather-airflow-docker-etl",
+    "repo": "aiwithqasim/weather-airflow-docker-etl",
+    "url": "https://github.com/aiwithqasim/weather-airflow-docker-etl.git",
+    "sha": "7792032ffb476fe8ce902a72ba8457246fa09b92",
+    "paths": [
+      "dags"
+    ],
+    "airflow2": "2.8.1",
+    "migration": "https://github.com/aiwithqasim/weather-airflow-docker-etl/pull/1"
   }
 ]

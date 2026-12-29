@@ -1,39 +1,62 @@
-# What survives an Airflow 3 upgrade autofix?
+# What can still break after an Airflow 3 upgrade?
 
-Ruff changed the way a workflow created an asset. Python still tried to import the old class at the top of the file. That one line can stop the workflow from loading.
+A report runs every morning at 2 a.m. and summarizes yesterday’s data. After an upgrade it can run on time, finish successfully and summarize **today** instead. An import test will never tell you which day the report used.
 
-We compared two versions of the [readiness checker](../README.md) on 30 public projects. On the 20 projects used to develop the checks, the updated version flagged 52 more blocker locations after Ruff. **On ten new projects the two versions produced identical reports.** Both spotted five stale dataset imports and two obsolete schedule arguments there. Neither caught a reporting-day problem that crossed files.
+The [readiness checker](../README.md) scans local Airflow source before an upgrade. It flags code that can stop a workflow from loading and points to calculations worth testing. Teams comparing an upgrade with a move to Dagster can use that list alongside the migration estimate to decide which workflow to test first.
 
-[Project results](results.csv) · [Pinned sources](projects.json) · [Ten independent checks](controls.md) · [Repeat the comparison](#repeat-the-comparison)
+[Project results](results.csv) · [Pinned sources](projects.json) · [Ten fresh projects](independent.md) · [Repeat the comparison](#repeat-the-comparison)
 
-![Blocker locations after Ruff. Original ten projects 24 to 72. Ten documented migrations 1 to 5. Ten new projects 7 to 7.](blockers.svg)
+## A report can run for the wrong day
 
-## What to check on your next upgrade
+[OpenCVE](https://github.com/opencve/opencve/pull/850) puts the schedule in one file and calculates the report day in another. The original checker missed the connection. The new one follows the imported task to [the date lookup](https://github.com/opencve/opencve/blob/e0b7a0855550d9bf62371c92d12f35cd359e0ab9/scheduler/dags/includes/tasks/reports.py#L229) and asks you to verify the result.
 
-1. **Look at the argument as well as the import.** In [Mozilla's workflow](https://github.com/mozilla/telemetry-airflow/blob/89927cc4c3ee11c9db5ba3896a3c66001efe3a68/dags/glam_fog.py#L80-L85), `ExternalTaskMarker` still received `execution_date=` after the import moved. With Airflow 3.4.0 and standard provider 1.21.0, an isolated constructor test rejected that argument and accepted `logical_date=`. The template already used `logical_date`. Render it for the same scheduled run to check the downstream date.
-2. **Test the task after loading the file.** [HTTP Archive](https://github.com/HTTPArchive/dataform/pull/384) changed how a sensor reads another task's output. Ruff and the original checker both had zero findings on the edited copy. The updated checker asks for review at `airflow/dags/common/cdn_cache.py:115` because the SDK run object lacks `get_task_instance`.
-3. **Read the findings outside the score.** Of 77 post-edit blocker locations in the development projects, 67 had no DAG ID. Helpers and plugins can affect several workflows. The CLI now shows those findings first and flags Gusty-generated workflows for inventory review.
-4. **Check the date you actually mean.** In [OpenCVE](https://github.com/opencve/opencve/pull/850), a 2 a.m. workflow needed the previous day's report. The schedule and date calculation lived in different files. After Ruff all three scans were silent. Test the report date with the timetable you deploy.
+We tested the same January 2 run with two Airflow 3.4.0 timetables in isolation. We also scanned the two relevant files before and after the project's fix. Only the earlier version raised the date warning.
 
-![Additional locations in the development sample. 46 marker arguments, five obsolete imports and one schedule key.](breakdown.svg)
+![For a January 2 run at 02:00 UTC, the old calculation selected January 1 or January 2 depending on the timetable. The corrected calculation selected January 1 in both cases.](breakdown.svg)
 
-## Read the numbers
+Airflow 3 [changed the default for bare cron schedules](https://airflow.apache.org/docs/apache-airflow/stable/installation/upgrading_to_airflow3.html#breaking-changes). The interval can start at the trigger time. OpenCVE wanted the previous calendar day and used the interval end minus one day. Your task may need a different window. **Compare the actual rows or filename for the same scheduled run** before changing the calculation.
 
-A blocker is a source location with an incompatible pattern if that line runs. A review needs runtime or configuration evidence. Several files may share one cause. Counts exclude actual task runs, time saved and outage estimates.
+## What the checker caught
 
-| Ten projects per group | Blockers on original files | Blockers after Ruff | Reviews after Ruff | Partial inventories after Ruff |
+We compared the [merged checker](https://github.com/PrefectHQ/examples/pull/89) and this update on identical source files before and after Ruff applied automatic Airflow migration edits. A blocker marks a source location to inspect. Multiple locations may reflect one problem, and some branches may never run.
+
+![Blocker locations after Ruff, before and after the checker update. Original projects 24 to 102, documented migrations 1 to 5, first test group 7 to 36, fresh projects 0 to 3.](blockers.svg)
+
+**On ten fresh projects**, only [Ro-dou](https://github.com/gestaogovbr/Ro-dou/pull/290) produced different results. Three obsolete `Dataset` imports survived Ruff’s edits. The merged checker missed all three. The first draft and the latest version found all three. The project changed each import during migration. The latest operator and reporting-day rules added no findings in this sample. [Review the individual changes and limits](independent.md).
+
+**On the 30 projects we used while improving the rules**, blockers after Ruff rose from 32 to 143. Two arguments explain 103 of the 111 extra locations. We saw `provide_context` 57 times and `execution_date` on `ExternalTaskMarker` 46 times. Wikimedia alone had 37 conditional marker calls. These counts measure how often patterns occur. They cannot tell us how many runs would fail.
+
+| Group of ten | Blockers on original files | Blockers after Ruff | Reviews after Ruff | Partial inventories after Ruff |
 | --- | ---: | ---: | ---: | ---: |
-| Original sample | 203 → 251 | 24 → 72 | 192 → 207 | 9 → 10 |
-| Documented migrations | 9 → 13 | 1 → 5 | 81 → 113 | 6 → 6 |
-| Independent sample | 166 → 166 | 7 → 7 | 39 → 39 | 4 → 4 |
+| Original projects | 203 → 281 | 24 → 102 | 192 → 207 | 10 |
+| Documented migrations | 9 → 13 | 1 → 5 | 81 → 113 | 6 |
+| First test group, later used for fixes | 166 → 195 | 7 → 36 | 39 → 41 | 4 |
+| Fresh projects, rules frozen | 4 → 7 | 0 → 3 | 6 → 6 | 2 |
 
-Each arrow compares the original checker with the update on **identical input files**. Reading across the columns shows how automated edits changed the input. The original sample and documented migrations informed the rules. The new projects were selected separately from merged migration PRs, with distinct owners and pinned Airflow 2 source. The rules and project selection were frozen before scanning the new sample.
+Read each arrow as merged checker → updated checker. A partial inventory means the tool could not confidently list all workflows. Review file findings first, especially in shared helpers that have no workflow score.
 
-- **Original projects.** The 48 additional blocker locations came from 46 legacy marker arguments and two obsolete imports. Wikimedia alone accounts for 37 marker calls in conditional code. Check whether those branches run. Cal-ITP's Gusty factory explains the additional partial inventory.
-- **Documented migrations.** We reviewed [35 selected decisions](migration-cases.csv) against upgrade PRs and follow-ups. Ten cases had no matching signal from either tool after Ruff. The update flagged seven of those ten. It also cleared six false schedule warnings across Openverse and VEDA. A seventh warning became a precise blocker. The remaining misses include a schedule attribute, a legacy trigger import and a templated path. The sample includes unknowns, manual tests, refactors and resolved cases. It cannot establish an overall accuracy rate.
-- **New projects.** On original files, both versions flagged the same [eight of ten selected changes](controls.md). After Ruff we verified five lingering imports in [London transport](https://github.com/mahufa/london-transport-pipeline/pull/4) and the [French business directory](https://github.com/annuaire-entreprises-data-gouv-fr/search-infra/pull/654). [PyCon Taiwan](https://github.com/pycontw/pycon-etl/pull/159) had two cleanup files with file-wide lint suppressions. A separate Ruff run with `--ignore-noqa` flagged both. The default comparison respects those suppressions.
+## Five causes behind twelve files that failed to load
 
-The cases CSV records source locations and PR links. On the edited copies, `checker` and `ruff` denote a direct signal for the issue, `neither` a miss and `resolved` a removed issue. The remaining rows distinguish manual, unresolved, unparsable and false-warning cases. The CSV records original source anchors even when an edit moved a line.
+Of the original ten projects, six had usable Airflow 2 load results. Twelve files in four of those projects developed new import failures after the upgrade and automated edits. We traced each failure to its cause, including shared code, and checked for a matching warning on the relevant line. [See the file-by-file matches](known-cases.csv).
+
+| Cause | Failed files | Merged checker | First draft | Current draft | Ruff after edits |
+| --- | ---: | ---: | ---: | ---: | ---: |
+| Ferlab’s obsolete dataset import | 3 | 3 | 3 | 3 | 0 |
+| Mozilla’s marker argument | 3 | 0 | 3 | 3 | 0 |
+| Google Cloud’s mapped operator import | 1 | 0 | 1 | 1 | 0 |
+| OpenSourcePolitics’ shared operator argument | 4 | 0 | 0 | 4 | 4 |
+| Mozilla’s SubDAG import | 1 | 0 | 0 | 1 | 1 |
+| **Total** | **12** | **3** | **7** | **12** | **5** |
+
+One [shared operator call](https://github.com/OpenSourcePolitics/airflow-orchestration/blob/704a3579e8b8e016fda9c2bf8611246fe4aa9b5f/dags/data_utils/dags_utils/orchestration_utils.py#L59-L65) explains four files. The checker reports the offending line. We traced the four callers manually. Ruff already identified this argument and the [removed SubDAG operator](https://github.com/mozilla/telemetry-airflow/blob/89927cc4c3ee11c9db5ba3896a3c66001efe3a68/dags/bhr_collection.py#L21). The standalone checker now gives those explanations too.
+
+These historical failures informed the rules. **12 of 12 measures known cases only.** We did not load or execute the 40 projects’ workflows. The commands below reproduce the source scans. The counts of failed files come from earlier load tests.
+
+## Other checks and remaining gaps
+
+- In [35 migration decisions](migration-cases.csv), the update flagged seven of ten cases that both tools originally missed after Ruff. Three stayed undetected, including a template path. Six incorrect schedule warnings disappeared. A seventh became a specific blocker.
+- The [first ten test projects](controls.md) exposed the imported reporting task and a removed operator argument. We then used those cases to improve the checker. Only the final ten projects remained independent.
+- A shared task helper can still hide a dependency. Dynamic workflow generation, custom wrappers and configuration changes need a representative run. [HTTP Archive](https://github.com/HTTPArchive/dataform/pull/384) illustrates why a task can fail even after a workflow loads.
 
 ## Repeat the comparison
 
@@ -49,9 +72,9 @@ uv run --python 3.12 --locked --with ruff==0.17.6 python -I benchmark/reproduce.
 cat "$work/mozilla/results.csv"
 ```
 
-To run all 30 projects, omit `--only` and use a new output directory. This downloads pinned repository snapshots and can take several minutes. Use `--group original`, `--group migration` or `--group holdout` to run one group. For offline runs, supply clean pinned checkouts, a skills repository containing the specified commit and a local Ruff 0.17.6 executable. Omit `--fetch`. The scanner loads the pinned analysis scripts and parses project source without importing or running project workflows.
+To run all 40 projects, omit `--only` and use a new output directory. This downloads pinned repository snapshots and can take several minutes. Use `--group original`, `--group migration`, `--group holdout` or `--group independent` to run one group. The last group contains the ten fresh projects. The earlier `holdout` group became development data in round two. For offline runs, supply clean pinned checkouts, a skills repository containing the specified commit and a local Ruff 0.17.6 executable. Omit `--fetch`. The scanner loads the pinned analysis scripts and parses project source without importing or running project workflows.
 
-[The runner](reproduce.py) executes Ruff with `--isolated --preview --select AIR3 --no-cache` and runs both checkers on the same directories. Only a temporary copy receives `--fix --unsafe-fixes`. The runner then scans that copy again. Five of 30 projects reached Ruff's iteration limit in at least one file. The results describe the resulting copies, including any unfinished edits. Review unsafe changes manually.
+[The runner](reproduce.py) executes Ruff with `--isolated --preview --select AIR3 --no-cache` and runs both checkers on the same directories. Only a temporary copy receives `--fix --unsafe-fixes`. The runner then scans that copy again. Five of 40 projects reached Ruff's iteration limit in at least one file. The results describe the resulting copies, including any unfinished edits. Review unsafe changes manually.
 
 Each run writes a CSV, per-file hashes, command metadata, raw JSON and stderr. Keep those logs local because they contain paths and source excerpts. Compare `results.csv` with the [reference results](results.csv). The runner records both phases. `base` denotes the merged checker and `new` the update. Checker exit 2 with valid JSON means partial coverage, which takes precedence over blockers. Malformed output is an error.
 

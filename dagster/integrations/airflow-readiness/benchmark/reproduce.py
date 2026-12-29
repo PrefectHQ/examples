@@ -228,7 +228,9 @@ def main():
     parser.add_argument("--skills", type=Path, required=True)
     parser.add_argument("--ruff", default="ruff")
     parser.add_argument("--only", help="One repository in owner/name form")
-    parser.add_argument("--group", choices=["original", "migration", "holdout"])
+    parser.add_argument(
+        "--group", choices=["original", "migration", "holdout", "independent"]
+    )
     parser.add_argument(
         "--fetch",
         action="store_true",

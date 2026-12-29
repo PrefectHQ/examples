@@ -62,7 +62,7 @@ RULES = {
     ),
     "report-day": (
         "review",
-        "This imported task uses data_interval_start as a calendar date. A cron upgrade can shift it to the trigger day. Compare the expected report day for the same scheduled run on both versions.",
+        "This imported task reads or formats data_interval_start. A cron upgrade can shift it to the trigger day. Verify the report date and time for the same scheduled run on both versions.",
     ),
     "cron-date": (
         "review",
