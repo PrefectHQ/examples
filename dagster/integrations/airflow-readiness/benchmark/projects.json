@@ -1,0 +1,406 @@
+[
+  {
+    "group": "original",
+    "key": "mozilla_telemetry-airflow",
+    "repo": "mozilla/telemetry-airflow",
+    "url": "https://github.com/mozilla/telemetry-airflow.git",
+    "sha": "89927cc4c3ee11c9db5ba3896a3c66001efe3a68",
+    "paths": [
+      "dags",
+      "operators",
+      "plugins",
+      "utils"
+    ],
+    "airflow2": "2.10.5"
+  },
+  {
+    "group": "original",
+    "key": "ministryofjustice_analytical-platform-airflow",
+    "repo": "ministryofjustice/analytical-platform-airflow",
+    "url": "https://github.com/ministryofjustice/analytical-platform-airflow.git",
+    "sha": "71a2f82057520df33f9dcaa6502e79db7b2add08",
+    "paths": [
+      "airflow",
+      "environments"
+    ],
+    "submodules": {
+      "aws-mwaa-local-runner": {
+        "commit": "df54370c2573d3d97c705c75f5359b557276caa8",
+        "url": "https://github.com/ministryofjustice/analytical-platform-aws-mwaa-local-runner.git"
+      }
+    },
+    "airflow2": "2.10.3"
+  },
+  {
+    "group": "original",
+    "key": "cal-itp_data-infra",
+    "repo": "cal-itp/data-infra",
+    "url": "https://github.com/cal-itp/data-infra.git",
+    "sha": "f38ab2b52d9e3650d229491da1924dc4492cd3f9",
+    "paths": [
+      "airflow/dags",
+      "airflow/plugins"
+    ],
+    "airflow2": "2.10.5"
+  },
+  {
+    "group": "original",
+    "key": "blockchain-etl_ethereum-etl-airflow",
+    "repo": "blockchain-etl/ethereum-etl-airflow",
+    "url": "https://github.com/blockchain-etl/ethereum-etl-airflow.git",
+    "sha": "27d0fb037cbe8b9ba62880f99c155823ab2e4a35",
+    "paths": [
+      "dags"
+    ],
+    "airflow2": "2.5.1"
+  },
+  {
+    "group": "original",
+    "key": "wikimedia_airflow-dags",
+    "repo": "wikimedia/airflow-dags",
+    "url": "https://gitlab.wikimedia.org/repos/data-engineering/airflow-dags.git",
+    "sha": "e6adc69d8b2392b6c913484656e3d9a3c6f288b4",
+    "paths": [
+      "analytics_product",
+      "analytics_test",
+      "dumps",
+      "experiment_platform",
+      "fr_tech",
+      "main",
+      "ml",
+      "platform_eng",
+      "research",
+      "search",
+      "sre",
+      "test_k8s",
+      "wikidata",
+      "wmde",
+      "wmf_airflow_common"
+    ],
+    "airflow2": "2.11.2"
+  },
+  {
+    "group": "original",
+    "key": "GoogleCloudPlatform_ml-auto-solutions",
+    "repo": "GoogleCloudPlatform/ml-auto-solutions",
+    "url": "https://github.com/GoogleCloudPlatform/ml-auto-solutions.git",
+    "sha": "5307e70a31470f346285916194386138b9c1ebb1",
+    "paths": [
+      "dags",
+      "xlml",
+      "plugins"
+    ],
+    "airflow2": "2.10.5"
+  },
+  {
+    "group": "original",
+    "key": "Ferlab-Ste-Justine_clin-pipelines-dags",
+    "repo": "Ferlab-Ste-Justine/clin-pipelines-dags",
+    "url": "https://github.com/Ferlab-Ste-Justine/clin-pipelines-dags.git",
+    "sha": "76572cc2de888e097f66a9903d8d086941b5b2e5",
+    "paths": [
+      "dags"
+    ],
+    "airflow2": "2.9.3"
+  },
+  {
+    "group": "original",
+    "key": "Ferlab-Ste-Justine_unic-dag",
+    "repo": "Ferlab-Ste-Justine/unic-dag",
+    "url": "https://github.com/Ferlab-Ste-Justine/unic-dag.git",
+    "sha": "1c81bca2b4930bbb34fff0c9fc60b1514cf0b31a",
+    "paths": [
+      "dags",
+      "plugins"
+    ],
+    "airflow2": "2.11.2"
+  },
+  {
+    "group": "original",
+    "key": "GovHub-br_data-application-gov-hub",
+    "repo": "GovHub-br/data-application-gov-hub",
+    "url": "https://github.com/GovHub-br/data-application-gov-hub.git",
+    "sha": "7709d73a313c071d10f9fd4c7412b51214fd7405",
+    "paths": [
+      "airflow_lappis"
+    ],
+    "airflow2": "2.8.1"
+  },
+  {
+    "group": "original",
+    "key": "OpenSourcePolitics_airflow-orchestration",
+    "repo": "OpenSourcePolitics/airflow-orchestration",
+    "url": "https://github.com/OpenSourcePolitics/airflow-orchestration.git",
+    "sha": "704a3579e8b8e016fda9c2bf8611246fe4aa9b5f",
+    "paths": [
+      "dags"
+    ],
+    "airflow2": "2.10.5"
+  },
+  {
+    "group": "migration",
+    "key": "WordPress_openverse",
+    "repo": "WordPress/openverse",
+    "url": "https://github.com/WordPress/openverse.git",
+    "sha": "6d7209ac6976cf1549f1dcc935817a7730d7701c",
+    "paths": [
+      "catalog/dags"
+    ],
+    "airflow2": "2.11.1",
+    "migration": "https://github.com/WordPress/openverse/pull/5815"
+  },
+  {
+    "group": "migration",
+    "key": "sul-dlss_libsys-airflow",
+    "repo": "sul-dlss/libsys-airflow",
+    "url": "https://github.com/sul-dlss/libsys-airflow.git",
+    "sha": "40b43987b03c8c081fd5d2e47db5e35e3f4880ab",
+    "paths": [
+      "libsys_airflow/dags",
+      "libsys_airflow/plugins"
+    ],
+    "airflow2": "2.11.0",
+    "migration": "https://github.com/sul-dlss/libsys-airflow/pull/1705"
+  },
+  {
+    "group": "migration",
+    "key": "NASA-PDS_nucleus",
+    "repo": "NASA-PDS/nucleus",
+    "url": "https://github.com/NASA-PDS/nucleus.git",
+    "sha": "23ec05f63ac848dcf5070677cd15543a3b0d5b72",
+    "paths": [
+      "terraform/terraform-modules/test-data/dags"
+    ],
+    "airflow2": "2.10.3",
+    "migration": "https://github.com/NASA-PDS/nucleus/pull/185"
+  },
+  {
+    "group": "migration",
+    "key": "CityofToronto_bdit_data-sources",
+    "repo": "CityofToronto/bdit_data-sources",
+    "url": "https://github.com/CityofToronto/bdit_data-sources.git",
+    "sha": "4c1f92158d2371d621dc6896b4b667c20fb7a6bf",
+    "paths": [
+      "dags",
+      "bdit_dag_utils/dags",
+      "bdit_dag_utils/utils",
+      "bdit_dag_utils/sql"
+    ],
+    "submodules": {
+      "bdit_dag_utils": {
+        "commit": "d4c328f06c388ed0edf56636cf9c1840b202bdde",
+        "url": "https://github.com/CityofToronto/bdit_dag_utils.git"
+      }
+    },
+    "airflow2": "2.10.2",
+    "migration": "https://github.com/CityofToronto/bdit_data-sources/pull/1213"
+  },
+  {
+    "group": "migration",
+    "key": "HTTPArchive_dataform",
+    "repo": "HTTPArchive/dataform",
+    "url": "https://github.com/HTTPArchive/dataform.git",
+    "sha": "f128b86c091460389cd51f585f7501813f27b7e7",
+    "paths": [
+      "airflow/dags"
+    ],
+    "airflow2": "2.11.1",
+    "migration": "https://github.com/HTTPArchive/dataform/pull/384"
+  },
+  {
+    "group": "migration",
+    "key": "elifesciences_data-hub-core-airflow-dags",
+    "repo": "elifesciences/data-hub-core-airflow-dags",
+    "url": "https://github.com/elifesciences/data-hub-core-airflow-dags.git",
+    "sha": "14032a12edc7bede8b7d0c34fa1546363ff76676",
+    "paths": [
+      "dags",
+      "data_pipeline"
+    ],
+    "airflow2": "2.11.0",
+    "migration": "https://github.com/elifesciences/data-hub-core-airflow-dags/pull/1845"
+  },
+  {
+    "group": "migration",
+    "key": "AlgoGators_data-ngin",
+    "repo": "AlgoGators/data-ngin",
+    "url": "https://github.com/AlgoGators/data-ngin.git",
+    "sha": "998b78f04a7ada96b0b31513f47f99d445138fc5",
+    "paths": [
+      "dags"
+    ],
+    "airflow2": "2.10.4",
+    "migration": "https://github.com/AlgoGators/data-ngin/pull/42"
+  },
+  {
+    "group": "migration",
+    "key": "gip-inclusion_data-inclusion",
+    "repo": "gip-inclusion/data-inclusion",
+    "url": "https://github.com/gip-inclusion/data-inclusion.git",
+    "sha": "0cc59e7f1a8219092286cd0ca9a7ef3fdc39fd89",
+    "paths": [
+      "pipeline/dags"
+    ],
+    "airflow2": "2.11.0",
+    "migration": "https://github.com/gip-inclusion/data-inclusion/pull/561"
+  },
+  {
+    "group": "migration",
+    "key": "SCOAP3_workflows",
+    "repo": "SCOAP3/workflows",
+    "url": "https://github.com/SCOAP3/workflows.git",
+    "sha": "de042e6a067678e34ee4905bd2da130bfabe9dc6",
+    "paths": [
+      "dags"
+    ],
+    "airflow2": "2.8.3",
+    "migration": "https://github.com/SCOAP3/workflows/pull/276"
+  },
+  {
+    "group": "migration",
+    "key": "team-odsi_veda-data-airflow",
+    "repo": "team-odsi/veda-data-airflow",
+    "url": "https://github.com/team-odsi/veda-data-airflow.git",
+    "sha": "bf4ae53b1ee09beb44d65cd5f1ebd6a6d75df4f6",
+    "paths": [
+      "dags"
+    ],
+    "airflow2": "2.10.5",
+    "migration": "https://github.com/team-odsi/veda-data-airflow/pull/449"
+  },
+  {
+    "group": "holdout",
+    "key": "cityofaustin_atd-airflow",
+    "repo": "cityofaustin/atd-airflow",
+    "url": "https://github.com/cityofaustin/atd-airflow.git",
+    "sha": "7011b7ba9eeba05caaa5fe6cb11311dfa588d2f9",
+    "paths": [
+      "dags"
+    ],
+    "airflow2": "2.10.5",
+    "migration": "https://github.com/cityofaustin/atd-airflow/pull/307"
+  },
+  {
+    "group": "holdout",
+    "key": "annuaire-entreprises-data-gouv-fr_search-infra",
+    "repo": "annuaire-entreprises-data-gouv-fr/search-infra",
+    "url": "https://github.com/annuaire-entreprises-data-gouv-fr/search-infra.git",
+    "sha": "3a9afc3ea31b74a6e14c9acd53cea23d17d80ae4",
+    "paths": [
+      "workflows",
+      "helpers"
+    ],
+    "airflow2": "2.9.3",
+    "migration": "https://github.com/annuaire-entreprises-data-gouv-fr/search-infra/pull/654"
+  },
+  {
+    "group": "holdout",
+    "key": "datagouv_datagouv-dags",
+    "repo": "datagouv/datagouv-dags",
+    "url": "https://github.com/datagouv/datagouv-dags.git",
+    "sha": "f7e797a1e159c00f9a1bc63afa29d6dbdbb8b833",
+    "paths": [
+      "data_processing",
+      "dgv",
+      "maintenance",
+      "meta",
+      "schema",
+      "utils",
+      "verticales"
+    ],
+    "airflow2": "2.10.5",
+    "migration": "https://github.com/datagouv/datagouv-dags/pull/628"
+  },
+  {
+    "group": "holdout",
+    "key": "tulibraries_cob_datapipeline",
+    "repo": "tulibraries/cob_datapipeline",
+    "url": "https://github.com/tulibraries/cob_datapipeline.git",
+    "sha": "c1ca04a4575997ce27602d166948acd2788bbf8c",
+    "paths": [
+      "cob_datapipeline"
+    ],
+    "submodules": {
+      "airflow-docker-dev-setup": {
+        "commit": "7b0ef9ca95d3c5c0da82da91f14dd24488450ee0",
+        "url": "https://github.com/tulibraries/airflow-docker-dev-setup.git"
+      }
+    },
+    "airflow2": "2.11.2",
+    "migration": "https://github.com/tulibraries/cob_datapipeline/pull/1827"
+  },
+  {
+    "group": "holdout",
+    "key": "blue-core-lod_bluecore-workflows",
+    "repo": "blue-core-lod/bluecore-workflows",
+    "url": "https://github.com/blue-core-lod/bluecore-workflows.git",
+    "sha": "291e04b5d7dfc690261bedeac866d76fab80fbb3",
+    "paths": [
+      "ils_middleware"
+    ],
+    "airflow2": "2.10.5",
+    "migration": "https://github.com/blue-core-lod/bluecore-workflows/pull/41"
+  },
+  {
+    "group": "holdout",
+    "key": "pycontw_pycon-etl",
+    "repo": "pycontw/pycon-etl",
+    "url": "https://github.com/pycontw/pycon-etl.git",
+    "sha": "2ab372ddd6e26cc91c7f16ce54b54dbe01e0e74d",
+    "paths": [
+      "dags"
+    ],
+    "airflow2": "2.11.0",
+    "migration": "https://github.com/pycontw/pycon-etl/pull/159"
+  },
+  {
+    "group": "holdout",
+    "key": "opencve_opencve",
+    "repo": "opencve/opencve",
+    "url": "https://github.com/opencve/opencve.git",
+    "sha": "e0b7a0855550d9bf62371c92d12f35cd359e0ab9",
+    "paths": [
+      "scheduler/dags"
+    ],
+    "airflow2": "2.10.4",
+    "migration": "https://github.com/opencve/opencve/pull/844"
+  },
+  {
+    "group": "holdout",
+    "key": "mahufa_london-transport-pipeline",
+    "repo": "mahufa/london-transport-pipeline",
+    "url": "https://github.com/mahufa/london-transport-pipeline.git",
+    "sha": "ab819fee28030291cb1f3b8f6755f04393f20d3e",
+    "paths": [
+      "dags",
+      "include"
+    ],
+    "airflow2": "2.10.5",
+    "migration": "https://github.com/mahufa/london-transport-pipeline/pull/4"
+  },
+  {
+    "group": "holdout",
+    "key": "ThSonDev_airflow-data-pipelines",
+    "repo": "ThSonDev/airflow-data-pipelines",
+    "url": "https://github.com/ThSonDev/airflow-data-pipelines.git",
+    "sha": "b0bca5f3aa12ce977b20377dddd4d4815801fb2d",
+    "paths": [
+      "airflow/dags"
+    ],
+    "airflow2": "2.9.0",
+    "migration": "https://github.com/ThSonDev/airflow-data-pipelines/pull/12"
+  },
+  {
+    "group": "holdout",
+    "key": "kiwayu_e-commerce-analytics-pipeline",
+    "repo": "kiwayu/e-commerce-analytics-pipeline",
+    "url": "https://github.com/kiwayu/e-commerce-analytics-pipeline.git",
+    "sha": "fba817205eedc0f5c031fcc4b3c3acb889839a7d",
+    "paths": [
+      "airflow/dags",
+      "airflow/plugins"
+    ],
+    "airflow2": "2.7.3",
+    "migration": "https://github.com/kiwayu/e-commerce-analytics-pipeline/pull/7"
+  }
+]

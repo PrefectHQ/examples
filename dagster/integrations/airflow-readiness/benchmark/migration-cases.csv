@@ -1,0 +1,36 @@
+repo,pr,pattern,anchor,baseline_after_ruff,updated_after_ruff,new_rule
+WordPress/openverse,https://github.com/WordPress/openverse/pull/5814,Worker metadata access,single_run_external_dags_sensor.py:74+95 and three other sites,checker,checker,
+WordPress/openverse,https://github.com/WordPress/openverse/pull/5815,Missing manual-run timestamp,staging workflows at 126 and 136,checker,checker,
+WordPress/openverse,https://github.com/WordPress/openverse/pull/5775,Task conf parameter,provider_dag_factory.py:579,ruff,ruff,
+WordPress/openverse,https://github.com/WordPress/openverse/pull/5775,Old get_current_context path,catalog_cleaner.py:79,resolved,resolved,
+WordPress/openverse,https://github.com/WordPress/openverse/pull/5815,Missing mapped operator module,common/sql.py:7 and provider_dag_factory.py:76,neither,checker,mappedoperator-import
+WordPress/openverse,https://github.com/WordPress/openverse/pull/5775,DAG object schedule_interval attribute,provider_dag_factory.py:105,neither,neither,
+WordPress/openverse,https://github.com/WordPress/openverse/pull/5814,Task-side run state methods,provider_dag_factory.py:589 and legacy task helper:101,neither,checker,task-instance-lookup
+WordPress/openverse,https://github.com/WordPress/openverse/pull/5813,Named tuple XCom round trip,remap_table_constraints.py:20+58,manual,manual,
+WordPress/openverse,https://github.com/WordPress/openverse/pull/5775,cron_presets import,factory_utils.py:7,unresolved,unresolved,
+WordPress/openverse,https://github.com/WordPress/openverse/pull/5815,Explicit cron in kwargs,healthcheck_dag.py:184,false review,false review removed,
+sul-dlss/libsys-airflow,https://github.com/sul-dlss/libsys-airflow/pull/1783,DagRun.dag.dag_id,email.py:222 and shared/utils.py:30,neither,checker,task-dag-id
+sul-dlss/libsys-airflow,https://github.com/sul-dlss/libsys-airflow/pull/1705,SDK Connection in ORM query,connections.py:52,neither,checker,sdk-orm-query
+sul-dlss/libsys-airflow,https://github.com/sul-dlss/libsys-airflow/pull/1641,DagBag import advice,five plugin files,unresolved,unresolved,
+NASA-PDS/nucleus,https://github.com/NASA-PDS/nucleus/pull/185,Terraform template syntax,template-pds-basic-registry-load-use-case.py and second fixture,incomplete,incomplete,
+CityofToronto/bdit_data-sources,https://github.com/CityofToronto/bdit_data-sources/pull/1213,Removed template context keys,bluetooth_check_readers_temp.py:66 and ecocounter_open_data.py:92,checker,checker,
+CityofToronto/bdit_data-sources,https://github.com/CityofToronto/bdit_data-sources/pull/1213,Old get_current_context imports,replicators.py:49 and related paths,resolved,resolved,
+CityofToronto/bdit_data-sources,https://github.com/CityofToronto/bdit_data-sources/pull/1213,Date semantics and weather scripts,pull_weather.py:77+84 and 53 timetable reviews,unresolved,unresolved,
+HTTPArchive/dataform,https://github.com/HTTPArchive/dataform/pull/384,Direct schedule_interval,crawl_complete.py:100 and two other DAGs,resolved,resolved,
+HTTPArchive/dataform,https://github.com/HTTPArchive/dataform/pull/384,Task context get_task_instance,common/cdn_cache.py:115,neither,checker,task-instance-lookup
+HTTPArchive/dataform,https://github.com/HTTPArchive/dataform/pull/384,Old get_current_context path,crawl_complete.py:130 and three more uses,resolved,resolved,
+elifesciences/data-hub-core-airflow-dags,https://github.com/elifesciences/data-hub-core-airflow-dags/pull/1845,Legacy experimental trigger,data_pipeline_dag_utils.py:8+75,neither,neither,
+elifesciences/data-hub-core-airflow-dags,https://github.com/elifesciences/data-hub-core-airflow-dags/pull/1845,Removed days_ago helper,data_pipeline_dag_utils.py:19,ruff,ruff,
+elifesciences/data-hub-core-airflow-dags,https://github.com/elifesciences/data-hub-core-airflow-dags/pull/1845,Task session creation,dag_maintenance.py:92,unresolved,unresolved,
+AlgoGators/data-ngin,https://github.com/AlgoGators/data-ngin/pull/42,Direct schedule_interval,data_pipeline_dag.py:55 and two other files,resolved,resolved,
+gip-inclusion/data-inclusion,https://github.com/gip-inclusion/data-inclusion/pull/561,Templated Path passed to task,import_reseau_alpha/dag.py:104-105,neither,neither,
+gip-inclusion/data-inclusion,https://github.com/gip-inclusion/data-inclusion/pull/561,SQLAlchemy raw execution,common/pg.py:44+57,manual,manual,
+SCOAP3/workflows,https://github.com/SCOAP3/workflows/pull/276,Metadata access inside task,jagiellonian_pull_api.py:127+129,checker,checker,
+SCOAP3/workflows,https://github.com/SCOAP3/workflows/pull/276,Trigger helper substitution,jagiellonian_pull_api.py:119,unresolved,unresolved,
+team-odsi/veda-data-airflow,https://github.com/team-odsi/veda-data-airflow/pull/449,Direct schedule_interval,veda_stactools_noaa_hrrr.py:75,resolved,resolved,
+team-odsi/veda-data-airflow,https://github.com/team-odsi/veda-data-airflow/pull/449,Legacy schedule key passed via kwargs,veda_stactools.py:27+93,neither,checker,schedule-interval
+team-odsi/veda-data-airflow,https://github.com/team-odsi/veda-data-airflow/pull/449,Explicit manual schedules via kwargs,Five VEDA calls documented in evidence/18-20.md,false review,false review removed,
+team-odsi/veda-data-airflow,https://github.com/team-odsi/veda-data-airflow/pull/449,Task instance dag_run attribute,processing_tasks.py and related files,neither,checker,ti-dag-run
+team-odsi/veda-data-airflow,https://github.com/team-odsi/veda-data-airflow/pull/449,Dataset import,groups/processing_tasks.py:9+10,checker,checker,
+team-odsi/veda-data-airflow,https://github.com/team-odsi/veda-data-airflow/pull/455,Removed days_ago,get_snapshots_dag.py:261 and rds_s3_export_snapshots.py:99,ruff,ruff,
+team-odsi/veda-data-airflow,https://github.com/team-odsi/veda-data-airflow/pull/449,Guarded Slack callback,slack_notifications.py:26,unresolved,unresolved,

@@ -4,6 +4,8 @@ An automated upgrade can replace every `Dataset(...)` call and still leave a
 DAG that fails to load. Scan a local project for leftover imports, then look
 for tasks that might read a different day's data even if they run successfully.
 
+[Compare the results on 30 public projects](benchmark/README.md), including ten held back from rule development.
+
 ## Try it
 
 From this folder, with [uv](https://docs.astral.sh/uv/) and Git installed, run

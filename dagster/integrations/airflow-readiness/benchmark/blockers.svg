@@ -1,0 +1,37 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1000" height="528" viewBox="0 0 1000 528" role="img" aria-labelledby="title desc">
+<title id="title">Blocker locations after Ruff</title><desc id="desc">Original projects 24 to 72, documented migrations 1 to 5, new projects 7 to 7. Same files, two versions of the checker.</desc>
+<rect width="1000" height="528" fill="#F7F9F6"/>
+<text x="40" y="43" fill="#00695E" text-anchor="start" font-family="Menlo, Consolas, monospace" font-size="16" font-weight="600">AIRFLOW 3.4   /   STATIC SCANS</text>
+<text x="40" y="94" fill="#102E31" text-anchor="start" font-family="Helvetica Neue, Helvetica, Arial, sans-serif" font-size="39" font-weight="700">Which blockers survived Ruff’s edits?</text>
+<text x="40" y="132" fill="#102E31" text-anchor="start" font-family="Helvetica Neue, Helvetica, Arial, sans-serif" font-size="22" font-weight="400">Source locations flagged by each checker on the same edited files</text>
+<rect x="297" y="165" width="18" height="18" fill="#657680"/>
+<text x="325" y="181" fill="#102E31" text-anchor="start" font-family="Helvetica Neue, Helvetica, Arial, sans-serif" font-size="19" font-weight="500">Original checker</text>
+<rect x="550" y="165" width="18" height="18" fill="#00695E"/>
+<text x="578" y="181" fill="#102E31" text-anchor="start" font-family="Helvetica Neue, Helvetica, Arial, sans-serif" font-size="19" font-weight="500">Updated checker</text>
+<path d="M40 201H960" stroke="#CEDBD8"/>
+<text x="40" y="237" fill="#102E31" text-anchor="start" font-family="Helvetica Neue, Helvetica, Arial, sans-serif" font-size="22" font-weight="600">Original projects</text>
+<text x="40" y="265" fill="#657680" text-anchor="start" font-family="Helvetica Neue, Helvetica, Arial, sans-serif" font-size="18" font-weight="400">10 projects</text>
+<rect x="297" y="214" width="180.0" height="21" fill="#657680"/>
+<text x="487.0" y="232" fill="#657680" text-anchor="start" font-family="Helvetica Neue, Helvetica, Arial, sans-serif" font-size="21" font-weight="700">24</text>
+<rect x="297" y="243" width="540.0" height="21" fill="#00695E"/>
+<text x="847.0" y="261" fill="#00695E" text-anchor="start" font-family="Helvetica Neue, Helvetica, Arial, sans-serif" font-size="21" font-weight="700">72</text>
+<text x="956" y="248" fill="#00695E" text-anchor="end" font-family="Menlo, Consolas, monospace" font-size="25" font-weight="600">+48</text>
+<path d="M40 291H960" stroke="#CEDBD8"/>
+<text x="40" y="327" fill="#102E31" text-anchor="start" font-family="Helvetica Neue, Helvetica, Arial, sans-serif" font-size="22" font-weight="600">Migration examples</text>
+<text x="40" y="355" fill="#657680" text-anchor="start" font-family="Helvetica Neue, Helvetica, Arial, sans-serif" font-size="18" font-weight="400">10 projects</text>
+<rect x="297" y="304" width="7.5" height="21" fill="#657680"/>
+<text x="314.5" y="322" fill="#657680" text-anchor="start" font-family="Helvetica Neue, Helvetica, Arial, sans-serif" font-size="21" font-weight="700">1</text>
+<rect x="297" y="333" width="37.5" height="21" fill="#00695E"/>
+<text x="344.5" y="351" fill="#00695E" text-anchor="start" font-family="Helvetica Neue, Helvetica, Arial, sans-serif" font-size="21" font-weight="700">5</text>
+<text x="956" y="338" fill="#00695E" text-anchor="end" font-family="Menlo, Consolas, monospace" font-size="25" font-weight="600">+4</text>
+<path d="M40 381H960" stroke="#CEDBD8"/>
+<text x="40" y="417" fill="#102E31" text-anchor="start" font-family="Helvetica Neue, Helvetica, Arial, sans-serif" font-size="22" font-weight="600">New projects</text>
+<text x="40" y="445" fill="#657680" text-anchor="start" font-family="Helvetica Neue, Helvetica, Arial, sans-serif" font-size="18" font-weight="400">10 projects</text>
+<rect x="297" y="394" width="52.5" height="21" fill="#657680"/>
+<text x="359.5" y="412" fill="#657680" text-anchor="start" font-family="Helvetica Neue, Helvetica, Arial, sans-serif" font-size="21" font-weight="700">7</text>
+<rect x="297" y="423" width="52.5" height="21" fill="#00695E"/>
+<text x="359.5" y="441" fill="#00695E" text-anchor="start" font-family="Helvetica Neue, Helvetica, Arial, sans-serif" font-size="21" font-weight="700">7</text>
+<text x="956" y="428" fill="#657680" text-anchor="end" font-family="Menlo, Consolas, monospace" font-size="25" font-weight="600">0</text>
+<path d="M40 470H960" stroke="#CEDBD8"/>
+<text x="40" y="505" fill="#102E31" text-anchor="start" font-family="Helvetica Neue, Helvetica, Arial, sans-serif" font-size="19" font-weight="400">One problem can affect many lines. The new sample was kept separate during development.</text>
+</svg>
