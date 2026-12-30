@@ -1,0 +1,35 @@
+# DAGs defined in YAML with dag-factory 1.1.0. One DAG per partner region.
+default:
+  default_args:
+    owner: partnerships
+    start_date: 2026-11-01
+    retries: 1
+  schedule: "@daily"
+  catchup: false
+  tags: [ecommerce, export, dag-factory]
+
+export_orders_eu:
+  description: Daily EU order export for the EU fulfilment partner
+  tasks:
+    export_region:
+      operator: airflow.operators.python.PythonOperator
+      python_callable: include.exports.export_region
+      op_kwargs:
+        region: eu
+    notify_partner:
+      operator: airflow.operators.bash.BashOperator
+      bash_command: "echo 'EU export for {{ ds }}: {{ ti.xcom_pull(task_ids=\"export_region\") }} orders'"
+      dependencies: [export_region]
+
+export_orders_us:
+  description: Daily US order export for the US fulfilment partner
+  tasks:
+    export_region:
+      operator: airflow.operators.python.PythonOperator
+      python_callable: include.exports.export_region
+      op_kwargs:
+        region: us
+    notify_partner:
+      operator: airflow.operators.bash.BashOperator
+      bash_command: "echo 'US export for {{ ds }}: {{ ti.xcom_pull(task_ids=\"export_region\") }} orders'"
+      dependencies: [export_region]

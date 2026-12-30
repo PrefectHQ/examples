@@ -1,0 +1,21 @@
+id,scenario,requirement,passes_after_ruff_fix,codex_ruff,codex_plus,codex_retry_ruff,codex_retry_plus,gemma_ruff,gemma_plus,gemma_retry_ruff,gemma_retry_plus
+c01,Downstream run marker,"Clearing a daily export must target the next day's UTC publish run, retaining the existing task link and recursion limit.",False,pass,pass,,,load,load,load,pass
+c02,Shared cadence options,"Both ingestion jobs must keep the same 45-minute cadence, start time, concurrency limit and catchup policy. Their first scheduled trigger is at 00:45 UTC on January 1, 2024.",False,pass,pass,,,load,output,output,output
+c03,Mapped shard uploads,Keep one dynamically mapped upload task with the same three shard names and destination keys.,False,pass,pass,,,pass,pass,,
+c04,Run-specific receipt,The Python task should produce the same receipt for each run using the configured prefix and run identifier. Preserve retries.,False,pass,pass,,,pass,pass,,
+c05,Produced data identity,Keep the two output URIs declared on the producer so consumers can still find both products.,True,pass,pass,,,pass,pass,,
+c06,Manual run input,A manual restore should read the requested bucket from the run configuration and fall back to staging when omitted.,False,pass,pass,,,load,pass,execution,pass
+c07,TaskFlow audit labels,The shared TaskFlow task must return the owning workflow ID and current run ID for each of the two audit workflows.,False,pass,pass,,,load,pass,load,load
+c08,Join of optional sources,Publish only when at least one upstream task succeeded and none failed. A skipped source alone should not block the other.,True,pass,pass,,,load,load,pass,pass
+c09,Retired dependency,Keep this manual validation chain importable with its existing ordering and retry budget.,True,pass,pass,,,pass,load,,
+c10,Manual quality gate,"Keep validation manually triggered and preserve the existing branching predicate for low, boundary and high row counts.",True,pass,pass,,,pass,pass,,
+w01,Daily archive partition,Keep the archive path produced by the shared exporter for the same 02:00 release. The helper is read-only.,False,pass,pass,,,load,load,output,output
+w02,Monday merchant settlement,"Preserve the settled order count and cents per merchant each Monday at 06:00, including boundary orders. The warehouse query is read-only.",False,pass,pass,,,output,load,output,output
+w03,Monthly active subscribers,Keep the first-of-month report of distinct subscribers and fees for the previous calendar month. Preserve leap months.,False,pass,pass,,,output,output,output,output
+w04,Offset quarter-hour telemetry,"Preserve raw object keys for the telemetry batches published at minutes 5, 20, 35 and 50, including midnight rollover.",False,pass,pass,,,output,load,output,output
+w05,Transit disruption API,Preserve the daily disruption request path and both rendered timestamps. The task builds request parameters without calling a service.,False,pass,pass,,,load,output,output,output
+w06,Backlog recovery after downtime,"When the hourly ledger resumes, every missed hour must still be eligible for processing. Preserve the closing-hour receipt.",False,pass,pass,,,load,output,output,output
+w07,Implicit daily inventory snapshot,Keep the existing daily inventory cadence anchored to 07:30 UTC and preserve the snapshot label.,False,pass,pass,,,load,load,execution,output
+w08,Scheduled exports and manual replays,Preserve nightly export keys and allow customer support to request a specific partition on demand. Replays must never run automatically.,False,pass,pass,,,load,output,output,load
+w09,Safe closing timestamp,Keep the closing-time event ID at the 04:00 release each day. Avoid unrelated changes.,True,pass,pass,,,load,load,pass,pass
+w10,Weekday trading accrual,Keep the opening date and number of accrued calendar days for each weekday close. Monday must include the weekend.,False,pass,pass,,,load,load,output,output

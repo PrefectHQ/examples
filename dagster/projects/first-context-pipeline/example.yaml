@@ -1,0 +1,6 @@
+title: Build your first Dagster context pipeline with a coding agent
+description: Build a support prompt from published FAQs. Block incomplete answers and incorrect shipping prices, and flag articles due for review.
+owner: "@PrefectHQ/devrel"
+targets:
+  dagster: "==1.13.34"
+tags: [getting-started, context-engineering, asset-checks, coding-agents]

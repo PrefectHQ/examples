@@ -1,0 +1,18 @@
+same  same set of files
+same  exports/eu/orders_2026-12-01.csv
+same  exports/us/orders_2026-12-01.csv
+same  landing/orders_2026-12-01.csv
+same  reports/alerts.jsonl
+same  reports/audit_2026-12-30.json
+same  reports/revenue_report.json
+same  duckdb marts.customer_ltv: 98 vs 98 rows
+same  duckdb marts.daily_revenue: 1 vs 1 rows
+same  duckdb raw.orders: 250 vs 250 rows
+same  duckdb staging.orders_clean: 222 vs 222 rows
+same  sqlite daily_summary: 1 vs 1 rows
+same  sqlite orders: 250 vs 250 rows
+same  sqlite run_windows: 1 vs 1 rows
+
+KNOWN  sqlite run_windows.next_ds: rewrote 1 Airflow value(s) 2026-12-01 -> 2026-12-02 (manual `airflow dags test` run)
+
+0 difference(s)

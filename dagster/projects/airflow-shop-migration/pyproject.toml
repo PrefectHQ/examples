@@ -1,0 +1,16 @@
+[project]
+name = "airflow-shop-migration"
+version = "0.1.0"
+requires-python = ">=3.12,<3.13"
+dependencies = [
+    "croniter",
+    "dagster==1.13.33",
+    "duckdb==2.0.1",
+    "jinja2",
+    "pandas>=3.1.2",
+    "pendulum",
+    "pyyaml",
+]
+
+[dependency-groups]
+dev = ["dagster-dg-cli==1.13.33"]

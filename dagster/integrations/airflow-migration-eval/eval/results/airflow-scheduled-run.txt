@@ -1,0 +1,27 @@
+# data/ after the runs
+data/exports/eu/orders_2026-12-01.csv
+data/exports/us/orders_2026-12-01.csv
+data/landing/orders_2026-12-01.csv
+data/reporting.db
+data/reports/alerts.jsonl
+data/reports/audit_2026-12-02.json
+data/reports/revenue_report.json
+data/warehouse.duckdb
+# alerts.jsonl (on_failure_callback)
+{"dag_id": "warehouse_audit", "task_id": "probe_partner_feed", "run_id": "dataset_triggered__2026-12-02T21:54:32.318619+00:00", "error": "partner feed not delivered: /opt/***/data/partner/feed_2026-12-02.csv"}
+# reporting.db
+run_windows [('2026-12-01', '2026-11-30', '2026-12-02', '2026-12-01 00:00:00+00:00', '20261201', '2026-11-24')]
+daily_summary [('2026-12-01', 250, 416, 57270.0, '2026-11-30')]
+# audit report
+{
+  "ds": "2026-12-02",
+  "config": {
+    "variable": "20000",
+    "conn_type": "generic",
+    "conn_host": "/opt/airflow/data/warehouse.duckdb"
+  },
+  "raw_rows": 250,
+  "paid_rows": 222,
+  "warehouse": "/opt/airflow/data/warehouse.duckdb",
+  "partner_feed": null
+}
