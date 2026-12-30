@@ -122,7 +122,7 @@ def inspect_python(path, tree, dags, ranges, parse_schedule, dates):
             if call not in options:
                 continue
             dag_ids[call].add(dag["dag_id"])
-            fields, legacy_lines, unknown = options[call]
+            fields, legacy_lines, unknown, _ = options[call]
             for line in legacy_lines:
                 legacy[line].add(dag["dag_id"])
             if dag["schedule"]["kind"] == "unspecified":
@@ -150,8 +150,15 @@ def inspect_python(path, tree, dags, ranges, parse_schedule, dates):
             yield dag["line"], "sla", [dag["dag_id"]]
         if dag["kind"] == "dag" and dag["schedule"]["kind"] == "unspecified":
             yield dag["line"], "missing-schedule", [dag["dag_id"]]
+    # A shared helper can belong to a generated DAG, even if the inventory
+    # found only one static neighbor in this file.
+    unresolved_loop = any(
+        restart and call not in dag_ids for call, (_, _, _, restart) in options.items()
+    )
     for (line, code), occurrences in sorted(Counter(python_hits(tree)).items()):
         targets = [d for start, node, d in ranges if start <= line <= node.end_lineno]
+        if not targets and code == "date-key" and unresolved_loop:
+            continue
         if not targets and (len(dags) == 1 or code in SHARED_IMPORT_RULES):
             targets = dags
         if code == "date-key":

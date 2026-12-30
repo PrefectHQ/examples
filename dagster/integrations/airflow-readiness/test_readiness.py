@@ -461,6 +461,75 @@ class ReadinessTests(unittest.TestCase):
             [("cron-date", ["check"]), ("manual-date", ["manual"])],
         )
 
+    def test_generated_durations_request_a_restart_check_without_claiming_ids(self):
+        (self.root / "batch_config.py").write_text(
+            'STREAMS = [("drift", 73, True), ("station", 115, False)]\n'
+        )
+        source = dedent("""\
+            from datetime import timedelta as span
+            from airflow import DAG
+            from batch_config import STREAMS
+            def bounds(**ctx):
+                return ctx["data_interval_start"], ctx["data_interval_end"]
+            for stream, minutes, backlog in STREAMS:
+                options = {
+                    "schedule_interval": span(minutes=minutes),
+                    "catchup": backlog,
+                }
+                with DAG("batch_" + stream, **options) as job:
+                    pass
+            with DAG("manual", schedule=None): pass
+        """)
+        for key in ("schedule_interval", "schedule"):
+            with self.subTest(key=key):
+                code = source.replace("schedule_interval", key)
+                report = self.project(code)
+                (hit,) = report["findings"]
+                self.assertEqual((hit["code"], hit["line"]), ("restart-window", 8))
+                self.assertEqual(hit["severity"], "review")
+                self.assertEqual(hit["dags"], [])
+                self.assertIn("catchup=False", hit["action"])
+                self.assertIn("data_interval_start", hit["action"])
+                self.assertIn("data_interval_end", hit["action"])
+                self.assertTrue(report["incomplete"])
+                (neighbor,) = report["dags"]
+                self.assertEqual(neighbor["upgrade_points"], 0)
+                self.assertEqual((self.root / "dags.py").read_text(), code)
+
+    def test_restart_review_requires_an_unambiguous_duration_and_policy(self):
+        source = dedent("""\
+            import datetime as dt
+            from airflow.models import DAG as Flow
+            for name in names:
+                opts = {"schedule": dt.timedelta(minutes=17), "catchup": False}
+                with Flow(name, **opts): pass
+        """)
+
+        def reviews(code):
+            return [
+                h
+                for h in self.project(code)["findings"]
+                if h["code"] == "restart-window"
+            ]
+
+        self.assertEqual(len(reviews(source)), 1)
+        for code in (
+            source.replace("False", "True"),
+            source.replace("False", "read_policy()"),
+            source.replace("dt.timedelta(minutes=17)", '"@hourly"'),
+            source.replace(
+                "dt.timedelta(minutes=17)", "Explicit(dt.timedelta(minutes=17))"
+            ),
+            source.replace("False}", "False, **overrides}"),
+            source.replace("False}", 'False, "catchup": True}'),
+            source.replace("with Flow", "opts.update(settings)\n    with Flow"),
+            source.replace("Flow(name,", "Flow(update(opts),"),
+            source.replace("datetime as dt", "custom as dt"),
+            source.replace("airflow.models", "custom"),
+        ):
+            with self.subTest(code=code):
+                self.assertFalse(reviews(code))
+
     def test_duration_in_shared_options_points_to_one_line_for_both_dags(self):
         self.project("""\
             from datetime import timedelta

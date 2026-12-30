@@ -69,6 +69,14 @@ RULES = {
         "review",
         "A duration schedule can trigger one interval early or shift data_interval_start to the trigger time. Compare the first run and output date. To preserve interval boundaries, check DeltaDataIntervalTimetable with the same duration.",
     ),
+    "restart-window": (
+        "review",
+        (
+            "For generated workflows with catchup=False, simulate a restart between scheduled runs. "
+            "Compare data_interval_start and data_interval_end for the first batch after downtime. "
+            "A historical replay can pass while the live window shifts."
+        ),
+    ),
     "unknown-schedule": (
         "review",
         "Check the unpacked DAG arguments for schedule or the removed schedule_interval key.",
@@ -314,6 +322,46 @@ DAG_IMPORTS = {
 }
 
 
+def _loop_options(tree):
+    """Bind a fresh literal to its adjacent DAG call only, never to the whole file."""
+    for loop in ast.walk(tree):
+        if not isinstance(loop, ast.For):
+            continue
+        variables = {n.id for n in ast.walk(loop.target) if isinstance(n, ast.Name)}
+        for stmt, use in zip(loop.body, loop.body[1:]):
+            if not (
+                isinstance(stmt, ast.Assign)
+                and len(stmt.targets) == 1
+                and isinstance(stmt.targets[0], ast.Name)
+                and isinstance(stmt.value, ast.Dict)
+                and isinstance(use, ast.With)
+                and len(use.items) == 1
+            ):
+                continue
+            call = use.items[0].context_expr
+            if not isinstance(call, ast.Call):
+                continue
+            name = stmt.targets[0].id
+            reads = [
+                n for n in ast.walk(call) if isinstance(n, ast.Name) and n.id == name
+            ]
+            if len(reads) != 1 or not any(
+                kw.arg is None and kw.value is reads[0] for kw in call.keywords
+            ):
+                continue  # Another argument might mutate the mapping.
+            if not all(
+                isinstance(k, ast.Constant) and isinstance(k.value, str)
+                for k in stmt.value.keys
+            ):
+                continue  # A computed key or **override could change the schedule.
+            fields = {k.value: v for k, v in zip(stmt.value.keys, stmt.value.values)}
+            policy = fields.get("catchup")
+            restart = (isinstance(policy, ast.Constant) and policy.value is False) or (
+                isinstance(policy, ast.Name) and policy.id in variables
+            )
+            yield call, {name: stmt.value}, restart
+
+
 def dag_options(tree):
     """A schedule can be visible even when a generated DAG ID cannot be resolved."""
     names = {"DAG", "dag"}
@@ -329,17 +377,27 @@ def dag_options(tree):
         for call in ast.walk(tree)
         if isinstance(call, ast.Call) and dotted(call.func).split(".")[-1] in names
     ]
-    mappings = option_dicts(tree) if calls else {}
-    return {call: schedule_options(call, mappings) for call in calls}
+    if not calls:
+        return {}
+    mappings = option_dicts(tree)
+    local = {call: (values, restart) for call, values, restart in _loop_options(tree)}
+    result = {}
+    for call in calls:
+        values, restart = local.get(call, ({}, False))
+        fields, legacy, unknown = schedule_options(call, mappings | values)
+        result[call] = fields, legacy, unknown, restart
+    return result
 
 
 def delta_schedules(tree, options, dag_ids):
     """Match the outer schedule value only. A duration inside a timetable is explicit."""
     constants = None
     candidates = {}
-    for dag, (fields, _, _) in options.items():
+    for dag, (fields, _, _, restart) in options.items():
         for field in fields:
-            if field.arg != "schedule":
+            if field.arg != "schedule" and not (
+                restart and field.arg == "schedule_interval"
+            ):
                 continue
             value = field.value
             if isinstance(value, ast.Name):
@@ -349,21 +407,22 @@ def delta_schedules(tree, options, dag_ids):
                 if value is None or value.end_lineno >= field.value.lineno:
                     continue
             if isinstance(value, ast.Call):
-                candidates[dag, field.value.lineno] = value
+                candidates[dag, field.value.lineno, restart] = value
     if not candidates:
         return
 
-    calls = {dag for dag, _ in candidates} | set(candidates.values())
+    calls = {dag for dag, _, _ in candidates} | set(candidates.values())
     imports = dict(imported_calls(tree, calls, equivalents=DAG_IMPORTS))
     owners = defaultdict(set)
-    for (dag, line), value in candidates.items():
+    for (dag, line, restart), value in candidates.items():
         if imports.get(dag) in DAG_IMPORTS and imports.get(value) in {
             "datetime.timedelta",
             "dateutil.relativedelta.relativedelta",
         }:
-            owners[line].update(dag_ids[dag])
-    for line, ids in owners.items():
-        yield line, "delta-schedule", sorted(ids)
+            code = "restart-window" if restart else "delta-schedule"
+            owners[line, code].update(dag_ids.get(dag, ()))
+    for (line, code), ids in owners.items():
+        yield line, code, sorted(ids)
 
 
 def guarded_lines(tree):

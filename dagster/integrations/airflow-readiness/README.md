@@ -193,6 +193,21 @@ correct. The checker cannot infer that intent or read scheduler settings.
 It leaves the choice to you, even with `--fix`. A schedule can appear
 outside the scores when the workflow ID is determined at runtime.
 
+### Will the first batch after downtime cover the right interval?
+
+A historical replay can pass even if the first live batch shifts. In a
+controlled migration with a 115-minute schedule and catchup disabled,
+Airflow 2.11 selected 06:25 to 08:20 UTC at 10:00. Counting back from 10:00
+selected 08:05 to 10:00 instead. Only 15 minutes overlapped.
+
+The `restart-window` review looks for a loop that builds a literal options
+dictionary immediately before `with DAG(..., **options)`. It checks duration
+schedules under `schedule` or `schedule_interval` when `catchup` is false
+or comes from the loop. For a mixed set, check the workflows with
+`catchup=False`. Simulate a restart between scheduled runs and compare
+both interval bounds with the original workflow. Unresolved workflow IDs
+stay outside the scores. The checker leaves the scheduling policy unchanged.
+
 ### Other upgrade signals
 
 | Signal | What to check |
