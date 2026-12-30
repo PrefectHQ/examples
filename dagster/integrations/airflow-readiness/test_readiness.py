@@ -458,8 +458,10 @@ class ReadinessTests(unittest.TestCase):
         """)
         self.assertEqual(
             [(h["code"], h["dags"]) for h in report["findings"]],
-            [("cron-date", ["check"]), ("manual-date", ["manual"])],
+            [("cron-date", []), ("manual-date", ["manual"])],
         )
+        self.assertTrue(report["incomplete"])
+        self.assertCountEqual([d["dag_id"] for d in report["dags"]], ["manual", "once"])
 
     def test_generated_durations_request_a_restart_check_without_claiming_ids(self):
         (self.root / "batch_config.py").write_text(
@@ -1234,6 +1236,7 @@ class ReadinessTests(unittest.TestCase):
 
 
 if __name__ == "__main__":
+    from test_coverage import CoverageTests  # noqa: F401
     from test_legacy_checks import LegacyChecksTests  # noqa: F401
     from test_silent_data import SilentDataTests  # noqa: F401
     from test_workflow_detection import WorkflowDetectionTests  # noqa: F401

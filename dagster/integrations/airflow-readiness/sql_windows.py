@@ -11,15 +11,22 @@ OPERATORS = {
     "airflow.operators.mysql_operator.MySqlOperator",
 }
 
-# Match an explicit half-open interval on the same column. Ignore comments
-# and string literals, except for the two Jinja expressions in the predicate.
+# Require identical formatting on both bounds. Different date formats can
+# compare differently even if the two timestamps coincide.
+_FORMAT = r'(?:\|\s*(?:ds|ts)(?:_nodash)?|\.isoformat\(\)|\.strftime\("[^"\r\n]+"\))'
+_IDENTIFIER = r'(?:[\w$]+|"[\w$]+")'
+
+# Match an explicit half-open interval on the same column. Ignore SQL
+# comments and quoted text outside the predicate. The lower group selects
+# either ">= start AND < end" or the equivalent "< end AND >= start".
 _WINDOW = re.compile(
-    r"--[^\n]*|/\*[\s\S]*?\*/|'(?:''|[^'])*'|"
+    r"""--[^\n]*|/\*[\s\S]*?\*/|'(?:''|[^'])*'|"(?:""|[^"])*"|\$\$[\s\S]*?\$\$|"""
     r"(?i:\b(?:WHERE|AND|ON))\s+\(?\s*"
-    r"(?P<column>(?:[\w$]+\.)?[\w$]+)\s*>=\s*"
-    r"'(?P<start>{{)\s*data_interval_start\s*(?P<filter>\|\s*(?:ds|ts)(?:_nodash)?)?\s*}}'"
-    r"\s+(?i:AND)\s+(?P=column)\s*<\s*"
-    r"'(?P<end>{{)\s*data_interval_end\s*(?(filter)(?P=filter))\s*}}'"
+    rf"(?P<column>(?:{_IDENTIFIER}\.)?{_IDENTIFIER})\s*(?:(?P<lower>>=)|<)\s*"
+    r"'(?P<first>{{)\s*data_interval_(?(lower)start|end)\s*"
+    rf"(?P<filter>{_FORMAT})?\s*"
+    r"}}'\s+(?i:AND)\s+(?P=column)\s*(?(lower)<|>=)\s*"
+    r"'(?P<second>{{)\s*data_interval_(?(lower)end|start)\s*(?(filter)(?P=filter))\s*}}'"
     r"\s*(?=$|[);]|(?i:AND|OR|GROUP|ORDER|LIMIT|HAVING|UNION)\b)"
 )
 
@@ -27,8 +34,8 @@ _WINDOW = re.compile(
 def windows(sql, start=1):
     for match in _WINDOW.finditer(sql):
         if match["column"]:
-            line = start + sql.count("\n", 0, match.start("start"))
-            end = start + sql.count("\n", 0, match.start("end"))
+            line = start + sql.count("\n", 0, match.start("first"))
+            end = start + sql.count("\n", 0, match.start("second"))
             yield line, end
 
 

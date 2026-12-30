@@ -210,7 +210,7 @@ def run(root, sources, fix):
     }
 
 
-def merge(items, tree, hits, ranges, dags):
+def merge(items, tree, hits, ranges, dags, single_owner):
     """Credit the native finding on overlap and append Ruff-only diagnostics."""
     imports = top_level(tree)
     native = {(hit["line"], hit["code"]): hit for hit in hits}
@@ -247,7 +247,7 @@ def merge(items, tree, hits, ranges, dags):
         targets = [
             d["dag_id"] for start, node, d in ranges if start <= line <= node.end_lineno
         ]
-        if not targets and (len(dags) == 1 or (line, name) in imports):
+        if not targets and (single_owner or (line, name) in imports):
             targets = [d["dag_id"] for d in dags]
         hits.append(
             {

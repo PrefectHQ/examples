@@ -19,14 +19,24 @@ def _string(node, values):
         text = ""
         for part in node.values:
             if isinstance(part, ast.FormattedValue):
-                if (
-                    part.conversion != -1
-                    or part.format_spec
-                    or not isinstance(part.value, ast.Name)
-                ):
+                if part.conversion != -1 or part.format_spec:
                     return None
                 part = part.value
-            value = _string(part, values)
+            if isinstance(part, ast.Call):
+                if not (
+                    isinstance(part.func, ast.Attribute)
+                    and part.func.attr == "lower"
+                    and isinstance(part.func.value, ast.Name)
+                    and not part.args
+                    and not part.keywords
+                ):
+                    return None
+                raw = values.get(part.func.value.id)
+                value = raw.lower() if raw is not None else None
+            elif isinstance(part, ast.Name | ast.Constant):
+                value = _string(part, values)
+            else:
+                return None
             if value is None or len(text) + len(value) > 250:
                 return None
             text += value
@@ -55,7 +65,7 @@ def _target(stmt):
         return stmt.target
 
 
-def _literals(root, path, module, sources):
+def _module_tree(root, path, module, sources):
     roots = {root, path.parent}
     roots.update(p for p in path.parents if p.name == "dags" and p.is_relative_to(root))
     source = Path(*module.split("."))
@@ -68,10 +78,16 @@ def _literals(root, path, module, sources):
         )
     )
     if len(matches) != 1 or path in matches:
-        return {}
+        return None
     try:
-        imported = ast.parse(matches.pop().read_text(encoding="utf-8-sig"))
+        return ast.parse(matches.pop().read_text(encoding="utf-8-sig"))
     except (UnicodeError, SyntaxError):
+        return None
+
+
+def _literals(root, path, module, sources):
+    imported = _module_tree(root, path, module, sources)
+    if imported is None:
         return {}
     bindings = _single_bindings(imported)
     return {
@@ -79,6 +95,136 @@ def _literals(root, path, module, sources):
         for s in imported.body
         if isinstance(name := _target(s), ast.Name) and name.id in bindings
     }
+
+
+def _constructor_id(tree, name, call):
+    """Trace a single direct self.dag_id assignment in a plain local class."""
+    if not tree or name not in _single_bindings(tree) or call.args:
+        return None
+    cls = next(
+        (s for s in tree.body if isinstance(s, ast.ClassDef) and s.name == name), None
+    )
+    if not cls or cls.bases or cls.keywords or cls.decorator_list:
+        return None
+    methods = [
+        s for s in cls.body if isinstance(s, ast.FunctionDef | ast.AsyncFunctionDef)
+    ]
+    if any(
+        s.name in {"__new__", "__getattribute__", "__setattr__", "dag_id"}
+        for s in methods
+    ):
+        return None
+    inits = [s for s in methods if s.name == "__init__"]
+    if len(inits) != 1 or inits[0].decorator_list:
+        return None
+    init = inits[0]
+    if not init.args.args or init.args.args[0].arg != "self":
+        return None
+    params = {p.arg for p in init.args.args[1:] + init.args.kwonlyargs}
+    supplied = {k.arg: _string(k.value, {}) for k in call.keywords if k.arg in params}
+    if any(k.arg is None for k in call.keywords):
+        return None
+    # Reject rebinding, conditional or repeated attribute writes and overrides.
+    writes = []
+    for node in ast.walk(init):
+        if (
+            isinstance(node, ast.Assign | ast.AnnAssign | ast.NamedExpr)
+            and isinstance(node.value, ast.Name)
+            and node.value.id == "self"
+            and not isinstance(_target(node), ast.Subscript)
+        ):
+            return None  # An alias can overwrite the ID without mentioning self.
+
+        if (
+            isinstance(node, ast.Name)
+            and isinstance(node.ctx, ast.Store | ast.Del)
+            and (node.id in supplied or node.id == "self")
+        ):
+            return None
+        if isinstance(
+            node, ast.Return | ast.Yield | ast.YieldFrom | ast.Import | ast.ImportFrom
+        ):
+            return None
+        if (
+            isinstance(node, ast.Attribute)
+            and isinstance(node.value, ast.Name)
+            and node.value.id == "self"
+        ):
+            if node.attr == "dag_id" and not isinstance(node.ctx, ast.Load):
+                writes.append(node)
+            if node.attr == "__dict__":
+                return None
+        if isinstance(node, ast.Call) and any(
+            isinstance(a, ast.Name) and a.id == "self" for a in ast.walk(node)
+        ):
+            return None
+    if len(writes) == 1:
+        for stmt in init.body:
+            if _target(stmt) is writes[0]:
+                return _string(stmt.value, supplied)
+    return None
+
+
+def _config_id(tree, root, path, sources, line, values):
+    """Accept only read-only dictionary keys or an immediately consumed config."""
+    stmt = next((s for s in tree.body if s.lineno == line), None)
+    arg = _id_expr(_dag_call(stmt))
+    if not isinstance(arg, ast.Attribute | ast.Subscript) or not isinstance(
+        arg.value, ast.Name
+    ):
+        return None
+    name = arg.value.id
+    single = _single_bindings(tree)
+    if name not in single:
+        return None
+    prior = tree.body[: tree.body.index(stmt)]
+    for index, assignment in enumerate(prior):
+        target = _target(assignment)
+        if not isinstance(target, ast.Name) or target.id != name:
+            continue
+        value = assignment.value
+        if isinstance(arg, ast.Subscript) and isinstance(value, ast.Dict):
+            key = _string(arg.slice, {})
+            keys = [_string(k, {}) for k in value.keys]
+            if None in keys or keys.count(key) != 1:
+                return None
+            reads = {
+                s.value
+                for s in ast.walk(tree)
+                if isinstance(s, ast.Subscript) and isinstance(s.ctx, ast.Load)
+            }
+            if any(
+                isinstance(s, ast.Name)
+                and s.id == name
+                and s not in reads
+                and s is not target
+                for s in ast.walk(tree)
+            ):
+                return None
+            return _string(value.values[keys.index(key)], values)
+        if not (
+            isinstance(arg, ast.Attribute)
+            and arg.attr == "dag_id"
+            and assignment is prior[-1]
+            and isinstance(value, ast.Call)
+            and isinstance(value.func, ast.Name)
+            and value.func.id in single
+        ):
+            return None
+        cls = value.func.id
+        for source in prior[:index]:
+            if isinstance(source, ast.ClassDef) and source.name == cls:
+                return _constructor_id(tree, cls, value)
+            if (
+                isinstance(source, ast.ImportFrom)
+                and source.module
+                and not source.level
+            ):
+                for alias in source.names:
+                    if (alias.asname or alias.name) == cls:
+                        module = _module_tree(root, path, source.module, sources)
+                        return _constructor_id(module, alias.name, value)
+    return None
 
 
 def _values(tree, root, path, sources, before):
@@ -96,17 +242,40 @@ def _values(tree, root, path, sources, before):
     modules = {n.id for n in reads} - {
         n.id for n in ast.walk(tree) if isinstance(n, ast.Name) and n not in reads
     }
+    has_os = False
     for stmt in tree.body:
         if stmt.lineno >= before:
             break
         target = _target(stmt)
         if isinstance(target, ast.Name) and target.id in single:
             known[target.id] = _string(stmt.value, known)
+            # Recognize the basename idiom in annotated assignments and names
+            # reused inside f-strings. Never execute a path operation from a DAG.
+            if (
+                has_os
+                and isinstance(stmt.value, ast.Call)
+                and ast.unparse(stmt.value)
+                in {
+                    "os.path.basename(__file__).replace('.py', '')",
+                    "os.path.basename(__file__).replace('.pyc', '').replace('.py', '')",
+                }
+                and not any(
+                    isinstance(n, ast.Name)
+                    and n.id == "__file__"
+                    and not isinstance(n.ctx, ast.Load)
+                    for n in ast.walk(tree)
+                )
+            ):
+                known[target.id] = path.name.replace(".pyc", "").replace(".py", "")
         if isinstance(stmt, ast.ImportFrom) and not stmt.level and stmt.module:
             package = stmt.module
             literals = _literals(root, path, package, sources)
         elif isinstance(stmt, ast.Import):
             package, literals = "", {}
+            if "os" in single and any(
+                a.name == "os" and not a.asname for a in stmt.names
+            ):
+                has_os = True
         else:
             continue
         for alias in stmt.names:
@@ -159,7 +328,9 @@ def _fallback_id(tree, unit):
                 not isinstance(arg.value, str) or arg.value == unit["dag_id"]
             ):
                 return False
-            return node in tree.body and node.name == unit["dag_id"]
+            # A decorator in a runtime loop can register a different ID
+            # for each config. Its Python function name is not a fallback ID.
+            return node.name == unit["dag_id"]
         if isinstance(arg, ast.Constant):
             continue
         name = (
@@ -172,6 +343,57 @@ def _fallback_id(tree, unit):
     return False
 
 
+def _loop_items(tree, loop):
+    # After the context block only allow unconditional task declarations
+    # bound to that DAG, and dependency edges between them.
+    for stmt in loop.body[1:]:
+        if (
+            isinstance(stmt, ast.Expr)
+            and isinstance(stmt.value, ast.BinOp)
+            and isinstance(stmt.value.op, ast.LShift | ast.RShift)
+        ):
+            continue
+        owner = loop.body[0].items[0].optional_vars
+        if not (
+            isinstance(owner, ast.Name)
+            and isinstance(_target(stmt), ast.Name)
+            and isinstance(stmt.value, ast.Call)
+            and any(
+                k.arg == "dag"
+                and isinstance(k.value, ast.Name)
+                and k.value.id == owner.id
+                for k in stmt.value.keywords
+            )
+        ):
+            return []
+    if isinstance(loop.iter, ast.List | ast.Tuple):
+        return loop.iter.elts
+    if not isinstance(loop.iter, ast.Name):
+        return []
+    # A named list can be changed through an alias or a method. Accept
+    # only one assignment followed by exactly one use, as the iterable.
+    name = loop.iter.id
+    if name not in _single_bindings(tree) or any(
+        isinstance(n, ast.Name)
+        and n.id == name
+        and isinstance(n.ctx, ast.Load)
+        and n is not loop.iter
+        for n in ast.walk(tree)
+    ):
+        return []
+    for stmt in tree.body:
+        if stmt is loop:
+            break
+        target = _target(stmt)
+        if (
+            isinstance(target, ast.Name)
+            and target.id == name
+            and isinstance(stmt.value, ast.List | ast.Tuple)
+        ):
+            return stmt.value.elts
+    return []
+
+
 def _resolve(tree, line, values):
     for stmt in tree.body:
         if stmt.lineno == line:
@@ -179,10 +401,9 @@ def _resolve(tree, line, values):
         if not (
             isinstance(stmt, ast.For)
             and isinstance(stmt.target, ast.Name)
-            and isinstance(stmt.iter, ast.Tuple | ast.List)
-            and len(stmt.body) == 1
             and stmt.body[0].lineno == line
             and isinstance(stmt.body[0], ast.With)
+            and len(stmt.body[0].items) == 1
             and not any(
                 isinstance(
                     node,
@@ -197,14 +418,15 @@ def _resolve(tree, line, values):
                     | ast.comprehension
                     | ast.BoolOp,
                 )
-                for node in ast.walk(stmt.body[0])
+                for child in stmt.body
+                for node in ast.walk(child)
             )
         ):
             continue
         arg = _id_expr(_dag_call(stmt.body[0]))
         ids = [
             _string(arg, {**values, stmt.target.id: _string(item, {})})
-            for item in stmt.iter.elts
+            for item in _loop_items(tree, stmt)
         ]
         if len(set(ids)) == len(ids):
             return ids
@@ -238,6 +460,8 @@ def resolve_ids(root, sources, manifest):
                 continue
             values = _values(tree, root, path, paths, unit["line"])
             ids = _resolve(tree, unit["line"], values)
+            if ids == [None]:
+                ids = [_config_id(tree, root, path, paths, unit["line"], values)]
             if ids and all(name and "PLACEHOLDER" not in name for name in ids):
                 resolved[key] = ids
     # Deployment templates can repeat the same literal placeholder in dozens

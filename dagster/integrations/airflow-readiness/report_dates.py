@@ -1,13 +1,44 @@
-"""Link cron workflows to calendar-day reads and potentially empty SQL windows."""
+"""Link scheduled workflows to date reads and potentially empty SQL windows."""
 
 import ast
+import re
 from collections import Counter, defaultdict
 from pathlib import Path
 
-from checks import context_key
+from checks import context_key, dag_calls
 from legacy_checks import dotted, imported_calls
 from runtime_checks import _body
 from sql_windows import OPERATORS, query, windows
+from task_windows import task_windows
+from workflow_inventory import _string, _values
+
+
+def _named_cron(tree, node, root, path, sources):
+    """Resolve a schedule constant like 'from policy import CYCLE' statically."""
+    # Only a top-level DAG can use the module bindings without local shadowing.
+    if node not in tree.body:
+        return False
+    calls = dag_calls(node)
+    if len(calls) != 1 or not isinstance(calls[0], ast.Call):
+        return False
+    fields = [
+        kw.value
+        for kw in calls[0].keywords
+        if kw.arg in {"schedule", "schedule_interval"}
+    ]
+    if len(fields) != 1 or not isinstance(fields[0], (ast.Name, ast.Attribute)):
+        return False
+    value = _string(fields[0], _values(tree, root, path, sources, node.lineno))
+    if not value:
+        return False
+    return value in {
+        "@hourly",
+        "@daily",
+        "@weekly",
+        "@monthly",
+        "@quarterly",
+        "@yearly",
+    } or bool(re.fullmatch(r"[\d*/,-]+(?:[ \t]+[\w*/?,#-]+){4}", value.strip()))
 
 
 def _day_reads(tree):
@@ -78,14 +109,29 @@ class ReportDates:
         if "data_interval_start" in source:
             self.sql_files[path] = {line for line, _ in windows(source)}
 
-    def record(self, path, tree, ranges):
+    def record(self, path, tree, ranges, durations):
         for name, line in _day_reads(tree):
             self.reads[path, name].add(line)
         # One literal factory loop can expand to multiple DAGs on the same node.
         owners = defaultdict(set)
+        duration_ids = {dag_id for _, _, ids in durations for dag_id in ids}
+        cron_ids = set()
         for _, node, dag in ranges:
-            if dag["schedule"]["kind"] == "cron":
+            kind = dag["schedule"]["kind"]
+            if kind == "cron" or (
+                kind == "expression"
+                and _named_cron(tree, node, self.root, path, self.sources)
+            ):
+                # Use the same classification for inline template checks.
+                # These dictionaries are copies, separate from the planner.
+                if kind == "expression":
+                    dag["schedule"] = {"kind": "cron"}
+                cron_ids.add(dag["dag_id"])
                 owners[node].add(dag["dag_id"])
+            elif dag["dag_id"] in duration_ids:
+                owners[node].add(dag["dag_id"])
+        for line, dag_id in task_windows(tree, ranges, owners):
+            self.windows[path, line].add(dag_id)
         calls = defaultdict(set)
         for node, ids in owners.items():
             for call in ast.walk(node):
@@ -120,8 +166,8 @@ class ReportDates:
             matches = self.sources.intersection(base / source for base in roots)
             if len(matches) == 1:
                 helper = matches.pop()
-                if helper != path:
-                    self.callers[helper, task].update(calls[call])
+                if helper != path and (cron := calls[call] & cron_ids):
+                    self.callers[helper, task].update(cron)
 
         return inline
 

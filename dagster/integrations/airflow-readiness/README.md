@@ -132,7 +132,18 @@ The top-level `ruff` object records the version, file count and changed paths.
 The checker reads source code without importing your project. It can recover
 IDs from simple string constants, unambiguous imports, f-strings and short
 loops such as `for region in ("east", "west")` with `DAG(dag_id=f"sales_{region}")`.
-Check the IDs and task counts against the workflows Airflow actually loads.
+It also recognizes some IDs from read-only string dictionaries, named lists,
+filename expressions and simple configuration classes that assign a literal or
+formatted string to `self.dag_id`. The checker never instantiates the class.
+
+A project can contain a mix of recognized and unrecognized declarations.
+For example, if one file uses `DAG` and another imports it as `Workflow`, the
+planner can miss the second declaration. When the checker can trace the
+import, it reports the missing declaration with its file and line, leaves
+it unscored and returns exit code 2. Compare the IDs and task counts with
+the workflows Airflow actually loads. A scan with no warnings can still
+miss workflows built at runtime. A function name from a loop over external
+configuration is not enough to identify the registered workflow.
 
 Some projects call a shared Python function to build workflows at runtime.
 The terminal shows a sample of these calls. The `factory_calls` list in
@@ -161,13 +172,23 @@ time before and after upgrading.
 
 - `empty-window` flags this pattern on a single column in a literal query or
   a relative SQL file used by a recognized SQL operator. The warning names
-  the linked cron workflows. Computed SQL and custom operators can be missed.
+  linked workflows with a bare duration or cron schedule, including some
+  cron strings imported from local files. Both bounds can use the same
+  simple formatting, such as `.isoformat()` or `.strftime("%Y-%m-%d")`.
+  For simple Python tasks it can also follow both interval arguments to
+  a SQL f-string passed to a database client. Parameter maps, conversions
+  in other helpers, ambiguous imports and custom operators can be missed.
+  A separate `delta-schedule` review concerns when the workflow runs.
+  Verify both the trigger time and the rows returned by the query.
 - `request-window` flags paired start and end parameters in literal cron
   configurations for API requests. Inspect how the API treats equal bounds.
   The checker leaves the finding unscored because the caller can build
   workflows dynamically.
 
 Both warnings require review. Neither rule changes your schedule or data.
+The checker excludes dates used only in recognized Slack message literals
+from the cron business-date review. Manual runs can still fail if those
+messages refer to a missing date key.
 
 ### Can the right cadence still produce the wrong date?
 
