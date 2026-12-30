@@ -2,10 +2,12 @@
 
 import math
 import re
-from collections import Counter
+from collections import Counter, defaultdict
+
+from deleted_docs.corpus import blob_id
 
 Key = tuple[str, int]  # relative page path, zero-based chunk number
-Index = dict[Key, list[str]]
+Index = dict[Key, str]  # exact Markdown, not lossy search terms
 CHUNK_SIZE = 120
 TOP_K = 5
 STOP = set(
@@ -14,26 +16,49 @@ STOP = set(
 
 
 def words(text: str) -> list[str]:
-    return re.findall(r"[a-z0-9]+", text.lower())
+    return [m.group().lower() for m in WORD.finditer(text)]
+
+
+WORD = re.compile(r"[A-Za-z0-9]+")
+HEADER = re.compile(r"\A---\n.*?\n---\n", re.S)
 
 
 def build(pages: dict[str, str]) -> Index:
+    """Keep the original text, including headings and bytes between search terms."""
     index = {}
     for path, markdown in pages.items():
-        body = re.sub(r"\A---\n.*?\n---\n", "", markdown, count=1, flags=re.S)
-        tokens = words(body)
-        for start in range(0, len(tokens), CHUNK_SIZE):
-            index[path, start // CHUNK_SIZE] = tokens[start : start + CHUNK_SIZE]
+        header = HEADER.match(markdown)
+        start = ordinal = 0
+        for i, match in enumerate(
+            WORD.finditer(markdown, header.end() if header else 0)
+        ):
+            if i and i % CHUNK_SIZE == 0:
+                index[path, ordinal] = markdown[start : match.start()]
+                start = match.start()
+                ordinal += 1
+        index[path, ordinal] = markdown[start:]
     return index
 
 
-def update_only(previous: Index, pages: dict[str, str]) -> Index:
-    """Replace each incoming page in full, even when it got shorter.
+def versions(index: Index) -> dict[str, str]:
+    pieces = defaultdict(list)
+    for (path, _), text in sorted(index.items()):
+        pieces[path].append(text)
+    return {path: blob_id("".join(parts)) for path, parts in pieces.items()}
 
-    This common incremental update has no instructions for missing pages.
-    """
-    untouched = {key: value for key, value in previous.items() if key[0] not in pages}
-    return untouched | build(pages)
+
+def update_only(previous: Index, pages: dict[str, str]) -> Index:
+    """Rechunk only new or edited pages. Handle deletions during reconciliation."""
+    known = versions(previous)
+    delta = {p: text for p, text in pages.items() if known.get(p) != blob_id(text)}
+    keep = {key: text for key, text in previous.items() if key[0] not in delta}
+    return keep | build(delta)
+
+
+def verified_view(index: Index, expected: dict[str, str]) -> Index:
+    """While a repair is pending, withhold only removed and outdated pages."""
+    known = versions(index)
+    return {k: v for k, v in index.items() if known[k[0]] == expected.get(k[0])}
 
 
 def search(index: Index, question: str) -> list[Key]:
@@ -41,15 +66,21 @@ def search(index: Index, question: str) -> list[Key]:
     if not index:
         return []
     k1, b = 1.2, 0.75
-    size = len(index)
-    average = sum(map(len, index.values())) / size
-    frequency = Counter(word for chunk in index.values() for word in set(chunk))
+    terms = {
+        key: words(HEADER.sub("", text, count=1) if key[1] == 0 else text)
+        for key, text in index.items()
+    }
+    size = len(terms)
+    average = sum(map(len, terms.values())) / size
+    if not average:
+        return []
+    frequency = Counter(word for chunk in terms.values() for word in set(chunk))
     weights = {
         word: math.log1p((size - frequency[word] + 0.5) / (frequency[word] + 0.5))
         for word in sorted(set(words(question)) - STOP)
     }
     scores = {}
-    for key, chunk in index.items():
+    for key, chunk in terms.items():
         counts = Counter(chunk)
         norm = k1 * (1 - b + b * len(chunk) / average)
         score = sum(

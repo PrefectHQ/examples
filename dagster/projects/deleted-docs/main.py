@@ -5,6 +5,7 @@ import json
 
 from deleted_docs.benchmark import run
 from deleted_docs.questions import CURRENT, TUTORIAL
+from deleted_docs.recovery import replay_recovery
 
 
 def main():
@@ -12,7 +13,29 @@ def main():
     parser.add_argument(
         "--json", action="store_true", help="Include every ranked hit and check result"
     )
+    parser.add_argument(
+        "--recovery",
+        action="store_true",
+        help="Drive three local sensor ticks through a partial import, repair and unchanged poll",
+    )
     args = parser.parse_args()
+    if args.recovery:
+        rows = replay_recovery()
+        if args.json:
+            print(json.dumps(rows, indent=2))
+        else:
+            print("Import             Publication   Pages available")
+            for name, row in zip(
+                ("Missing page", "Corrected feed", "Unchanged"), rows, strict=True
+            ):
+                print(f"{name:<19}{row['status']:<14}{row.get('available','-')}")
+            print(
+                "The first import lost reference.md. The reader kept only verified pages."
+            )
+            print(
+                f"Repair updated {len(rows[1]['updated'])}, removed {len(rows[1]['removed'])} and reused {rows[1]['reused']} pages."
+            )
+        return
     report = run()
     if args.json:
         print(json.dumps(report, indent=2))
@@ -35,7 +58,7 @@ def main():
             f"{row['matching_targets']}/{len(CURRENT)}"
         )
     print(
-        "\nMatching targets require the same page, chunk position and tokens as a clean rebuild."
+        "\nMatching targets require the same page, chunk position and exact Markdown as a clean rebuild."
     )
     print("\nRanks of deleted passages in the update-only results")
     for query in report["results"]["Update only"]["queries"]:
