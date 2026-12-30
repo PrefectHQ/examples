@@ -3,7 +3,7 @@
 Examples for [Dagster](https://docs.dagster.io) and Dagster+.
 
 Should you move to Dagster or upgrade to Airflow 3?
-The [Dagster Migration Checker](integrations/airflow-readiness/)
+The [Airflow to Dagster Migration Checker](integrations/airflow-readiness/)
 estimates the work to move each DAG to Dagster, flags upgrade risks and
 suggests what to verify before switching.
 

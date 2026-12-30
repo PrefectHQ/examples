@@ -24,7 +24,7 @@ examples:
 - slug: airflow-readiness
   path: dagster/integrations/airflow-readiness
   kind: folder
-  title: Dagster Migration Checker
+  title: Airflow to Dagster Migration Checker
   description: Estimate the effort to move each Airflow DAG to Dagster, flag Airflow 3 upgrade risks and see what to verify in a Dagster pilot.
   product:
   - dagster
