@@ -1,0 +1,51 @@
+== extract_orders 2026-12-01
+{taskinstance.py:361} INFO - Marking task as SUCCESS. dag_id=extract_orders, task_id=fetch, run_id=manual__2026-12-01T00:00:00+00:00, execution_date=20261201T000000, start_date=, end_date=20261230T180
+{taskinstance.py:361} INFO - Marking task as SUCCESS. dag_id=extract_orders, task_id=write_landing_file, run_id=manual__2026-12-01T00:00:00+00:00, execution_date=20261201T000000, start_date=, end_date
+{taskinstance.py:361} INFO - Marking task as SUCCESS. dag_id=extract_orders, task_id=log_summary, run_id=manual__2026-12-01T00:00:00+00:00, execution_date=20261201T000000, start_date=, end_date=202612
+{dagrun.py:905} INFO - DagRun Finished: dag_id=extract_orders, execution_date=2026-12-01 00:00:00+00:00, run_id=manual__2026-12-01T00:00:00+00:00, run_start_date=2026-12-01 00:00:00+00:00, run_end_dat
+== ingest_orders 2026-12-01
+{taskinstance.py:361} INFO - Marking task as SUCCESS. dag_id=ingest_orders, task_id=wait_for_landing_file, run_id=manual__2026-12-01T00:00:00+00:00, execution_date=20261201T000000, start_date=, end_da
+{taskinstance.py:361} INFO - Marking task as SUCCESS. dag_id=ingest_orders, task_id=load_to_duckdb, run_id=manual__2026-12-01T00:00:00+00:00, execution_date=20261201T000000, start_date=, end_date=2026
+{taskinstance.py:361} INFO - Marking task as SUCCESS. dag_id=ingest_orders, task_id=announce_load, run_id=manual__2026-12-01T00:00:00+00:00, execution_date=20261201T000000, start_date=, end_date=20261
+{dagrun.py:905} INFO - DagRun Finished: dag_id=ingest_orders, execution_date=2026-12-01 00:00:00+00:00, run_id=manual__2026-12-01T00:00:00+00:00, run_start_date=2026-12-01 00:00:00+00:00, run_end_date
+== daily_sql_report 2026-12-01
+{taskinstance.py:361} INFO - Marking task as SUCCESS. dag_id=daily_sql_report, task_id=stage.create_tables, run_id=manual__2026-12-01T00:00:00+00:00, execution_date=20261201T000000, start_date=, end_d
+{taskinstance.py:361} INFO - Marking task as SUCCESS. dag_id=daily_sql_report, task_id=stage.record_window, run_id=manual__2026-12-01T00:00:00+00:00, execution_date=20261201T000000, start_date=, end_d
+{taskinstance.py:361} INFO - Marking task as SUCCESS. dag_id=daily_sql_report, task_id=stage.load_orders, run_id=manual__2026-12-01T00:00:00+00:00, execution_date=20261201T000000, start_date=, end_dat
+{taskinstance.py:361} INFO - Marking task as SUCCESS. dag_id=daily_sql_report, task_id=summarize_day, run_id=manual__2026-12-01T00:00:00+00:00, execution_date=20261201T000000, start_date=, end_date=20
+{dagrun.py:905} INFO - DagRun Finished: dag_id=daily_sql_report, execution_date=2026-12-01 00:00:00+00:00, run_id=manual__2026-12-01T00:00:00+00:00, run_start_date=2026-12-01 00:00:00+00:00, run_end_d
+== region_fanout 2026-12-01
+{taskinstance.py:361} INFO - Marking task as SUCCESS. dag_id=region_fanout, task_id=list_regions, run_id=manual__2026-12-01T00:00:00+00:00, execution_date=20261201T000000, start_date=, end_date=202612
+{taskinstance.py:361} INFO - Marking task as SUCCESS. dag_id=region_fanout, task_id=top_sku, run_id=manual__2026-12-01T00:00:00+00:00, map_index=2, execution_date=20261201T000000, start_date=, end_dat
+{taskinstance.py:361} INFO - Marking task as SUCCESS. dag_id=region_fanout, task_id=top_sku, run_id=manual__2026-12-01T00:00:00+00:00, map_index=1, execution_date=20261201T000000, start_date=, end_dat
+{taskinstance.py:361} INFO - Marking task as SUCCESS. dag_id=region_fanout, task_id=top_sku, run_id=manual__2026-12-01T00:00:00+00:00, map_index=0, execution_date=20261201T000000, start_date=, end_dat
+{taskinstance.py:361} INFO - Marking task as SUCCESS. dag_id=region_fanout, task_id=score_region, run_id=manual__2026-12-01T00:00:00+00:00, map_index=2, execution_date=20261201T000000, start_date=, en
+{taskinstance.py:361} INFO - Marking task as SUCCESS. dag_id=region_fanout, task_id=score_region, run_id=manual__2026-12-01T00:00:00+00:00, map_index=0, execution_date=20261201T000000, start_date=, en
+{taskinstance.py:361} INFO - Marking task as SUCCESS. dag_id=region_fanout, task_id=score_region, run_id=manual__2026-12-01T00:00:00+00:00, map_index=1, execution_date=20261201T000000, start_date=, en
+{taskinstance.py:361} INFO - Marking task as SUCCESS. dag_id=region_fanout, task_id=summarize, run_id=manual__2026-12-01T00:00:00+00:00, execution_date=20261201T000000, start_date=, end_date=20261230T
+{dagrun.py:905} INFO - DagRun Finished: dag_id=region_fanout, execution_date=2026-12-01 00:00:00+00:00, run_id=manual__2026-12-01T00:00:00+00:00, run_start_date=2026-12-01 00:00:00+00:00, run_end_date
+== export_orders_eu 2026-12-01
+{taskinstance.py:361} INFO - Marking task as SUCCESS. dag_id=export_orders_eu, task_id=export_region, run_id=manual__2026-12-01T00:00:00+00:00, execution_date=20261201T000000, start_date=, end_date=20
+{taskinstance.py:361} INFO - Marking task as SUCCESS. dag_id=export_orders_eu, task_id=notify_partner, run_id=manual__2026-12-01T00:00:00+00:00, execution_date=20261201T000000, start_date=, end_date=2
+{dagrun.py:905} INFO - DagRun Finished: dag_id=export_orders_eu, execution_date=2026-12-01 00:00:00+00:00, run_id=manual__2026-12-01T00:00:00+00:00, run_start_date=2026-12-01 00:00:00+00:00, run_end_d
+== export_orders_us 2026-12-01
+{taskinstance.py:361} INFO - Marking task as SUCCESS. dag_id=export_orders_us, task_id=export_region, run_id=manual__2026-12-01T00:00:00+00:00, execution_date=20261201T000000, start_date=, end_date=20
+{taskinstance.py:361} INFO - Marking task as SUCCESS. dag_id=export_orders_us, task_id=notify_partner, run_id=manual__2026-12-01T00:00:00+00:00, execution_date=20261201T000000, start_date=, end_date=2
+{dagrun.py:905} INFO - DagRun Finished: dag_id=export_orders_us, execution_date=2026-12-01 00:00:00+00:00, run_id=manual__2026-12-01T00:00:00+00:00, run_start_date=2026-12-01 00:00:00+00:00, run_end_d
+== transform_orders (asset-triggered)
+{taskinstance.py:361} INFO - Marking task as SUCCESS. dag_id=transform_orders, task_id=clean_orders, run_id=manual__2026-12-30T18:05:15.586647+00:00, execution_date=20261230T180515, start_date=, end_d
+{taskinstance.py:361} INFO - Marking task as SUCCESS. dag_id=transform_orders, task_id=build_daily_revenue, run_id=manual__2026-12-30T18:05:15.586647+00:00, execution_date=20261230T180515, start_date=
+{taskinstance.py:361} INFO - Marking task as SUCCESS. dag_id=transform_orders, task_id=build_customer_ltv, run_id=manual__2026-12-30T18:05:15.586647+00:00, execution_date=20261230T180515, start_date=,
+{dagrun.py:905} INFO - DagRun Finished: dag_id=transform_orders, execution_date=2026-12-30 18:05:15.586647+00:00, run_id=manual__2026-12-30T18:05:15.586647+00:00, run_start_date=2026-12-30 18:05:15.58
+== revenue_report (asset-triggered)
+{taskinstance.py:361} INFO - Marking task as SUCCESS. dag_id=revenue_report, task_id=check_revenue_threshold, run_id=manual__2026-12-30T18:05:18.018154+00:00, execution_date=20261230T180518, start_dat
+{taskinstance.py:361} INFO - Marking task as SUCCESS. dag_id=revenue_report, task_id=write_report, run_id=manual__2026-12-30T18:05:18.018154+00:00, execution_date=20261230T180518, start_date=, end_dat
+{dagrun.py:905} INFO - DagRun Finished: dag_id=revenue_report, execution_date=2026-12-30 18:05:18.018154+00:00, run_id=manual__2026-12-30T18:05:18.018154+00:00, run_start_date=2026-12-30 18:05:18.0181
+== warehouse_audit (asset-triggered)
+{taskinstance.py:1242} INFO - Marking task as FAILED. dag_id=warehouse_audit, task_id=probe_partner_feed, run_id=manual__2026-12-30T18:05:20.425886+00:00, execution_date=20261230T180520, start_date=, 
+{taskinstance.py:361} INFO - Marking task as SUCCESS. dag_id=warehouse_audit, task_id=describe_warehouse, run_id=manual__2026-12-30T18:05:20.425886+00:00, execution_date=20261230T180520, start_date=, 
+{taskinstance.py:361} INFO - Marking task as SUCCESS. dag_id=warehouse_audit, task_id=read_config, run_id=manual__2026-12-30T18:05:20.425886+00:00, execution_date=20261230T180520, start_date=, end_dat
+{taskinstance.py:361} INFO - Marking task as SUCCESS. dag_id=warehouse_audit, task_id=count_paid_orders, run_id=manual__2026-12-30T18:05:20.425886+00:00, execution_date=20261230T180520, start_date=, e
+{taskinstance.py:361} INFO - Marking task as SUCCESS. dag_id=warehouse_audit, task_id=count_raw_orders, run_id=manual__2026-12-30T18:05:20.425886+00:00, execution_date=20261230T180520, start_date=, en
+{taskinstance.py:361} INFO - Marking task as SUCCESS. dag_id=warehouse_audit, task_id=publish_audit, run_id=manual__2026-12-30T18:05:20.425886+00:00, execution_date=20261230T180520, start_date=, end_d
+{dagrun.py:905} INFO - DagRun Finished: dag_id=warehouse_audit, execution_date=2026-12-30 18:05:20.425886+00:00, run_id=manual__2026-12-30T18:05:20.425886+00:00, run_start_date=2026-12-30 18:05:20.425

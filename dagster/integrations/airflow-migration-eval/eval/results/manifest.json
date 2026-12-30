@@ -1,0 +1,1865 @@
+{
+  "version": 1,
+  "root": "<estate>",
+  "units": [
+    {
+      "id": "A001",
+      "kind": "dag",
+      "dag_id": "daily_sql_report",
+      "file": "dags/daily_sql_report.py",
+      "line": 37,
+      "schedule": {
+        "kind": "cron",
+        "raw": "@daily",
+        "cron": "0 0 * * *"
+      },
+      "catchup": false,
+      "max_active_runs": null,
+      "tags": [
+        "ecommerce",
+        "sql"
+      ],
+      "default_args": {
+        "owner": "analytics",
+        "retries": 1,
+        "retry_delay": "pendulum.duration(seconds=10)"
+      },
+      "edges": [
+        [
+          "stage.create_tables",
+          "stage.load_orders"
+        ],
+        [
+          "stage.create_tables",
+          "stage.record_window"
+        ]
+      ],
+      "dynamic_dag_id": false,
+      "factory": null,
+      "signals": {
+        "airflow_connection": 1,
+        "callback": 1,
+        "task_group": 1,
+        "connection_id": 3,
+        "trigger_rule": 1
+      },
+      "task_ids": [
+        "stage.create_tables",
+        "stage.load_orders",
+        "stage.record_window",
+        "summarize_day"
+      ],
+      "task_classes": {
+        "JUDG": 3,
+        "MECH": 1
+      },
+      "classification": "JUDG",
+      "classification_reason": "Airflow Variables/Connections: map to env vars, secrets and resources (Phase 5); tasks: 3 JUDG, 1 MECH",
+      "status": "pending",
+      "evidence": "",
+      "reason": "",
+      "target": {
+        "jobs": [
+          "daily_sql_report"
+        ],
+        "schedules": [
+          {
+            "name": "daily_sql_report_schedule",
+            "cron": "0 0 * * *"
+          }
+        ]
+      },
+      "route": "converter"
+    },
+    {
+      "id": "A002",
+      "kind": "task",
+      "dag_id": "daily_sql_report",
+      "task_id": "stage.create_tables",
+      "file": "dags/daily_sql_report.py",
+      "line": 48,
+      "operator": "SQLExecuteQueryOperator",
+      "style": "operator",
+      "pool": null,
+      "retries": null,
+      "trigger_rule": null,
+      "mapped": false,
+      "dynamic_id": false,
+      "in_loop": false,
+      "implicit_xcom": false,
+      "upstream": [],
+      "outlets": "",
+      "inlets": "",
+      "signals": {
+        "airflow_connection": 1,
+        "callback": 1,
+        "task_group": 1,
+        "connection_id": 3,
+        "trigger_rule": 1
+      },
+      "classification": "JUDG",
+      "classification_reason": "SQL operator: check registry/official integration for the warehouse",
+      "status": "pending",
+      "evidence": "",
+      "reason": "",
+      "target": {
+        "assets": [
+          "daily_sql_report/stage/create_tables"
+        ],
+        "deps": {
+          "daily_sql_report/stage/create_tables": []
+        }
+      },
+      "route": "converter"
+    },
+    {
+      "id": "A003",
+      "kind": "task",
+      "dag_id": "daily_sql_report",
+      "task_id": "stage.record_window",
+      "file": "dags/daily_sql_report.py",
+      "line": 49,
+      "operator": "SQLExecuteQueryOperator",
+      "style": "operator",
+      "pool": null,
+      "retries": null,
+      "trigger_rule": null,
+      "mapped": false,
+      "dynamic_id": false,
+      "in_loop": false,
+      "implicit_xcom": false,
+      "upstream": [
+        "stage.create_tables"
+      ],
+      "outlets": "",
+      "inlets": "",
+      "signals": {
+        "airflow_connection": 1,
+        "callback": 1,
+        "task_group": 1,
+        "connection_id": 3,
+        "trigger_rule": 1
+      },
+      "classification": "JUDG",
+      "classification_reason": "SQL operator: check registry/official integration for the warehouse",
+      "status": "pending",
+      "evidence": "",
+      "reason": "",
+      "target": {
+        "assets": [
+          "daily_sql_report/stage/record_window"
+        ],
+        "deps": {
+          "daily_sql_report/stage/record_window": [
+            "daily_sql_report/stage/create_tables"
+          ]
+        }
+      },
+      "route": "converter"
+    },
+    {
+      "id": "A004",
+      "kind": "task",
+      "dag_id": "daily_sql_report",
+      "task_id": "stage.load_orders",
+      "file": "dags/daily_sql_report.py",
+      "line": 50,
+      "operator": "PythonOperator",
+      "style": "operator",
+      "pool": null,
+      "retries": null,
+      "trigger_rule": null,
+      "mapped": false,
+      "dynamic_id": false,
+      "in_loop": false,
+      "implicit_xcom": false,
+      "upstream": [
+        "stage.create_tables"
+      ],
+      "outlets": "",
+      "inlets": "",
+      "signals": {
+        "airflow_connection": 1,
+        "callback": 1,
+        "task_group": 1,
+        "connection_id": 3,
+        "trigger_rule": 1
+      },
+      "classification": "MECH",
+      "classification_reason": "python callable: asset or op running the same function",
+      "status": "complete",
+      "evidence": "gates 1-2 passed (definitions load and match the plan)",
+      "reason": "",
+      "target": {
+        "assets": [
+          "daily_sql_report/stage/load_orders"
+        ],
+        "deps": {
+          "daily_sql_report/stage/load_orders": [
+            "daily_sql_report/stage/create_tables"
+          ]
+        }
+      },
+      "route": "converter"
+    },
+    {
+      "id": "A005",
+      "kind": "task",
+      "dag_id": "daily_sql_report",
+      "task_id": "summarize_day",
+      "file": "dags/daily_sql_report.py",
+      "line": 53,
+      "operator": "SQLExecuteQueryOperator",
+      "style": "operator",
+      "pool": null,
+      "retries": null,
+      "trigger_rule": "none_failed",
+      "mapped": false,
+      "dynamic_id": false,
+      "in_loop": false,
+      "implicit_xcom": false,
+      "upstream": [],
+      "outlets": "",
+      "inlets": "",
+      "signals": {
+        "airflow_connection": 1,
+        "callback": 1,
+        "task_group": 1,
+        "connection_id": 3,
+        "trigger_rule": 1
+      },
+      "classification": "JUDG",
+      "classification_reason": "SQL operator: check registry/official integration for the warehouse; trigger_rule=none_failed: no direct equivalent; model with checks, hooks or automation conditions",
+      "status": "pending",
+      "evidence": "",
+      "reason": "",
+      "target": {
+        "assets": [
+          "daily_sql_report/summarize_day"
+        ],
+        "deps": {
+          "daily_sql_report/summarize_day": [
+            "daily_sql_report/stage/load_orders",
+            "daily_sql_report/stage/record_window"
+          ]
+        }
+      },
+      "route": "converter"
+    },
+    {
+      "id": "A006",
+      "kind": "dag",
+      "dag_id": "extract_orders",
+      "file": "dags/extract_orders.py",
+      "line": 26,
+      "schedule": {
+        "kind": "cron",
+        "raw": "@daily",
+        "cron": "0 0 * * *"
+      },
+      "catchup": false,
+      "max_active_runs": null,
+      "tags": [
+        "ecommerce",
+        "extract"
+      ],
+      "default_args": {
+        "retries": 2,
+        "retry_delay": "timedelta(seconds=10)",
+        "owner": "data-eng"
+      },
+      "edges": [
+        [
+          "fetch",
+          "write_landing_file"
+        ],
+        [
+          "write_landing_file",
+          "log_summary"
+        ]
+      ],
+      "dynamic_dag_id": false,
+      "factory": null,
+      "signals": {
+        "airflow_variable": 1
+      },
+      "task_ids": [
+        "fetch",
+        "log_summary",
+        "write_landing_file"
+      ],
+      "task_classes": {
+        "MECH": 1,
+        "JUDG": 2
+      },
+      "classification": "JUDG",
+      "classification_reason": "Airflow Variables/Connections: map to env vars, secrets and resources (Phase 5); tasks: 2 JUDG, 1 MECH",
+      "status": "pending",
+      "evidence": "",
+      "reason": "",
+      "target": {
+        "jobs": [
+          "extract_orders"
+        ],
+        "schedules": [
+          {
+            "name": "extract_orders_schedule",
+            "cron": "0 0 * * *"
+          }
+        ]
+      },
+      "route": "converter"
+    },
+    {
+      "id": "A007",
+      "kind": "task",
+      "dag_id": "extract_orders",
+      "task_id": "fetch",
+      "file": "dags/extract_orders.py",
+      "line": 43,
+      "operator": "@task",
+      "style": "python",
+      "pool": null,
+      "retries": null,
+      "trigger_rule": null,
+      "mapped": false,
+      "dynamic_id": false,
+      "in_loop": false,
+      "implicit_xcom": false,
+      "upstream": [],
+      "outlets": "",
+      "inlets": "",
+      "signals": {
+        "airflow_variable": 1
+      },
+      "classification": "MECH",
+      "classification_reason": "TaskFlow task: asset or op running the same function",
+      "status": "complete",
+      "evidence": "gates 1-2 passed (definitions load and match the plan)",
+      "reason": "",
+      "target": {
+        "assets": [
+          "extract_orders/fetch"
+        ],
+        "deps": {
+          "extract_orders/fetch": []
+        }
+      },
+      "route": "converter"
+    },
+    {
+      "id": "A008",
+      "kind": "task",
+      "dag_id": "extract_orders",
+      "task_id": "write_landing_file",
+      "file": "dags/extract_orders.py",
+      "line": 43,
+      "operator": "@task",
+      "style": "python",
+      "pool": null,
+      "retries": null,
+      "trigger_rule": null,
+      "mapped": false,
+      "dynamic_id": false,
+      "in_loop": false,
+      "implicit_xcom": true,
+      "upstream": [
+        "fetch"
+      ],
+      "outlets": "",
+      "inlets": "",
+      "signals": {
+        "airflow_variable": 1
+      },
+      "classification": "JUDG",
+      "classification_reason": "TaskFlow task: asset or op running the same function; receives an upstream task's return value (implicit XCom): decide per edge between fusing, explicit storage or an IO manager",
+      "status": "pending",
+      "evidence": "",
+      "reason": "",
+      "target": {
+        "assets": [
+          "extract_orders/write_landing_file"
+        ],
+        "deps": {
+          "extract_orders/write_landing_file": [
+            "extract_orders/fetch"
+          ]
+        }
+      },
+      "route": "converter"
+    },
+    {
+      "id": "A009",
+      "kind": "task",
+      "dag_id": "extract_orders",
+      "task_id": "log_summary",
+      "file": "dags/extract_orders.py",
+      "line": 43,
+      "operator": "@task",
+      "style": "python",
+      "pool": null,
+      "retries": null,
+      "trigger_rule": null,
+      "mapped": false,
+      "dynamic_id": false,
+      "in_loop": false,
+      "implicit_xcom": true,
+      "upstream": [
+        "write_landing_file"
+      ],
+      "outlets": "",
+      "inlets": "",
+      "signals": {
+        "airflow_variable": 1
+      },
+      "classification": "JUDG",
+      "classification_reason": "TaskFlow task: asset or op running the same function; receives an upstream task's return value (implicit XCom): decide per edge between fusing, explicit storage or an IO manager",
+      "status": "pending",
+      "evidence": "",
+      "reason": "",
+      "target": {
+        "assets": [
+          "extract_orders/log_summary"
+        ],
+        "deps": {
+          "extract_orders/log_summary": [
+            "extract_orders/write_landing_file"
+          ]
+        }
+      },
+      "route": "converter"
+    },
+    {
+      "id": "A010",
+      "kind": "dag_factory",
+      "dag_id": "export_orders_eu",
+      "file": "dags/factory/orders_exports.yml",
+      "line": 1,
+      "schedule": {
+        "kind": "cron",
+        "raw": "@daily",
+        "cron": "0 0 * * *"
+      },
+      "catchup": false,
+      "max_active_runs": null,
+      "tags": [
+        "ecommerce",
+        "export",
+        "dag-factory"
+      ],
+      "default_args": {
+        "owner": "partnerships",
+        "start_date": "2026-11-01",
+        "retries": 1
+      },
+      "edges": [],
+      "signals": {},
+      "task_ids": [
+        "export_region",
+        "notify_partner"
+      ],
+      "factory": null,
+      "unbuildable_tasks": [],
+      "task_classes": {
+        "MECH": 2
+      },
+      "classification": "MECH",
+      "classification_reason": "dag-factory YAML: a config-driven DAG; candidate for a component when the shape repeats",
+      "status": "complete",
+      "evidence": "gates 1-2 passed (definitions load and match the plan)",
+      "reason": "",
+      "target": {
+        "jobs": [
+          "export_orders_eu"
+        ],
+        "schedules": [
+          {
+            "name": "export_orders_eu_schedule",
+            "cron": "0 0 * * *"
+          }
+        ]
+      },
+      "route": "converter"
+    },
+    {
+      "id": "A011",
+      "kind": "task",
+      "dag_id": "export_orders_eu",
+      "task_id": "export_region",
+      "file": "dags/factory/orders_exports.yml",
+      "line": 1,
+      "operator": "PythonOperator",
+      "style": "dag_factory",
+      "pool": null,
+      "retries": null,
+      "trigger_rule": null,
+      "mapped": false,
+      "upstream": [],
+      "outlets": "",
+      "inlets": "",
+      "signals": {},
+      "classification": "MECH",
+      "classification_reason": "python callable: asset or op running the same function",
+      "status": "complete",
+      "evidence": "gates 1-2 passed (definitions load and match the plan)",
+      "reason": "",
+      "target": {
+        "assets": [
+          "export_orders_eu/export_region"
+        ],
+        "deps": {
+          "export_orders_eu/export_region": []
+        }
+      },
+      "route": "converter"
+    },
+    {
+      "id": "A012",
+      "kind": "task",
+      "dag_id": "export_orders_eu",
+      "task_id": "notify_partner",
+      "file": "dags/factory/orders_exports.yml",
+      "line": 1,
+      "operator": "BashOperator",
+      "style": "dag_factory",
+      "pool": null,
+      "retries": null,
+      "trigger_rule": null,
+      "mapped": false,
+      "upstream": [
+        "export_region"
+      ],
+      "outlets": "",
+      "inlets": "",
+      "signals": {},
+      "classification": "MECH",
+      "classification_reason": "shell command: asset running the command (Pipes subprocess or component)",
+      "status": "complete",
+      "evidence": "gates 1-2 passed (definitions load and match the plan)",
+      "reason": "",
+      "target": {
+        "assets": [
+          "export_orders_eu/notify_partner"
+        ],
+        "deps": {
+          "export_orders_eu/notify_partner": [
+            "export_orders_eu/export_region"
+          ]
+        }
+      },
+      "route": "converter"
+    },
+    {
+      "id": "A013",
+      "kind": "dag_factory",
+      "dag_id": "export_orders_us",
+      "file": "dags/factory/orders_exports.yml",
+      "line": 1,
+      "schedule": {
+        "kind": "cron",
+        "raw": "@daily",
+        "cron": "0 0 * * *"
+      },
+      "catchup": false,
+      "max_active_runs": null,
+      "tags": [
+        "ecommerce",
+        "export",
+        "dag-factory"
+      ],
+      "default_args": {
+        "owner": "partnerships",
+        "start_date": "2026-11-01",
+        "retries": 1
+      },
+      "edges": [],
+      "signals": {},
+      "task_ids": [
+        "export_region",
+        "notify_partner"
+      ],
+      "factory": null,
+      "unbuildable_tasks": [],
+      "task_classes": {
+        "MECH": 2
+      },
+      "classification": "MECH",
+      "classification_reason": "dag-factory YAML: a config-driven DAG; candidate for a component when the shape repeats",
+      "status": "complete",
+      "evidence": "gates 1-2 passed (definitions load and match the plan)",
+      "reason": "",
+      "target": {
+        "jobs": [
+          "export_orders_us"
+        ],
+        "schedules": [
+          {
+            "name": "export_orders_us_schedule",
+            "cron": "0 0 * * *"
+          }
+        ]
+      },
+      "route": "converter"
+    },
+    {
+      "id": "A014",
+      "kind": "task",
+      "dag_id": "export_orders_us",
+      "task_id": "export_region",
+      "file": "dags/factory/orders_exports.yml",
+      "line": 1,
+      "operator": "PythonOperator",
+      "style": "dag_factory",
+      "pool": null,
+      "retries": null,
+      "trigger_rule": null,
+      "mapped": false,
+      "upstream": [],
+      "outlets": "",
+      "inlets": "",
+      "signals": {},
+      "classification": "MECH",
+      "classification_reason": "python callable: asset or op running the same function",
+      "status": "complete",
+      "evidence": "gates 1-2 passed (definitions load and match the plan)",
+      "reason": "",
+      "target": {
+        "assets": [
+          "export_orders_us/export_region"
+        ],
+        "deps": {
+          "export_orders_us/export_region": []
+        }
+      },
+      "route": "converter"
+    },
+    {
+      "id": "A015",
+      "kind": "task",
+      "dag_id": "export_orders_us",
+      "task_id": "notify_partner",
+      "file": "dags/factory/orders_exports.yml",
+      "line": 1,
+      "operator": "BashOperator",
+      "style": "dag_factory",
+      "pool": null,
+      "retries": null,
+      "trigger_rule": null,
+      "mapped": false,
+      "upstream": [
+        "export_region"
+      ],
+      "outlets": "",
+      "inlets": "",
+      "signals": {},
+      "classification": "MECH",
+      "classification_reason": "shell command: asset running the command (Pipes subprocess or component)",
+      "status": "complete",
+      "evidence": "gates 1-2 passed (definitions load and match the plan)",
+      "reason": "",
+      "target": {
+        "assets": [
+          "export_orders_us/notify_partner"
+        ],
+        "deps": {
+          "export_orders_us/notify_partner": [
+            "export_orders_us/export_region"
+          ]
+        }
+      },
+      "route": "converter"
+    },
+    {
+      "id": "A016",
+      "kind": "dag",
+      "dag_id": "ingest_orders",
+      "file": "dags/ingest_orders.py",
+      "line": 36,
+      "schedule": {
+        "kind": "cron",
+        "raw": "@daily",
+        "cron": "0 0 * * *"
+      },
+      "catchup": false,
+      "max_active_runs": null,
+      "tags": [
+        "ecommerce",
+        "load"
+      ],
+      "default_args": {
+        "retries": 3,
+        "retry_delay": "timedelta(seconds=15)",
+        "owner": "data-eng"
+      },
+      "edges": [
+        [
+          "load_to_duckdb",
+          "announce_load"
+        ],
+        [
+          "wait_for_landing_file",
+          "load_to_duckdb"
+        ]
+      ],
+      "dynamic_dag_id": false,
+      "factory": null,
+      "signals": {
+        "dataset_or_asset": 1,
+        "airflow_connection": 2,
+        "xcom": 1,
+        "connection_id": 1,
+        "jinja_template": 2,
+        "dataset_lineage": 1
+      },
+      "task_ids": [
+        "announce_load",
+        "load_to_duckdb",
+        "wait_for_landing_file"
+      ],
+      "task_classes": {
+        "JUDG": 3
+      },
+      "classification": "JUDG",
+      "classification_reason": "Airflow Variables/Connections: map to env vars, secrets and resources (Phase 5); tasks: 3 JUDG",
+      "status": "pending",
+      "evidence": "",
+      "reason": "",
+      "target": {
+        "jobs": [
+          "ingest_orders"
+        ],
+        "schedules": [
+          {
+            "name": "ingest_orders_schedule",
+            "cron": "0 0 * * *"
+          }
+        ]
+      },
+      "route": "converter"
+    },
+    {
+      "id": "A017",
+      "kind": "task",
+      "dag_id": "ingest_orders",
+      "task_id": "wait_for_landing_file",
+      "file": "dags/ingest_orders.py",
+      "line": 44,
+      "operator": "FileSensor",
+      "style": "operator",
+      "pool": null,
+      "retries": null,
+      "trigger_rule": null,
+      "mapped": false,
+      "dynamic_id": false,
+      "in_loop": false,
+      "implicit_xcom": false,
+      "upstream": [],
+      "outlets": "",
+      "inlets": "",
+      "signals": {
+        "dataset_or_asset": 1,
+        "airflow_connection": 2,
+        "xcom": 1,
+        "connection_id": 1,
+        "jinja_template": 2,
+        "dataset_lineage": 1
+      },
+      "classification": "JUDG",
+      "classification_reason": "sensor: Dagster sensor or declarative automation (eager/on_cron); check the registry for the service",
+      "status": "pending",
+      "evidence": "",
+      "reason": "",
+      "target": {
+        "assets": [
+          "ingest_orders/wait_for_landing_file"
+        ],
+        "deps": {
+          "ingest_orders/wait_for_landing_file": []
+        }
+      },
+      "route": "converter"
+    },
+    {
+      "id": "A018",
+      "kind": "task",
+      "dag_id": "ingest_orders",
+      "task_id": "load_to_duckdb",
+      "file": "dags/ingest_orders.py",
+      "line": 53,
+      "operator": "PythonOperator",
+      "style": "operator",
+      "pool": null,
+      "retries": null,
+      "trigger_rule": null,
+      "mapped": false,
+      "dynamic_id": false,
+      "in_loop": false,
+      "implicit_xcom": false,
+      "upstream": [
+        "wait_for_landing_file"
+      ],
+      "outlets": "[RAW_ORDERS]",
+      "inlets": "",
+      "signals": {
+        "dataset_or_asset": 1,
+        "airflow_connection": 2,
+        "xcom": 1,
+        "connection_id": 1,
+        "jinja_template": 2,
+        "dataset_lineage": 1
+      },
+      "classification": "JUDG",
+      "classification_reason": "python callable: asset or op running the same function; XCom in this file: decide per edge between fusing, explicit storage or an IO manager",
+      "status": "pending",
+      "evidence": "",
+      "reason": "",
+      "target": {
+        "assets": [
+          "duckdb/warehouse/raw_orders"
+        ],
+        "deps": {
+          "duckdb/warehouse/raw_orders": [
+            "ingest_orders/wait_for_landing_file"
+          ]
+        }
+      },
+      "route": "converter"
+    },
+    {
+      "id": "A019",
+      "kind": "task",
+      "dag_id": "ingest_orders",
+      "task_id": "announce_load",
+      "file": "dags/ingest_orders.py",
+      "line": 59,
+      "operator": "BashOperator",
+      "style": "operator",
+      "pool": null,
+      "retries": null,
+      "trigger_rule": null,
+      "mapped": false,
+      "dynamic_id": false,
+      "in_loop": false,
+      "implicit_xcom": false,
+      "upstream": [
+        "load_to_duckdb"
+      ],
+      "outlets": "",
+      "inlets": "",
+      "signals": {
+        "dataset_or_asset": 1,
+        "airflow_connection": 2,
+        "xcom": 1,
+        "connection_id": 1,
+        "jinja_template": 2,
+        "dataset_lineage": 1
+      },
+      "classification": "JUDG",
+      "classification_reason": "shell command: asset running the command (Pipes subprocess or component); XCom in this file: decide per edge between fusing, explicit storage or an IO manager",
+      "status": "pending",
+      "evidence": "",
+      "reason": "",
+      "target": {
+        "assets": [
+          "ingest_orders/announce_load"
+        ],
+        "deps": {
+          "ingest_orders/announce_load": [
+            "duckdb/warehouse/raw_orders",
+            "ingest_orders/wait_for_landing_file"
+          ]
+        }
+      },
+      "route": "converter"
+    },
+    {
+      "id": "A020",
+      "kind": "dag",
+      "dag_id": "region_fanout",
+      "file": "dags/region_fanout.py",
+      "line": 35,
+      "schedule": {
+        "kind": "cron",
+        "raw": "@daily",
+        "cron": "0 0 * * *"
+      },
+      "catchup": false,
+      "max_active_runs": null,
+      "tags": [
+        "ecommerce",
+        "mapping"
+      ],
+      "default_args": {
+        "retries": 1,
+        "retry_delay": "timedelta(seconds=10)",
+        "owner": "data-eng"
+      },
+      "edges": [
+        [
+          "list_regions",
+          "score_region"
+        ],
+        [
+          "score_region",
+          "summarize"
+        ]
+      ],
+      "dynamic_dag_id": false,
+      "factory": null,
+      "signals": {
+        "airflow_variable": 1,
+        "dynamic_task_mapping": 2
+      },
+      "task_ids": [
+        "list_regions",
+        "score_region",
+        "summarize",
+        "top_sku"
+      ],
+      "task_classes": {
+        "MECH": 1,
+        "REDESIGN": 2,
+        "JUDG": 1
+      },
+      "classification": "JUDG",
+      "classification_reason": "Airflow Variables/Connections: map to env vars, secrets and resources (Phase 5); tasks: 1 JUDG, 1 MECH, 2 REDESIGN",
+      "status": "pending",
+      "evidence": "",
+      "reason": "",
+      "target": {
+        "jobs": [
+          "region_fanout"
+        ],
+        "schedules": [
+          {
+            "name": "region_fanout_schedule",
+            "cron": "0 0 * * *"
+          }
+        ]
+      },
+      "route": "converter"
+    },
+    {
+      "id": "A021",
+      "kind": "task",
+      "dag_id": "region_fanout",
+      "task_id": "list_regions",
+      "file": "dags/region_fanout.py",
+      "line": 55,
+      "operator": "@task",
+      "style": "python",
+      "pool": null,
+      "retries": null,
+      "trigger_rule": null,
+      "mapped": false,
+      "dynamic_id": false,
+      "in_loop": false,
+      "implicit_xcom": false,
+      "upstream": [],
+      "outlets": "",
+      "inlets": "",
+      "signals": {
+        "airflow_variable": 1,
+        "dynamic_task_mapping": 2
+      },
+      "classification": "MECH",
+      "classification_reason": "TaskFlow task: asset or op running the same function",
+      "status": "complete",
+      "evidence": "gates 1-2 passed (definitions load and match the plan)",
+      "reason": "",
+      "target": {
+        "assets": [
+          "region_fanout/list_regions"
+        ],
+        "deps": {
+          "region_fanout/list_regions": []
+        }
+      },
+      "route": "converter"
+    },
+    {
+      "id": "A022",
+      "kind": "task",
+      "dag_id": "region_fanout",
+      "task_id": "score_region",
+      "file": "dags/region_fanout.py",
+      "line": 56,
+      "operator": "@task",
+      "style": "python",
+      "pool": null,
+      "retries": null,
+      "trigger_rule": null,
+      "mapped": true,
+      "dynamic_id": false,
+      "in_loop": false,
+      "implicit_xcom": true,
+      "upstream": [
+        "list_regions"
+      ],
+      "outlets": "",
+      "inlets": "",
+      "signals": {
+        "airflow_variable": 1,
+        "dynamic_task_mapping": 2
+      },
+      "classification": "REDESIGN",
+      "classification_reason": "TaskFlow task: asset or op running the same function; dynamic task mapping: dynamic partitions or a multi-asset/graph",
+      "status": "pending",
+      "evidence": "",
+      "reason": "",
+      "target": {
+        "assets": [
+          "region_fanout/score_region"
+        ],
+        "deps": {
+          "region_fanout/score_region": [
+            "region_fanout/list_regions"
+          ]
+        }
+      },
+      "route": "converter"
+    },
+    {
+      "id": "A023",
+      "kind": "task",
+      "dag_id": "region_fanout",
+      "task_id": "summarize",
+      "file": "dags/region_fanout.py",
+      "line": 57,
+      "operator": "@task",
+      "style": "python",
+      "pool": null,
+      "retries": null,
+      "trigger_rule": null,
+      "mapped": false,
+      "dynamic_id": false,
+      "in_loop": false,
+      "implicit_xcom": true,
+      "upstream": [
+        "score_region"
+      ],
+      "outlets": "",
+      "inlets": "",
+      "signals": {
+        "airflow_variable": 1,
+        "dynamic_task_mapping": 2
+      },
+      "classification": "JUDG",
+      "classification_reason": "TaskFlow task: asset or op running the same function; receives an upstream task's return value (implicit XCom): decide per edge between fusing, explicit storage or an IO manager",
+      "status": "pending",
+      "evidence": "",
+      "reason": "",
+      "target": {
+        "assets": [
+          "region_fanout/summarize"
+        ],
+        "deps": {
+          "region_fanout/summarize": [
+            "region_fanout/score_region"
+          ]
+        }
+      },
+      "route": "converter"
+    },
+    {
+      "id": "A024",
+      "kind": "task",
+      "dag_id": "region_fanout",
+      "task_id": "top_sku",
+      "file": "dags/region_fanout.py",
+      "line": 59,
+      "operator": "PythonOperator",
+      "style": "operator",
+      "pool": null,
+      "retries": null,
+      "trigger_rule": null,
+      "mapped": true,
+      "dynamic_id": false,
+      "in_loop": false,
+      "implicit_xcom": false,
+      "upstream": [],
+      "outlets": "",
+      "inlets": "",
+      "signals": {
+        "airflow_variable": 1,
+        "dynamic_task_mapping": 2
+      },
+      "classification": "REDESIGN",
+      "classification_reason": "python callable: asset or op running the same function; dynamic task mapping: dynamic partitions or a multi-asset/graph",
+      "status": "pending",
+      "evidence": "",
+      "reason": "",
+      "target": {
+        "assets": [
+          "region_fanout/top_sku"
+        ],
+        "deps": {
+          "region_fanout/top_sku": []
+        }
+      },
+      "route": "converter"
+    },
+    {
+      "id": "A025",
+      "kind": "dag",
+      "dag_id": "revenue_report",
+      "file": "dags/revenue_report.py",
+      "line": 43,
+      "schedule": {
+        "kind": "dataset",
+        "raw": "[DAILY_REVENUE, CUSTOMER_LTV]"
+      },
+      "catchup": false,
+      "max_active_runs": null,
+      "tags": [
+        "ecommerce",
+        "report"
+      ],
+      "default_args": {},
+      "edges": [
+        [
+          "check_revenue_threshold",
+          "alert_low_revenue"
+        ],
+        [
+          "check_revenue_threshold",
+          "write_report"
+        ]
+      ],
+      "dynamic_dag_id": false,
+      "factory": null,
+      "signals": {
+        "dataset_or_asset": 2,
+        "airflow_variable": 2,
+        "airflow_connection": 2
+      },
+      "task_ids": [
+        "alert_low_revenue",
+        "check_revenue_threshold",
+        "write_report"
+      ],
+      "task_classes": {
+        "REDESIGN": 1,
+        "MECH": 2
+      },
+      "classification": "JUDG",
+      "classification_reason": "dataset-triggered schedule: asset dependencies and an automation condition; Airflow Variables/Connections: map to env vars, secrets and resources (Phase 5); tasks: 2 MECH, 1 REDESIGN",
+      "status": "pending",
+      "evidence": "",
+      "reason": "",
+      "target": {
+        "jobs": [
+          "revenue_report"
+        ]
+      },
+      "route": "converter"
+    },
+    {
+      "id": "A026",
+      "kind": "task",
+      "dag_id": "revenue_report",
+      "task_id": "check_revenue_threshold",
+      "file": "dags/revenue_report.py",
+      "line": 50,
+      "operator": "BranchPythonOperator",
+      "style": "operator",
+      "pool": null,
+      "retries": null,
+      "trigger_rule": null,
+      "mapped": false,
+      "dynamic_id": false,
+      "in_loop": false,
+      "implicit_xcom": false,
+      "upstream": [],
+      "outlets": "",
+      "inlets": "",
+      "signals": {
+        "dataset_or_asset": 2,
+        "airflow_variable": 2,
+        "airflow_connection": 2
+      },
+      "classification": "REDESIGN",
+      "classification_reason": "branching: model as conditional asset logic, asset checks or an op with dynamic outputs",
+      "status": "pending",
+      "evidence": "",
+      "reason": "",
+      "target": {
+        "assets": [
+          "revenue_report/check_revenue_threshold"
+        ],
+        "deps": {
+          "revenue_report/check_revenue_threshold": []
+        }
+      },
+      "route": "converter"
+    },
+    {
+      "id": "A027",
+      "kind": "task",
+      "dag_id": "revenue_report",
+      "task_id": "write_report",
+      "file": "dags/revenue_report.py",
+      "line": 51,
+      "operator": "PythonOperator",
+      "style": "operator",
+      "pool": null,
+      "retries": null,
+      "trigger_rule": null,
+      "mapped": false,
+      "dynamic_id": false,
+      "in_loop": false,
+      "implicit_xcom": false,
+      "upstream": [
+        "check_revenue_threshold"
+      ],
+      "outlets": "",
+      "inlets": "",
+      "signals": {
+        "dataset_or_asset": 2,
+        "airflow_variable": 2,
+        "airflow_connection": 2
+      },
+      "classification": "MECH",
+      "classification_reason": "python callable: asset or op running the same function",
+      "status": "complete",
+      "evidence": "gates 1-2 passed (definitions load and match the plan)",
+      "reason": "",
+      "target": {
+        "assets": [
+          "revenue_report/write_report"
+        ],
+        "deps": {
+          "revenue_report/write_report": [
+            "revenue_report/check_revenue_threshold"
+          ]
+        }
+      },
+      "route": "converter"
+    },
+    {
+      "id": "A028",
+      "kind": "task",
+      "dag_id": "revenue_report",
+      "task_id": "alert_low_revenue",
+      "file": "dags/revenue_report.py",
+      "line": 52,
+      "operator": "EmptyOperator",
+      "style": "operator",
+      "pool": null,
+      "retries": null,
+      "trigger_rule": null,
+      "mapped": false,
+      "dynamic_id": false,
+      "in_loop": false,
+      "implicit_xcom": false,
+      "upstream": [
+        "check_revenue_threshold"
+      ],
+      "outlets": "",
+      "inlets": "",
+      "signals": {
+        "dataset_or_asset": 2,
+        "airflow_variable": 2,
+        "airflow_connection": 2
+      },
+      "classification": "MECH",
+      "classification_reason": "no-op: becomes a dependency join only, usually no asset",
+      "status": "complete",
+      "evidence": "gates 1-2 passed (definitions load and match the plan)",
+      "reason": "",
+      "target": {
+        "assets": [
+          "revenue_report/alert_low_revenue"
+        ],
+        "deps": {
+          "revenue_report/alert_low_revenue": [
+            "revenue_report/check_revenue_threshold"
+          ]
+        }
+      },
+      "route": "converter"
+    },
+    {
+      "id": "A029",
+      "kind": "dag",
+      "dag_id": "transform_orders",
+      "file": "dags/transform_orders.py",
+      "line": 30,
+      "schedule": {
+        "kind": "dataset",
+        "raw": "[RAW_ORDERS]"
+      },
+      "catchup": false,
+      "max_active_runs": null,
+      "tags": [
+        "ecommerce",
+        "transform"
+      ],
+      "default_args": {
+        "retries": 1,
+        "owner": "analytics"
+      },
+      "edges": [
+        [
+          "clean_orders",
+          "build_customer_ltv"
+        ],
+        [
+          "clean_orders",
+          "build_daily_revenue"
+        ]
+      ],
+      "dynamic_dag_id": false,
+      "factory": null,
+      "signals": {
+        "dataset_or_asset": 3,
+        "airflow_connection": 1,
+        "dataset_lineage": 2
+      },
+      "task_ids": [
+        "build_customer_ltv",
+        "build_daily_revenue",
+        "clean_orders"
+      ],
+      "task_classes": {
+        "MECH": 1,
+        "JUDG": 2
+      },
+      "classification": "JUDG",
+      "classification_reason": "dataset-triggered schedule: asset dependencies and an automation condition; Airflow Variables/Connections: map to env vars, secrets and resources (Phase 5); tasks: 2 JUDG, 1 MECH",
+      "status": "pending",
+      "evidence": "",
+      "reason": "",
+      "target": {
+        "jobs": [
+          "transform_orders"
+        ]
+      },
+      "route": "converter"
+    },
+    {
+      "id": "A030",
+      "kind": "task",
+      "dag_id": "transform_orders",
+      "task_id": "clean_orders",
+      "file": "dags/transform_orders.py",
+      "line": 65,
+      "operator": "@task",
+      "style": "python",
+      "pool": null,
+      "retries": null,
+      "trigger_rule": null,
+      "mapped": false,
+      "dynamic_id": false,
+      "in_loop": false,
+      "implicit_xcom": false,
+      "upstream": [],
+      "outlets": "",
+      "inlets": "",
+      "signals": {
+        "dataset_or_asset": 3,
+        "airflow_connection": 1,
+        "dataset_lineage": 2
+      },
+      "classification": "MECH",
+      "classification_reason": "TaskFlow task: asset or op running the same function",
+      "status": "complete",
+      "evidence": "gates 1-2 passed (definitions load and match the plan)",
+      "reason": "",
+      "target": {
+        "assets": [
+          "transform_orders/clean_orders"
+        ],
+        "deps": {
+          "transform_orders/clean_orders": [
+            "duckdb/warehouse/raw_orders"
+          ]
+        }
+      },
+      "route": "converter"
+    },
+    {
+      "id": "A031",
+      "kind": "task",
+      "dag_id": "transform_orders",
+      "task_id": "build_daily_revenue",
+      "file": "dags/transform_orders.py",
+      "line": 66,
+      "operator": "@task",
+      "style": "python",
+      "pool": null,
+      "retries": null,
+      "trigger_rule": null,
+      "mapped": false,
+      "dynamic_id": false,
+      "in_loop": false,
+      "implicit_xcom": true,
+      "upstream": [
+        "clean_orders"
+      ],
+      "outlets": "[DAILY_REVENUE]",
+      "inlets": "",
+      "signals": {
+        "dataset_or_asset": 3,
+        "airflow_connection": 1,
+        "dataset_lineage": 2
+      },
+      "classification": "JUDG",
+      "classification_reason": "TaskFlow task: asset or op running the same function; receives an upstream task's return value (implicit XCom): decide per edge between fusing, explicit storage or an IO manager",
+      "status": "pending",
+      "evidence": "",
+      "reason": "",
+      "target": {
+        "assets": [
+          "duckdb/warehouse/marts_daily_revenue"
+        ],
+        "deps": {
+          "duckdb/warehouse/marts_daily_revenue": [
+            "transform_orders/clean_orders"
+          ]
+        }
+      },
+      "route": "converter"
+    },
+    {
+      "id": "A032",
+      "kind": "task",
+      "dag_id": "transform_orders",
+      "task_id": "build_customer_ltv",
+      "file": "dags/transform_orders.py",
+      "line": 67,
+      "operator": "@task",
+      "style": "python",
+      "pool": null,
+      "retries": null,
+      "trigger_rule": null,
+      "mapped": false,
+      "dynamic_id": false,
+      "in_loop": false,
+      "implicit_xcom": true,
+      "upstream": [
+        "clean_orders"
+      ],
+      "outlets": "[CUSTOMER_LTV]",
+      "inlets": "",
+      "signals": {
+        "dataset_or_asset": 3,
+        "airflow_connection": 1,
+        "dataset_lineage": 2
+      },
+      "classification": "JUDG",
+      "classification_reason": "TaskFlow task: asset or op running the same function; receives an upstream task's return value (implicit XCom): decide per edge between fusing, explicit storage or an IO manager",
+      "status": "pending",
+      "evidence": "",
+      "reason": "",
+      "target": {
+        "assets": [
+          "duckdb/warehouse/marts_customer_ltv"
+        ],
+        "deps": {
+          "duckdb/warehouse/marts_customer_ltv": [
+            "transform_orders/clean_orders"
+          ]
+        }
+      },
+      "route": "converter"
+    },
+    {
+      "id": "A033",
+      "kind": "dag",
+      "dag_id": "warehouse_audit",
+      "file": "dags/warehouse_audit.py",
+      "line": 66,
+      "schedule": {
+        "kind": "dataset",
+        "raw": "[RAW_ORDERS]"
+      },
+      "catchup": false,
+      "max_active_runs": null,
+      "tags": [
+        "ecommerce",
+        "audit"
+      ],
+      "default_args": {
+        "owner": "data-eng",
+        "retries": 2,
+        "retry_delay": "pendulum.duration(seconds=20)",
+        "on_failure_callback": "_record_failure"
+      },
+      "edges": [
+        [
+          "count_paid_orders",
+          "publish_audit"
+        ],
+        [
+          "count_raw_orders",
+          "publish_audit"
+        ],
+        [
+          "describe_warehouse",
+          "count_paid_orders"
+        ],
+        [
+          "describe_warehouse",
+          "count_raw_orders"
+        ],
+        [
+          "probe_partner_feed",
+          "publish_audit"
+        ],
+        [
+          "read_config",
+          "publish_audit"
+        ]
+      ],
+      "dynamic_dag_id": false,
+      "factory": null,
+      "signals": {
+        "dataset_or_asset": 1,
+        "airflow_variable": 2,
+        "airflow_connection": 1,
+        "xcom": 5,
+        "connection_id": 1,
+        "trigger_rule": 1
+      },
+      "task_ids": [
+        "count_paid_orders",
+        "count_raw_orders",
+        "describe_warehouse",
+        "probe_partner_feed",
+        "publish_audit",
+        "read_config"
+      ],
+      "task_classes": {
+        "JUDG": 6
+      },
+      "classification": "JUDG",
+      "classification_reason": "dataset-triggered schedule: asset dependencies and an automation condition; Airflow Variables/Connections: map to env vars, secrets and resources (Phase 5); tasks: 6 JUDG",
+      "status": "pending",
+      "evidence": "",
+      "reason": "",
+      "target": {
+        "jobs": [
+          "warehouse_audit"
+        ]
+      },
+      "route": "converter"
+    },
+    {
+      "id": "A034",
+      "kind": "task",
+      "dag_id": "warehouse_audit",
+      "task_id": "read_config",
+      "file": "dags/warehouse_audit.py",
+      "line": 74,
+      "operator": "MetadataConfigOperator",
+      "style": "operator",
+      "pool": null,
+      "retries": null,
+      "trigger_rule": null,
+      "mapped": false,
+      "dynamic_id": false,
+      "in_loop": false,
+      "implicit_xcom": false,
+      "upstream": [],
+      "outlets": "",
+      "inlets": "",
+      "signals": {
+        "dataset_or_asset": 1,
+        "airflow_variable": 2,
+        "airflow_connection": 1,
+        "xcom": 5,
+        "connection_id": 1,
+        "trigger_rule": 1
+      },
+      "classification": "JUDG",
+      "classification_reason": "no mapping row for this operator: record the finding, then search the registry (`dagster-component search --json`) before hand-writing",
+      "status": "pending",
+      "evidence": "",
+      "reason": "",
+      "target": {
+        "assets": [
+          "warehouse_audit/read_config"
+        ],
+        "deps": {
+          "warehouse_audit/read_config": []
+        }
+      },
+      "route": "converter"
+    },
+    {
+      "id": "A035",
+      "kind": "task",
+      "dag_id": "warehouse_audit",
+      "task_id": "count_raw_orders",
+      "file": "dags/warehouse_audit.py",
+      "line": 75,
+      "operator": "OrderCountOperator",
+      "style": "operator",
+      "pool": null,
+      "retries": null,
+      "trigger_rule": null,
+      "mapped": false,
+      "dynamic_id": false,
+      "in_loop": false,
+      "implicit_xcom": false,
+      "upstream": [
+        "describe_warehouse"
+      ],
+      "outlets": "",
+      "inlets": "",
+      "signals": {
+        "dataset_or_asset": 1,
+        "airflow_variable": 2,
+        "airflow_connection": 1,
+        "xcom": 5,
+        "connection_id": 1,
+        "trigger_rule": 1
+      },
+      "classification": "JUDG",
+      "classification_reason": "no mapping row for this operator: record the finding, then search the registry (`dagster-component search --json`) before hand-writing",
+      "status": "pending",
+      "evidence": "",
+      "reason": "",
+      "target": {
+        "assets": [
+          "warehouse_audit/count_raw_orders"
+        ],
+        "deps": {
+          "warehouse_audit/count_raw_orders": [
+            "warehouse_audit/describe_warehouse"
+          ]
+        }
+      },
+      "route": "converter"
+    },
+    {
+      "id": "A036",
+      "kind": "task",
+      "dag_id": "warehouse_audit",
+      "task_id": "count_paid_orders",
+      "file": "dags/warehouse_audit.py",
+      "line": 76,
+      "operator": "OrderCountOperator",
+      "style": "operator",
+      "pool": null,
+      "retries": null,
+      "trigger_rule": null,
+      "mapped": false,
+      "dynamic_id": false,
+      "in_loop": false,
+      "implicit_xcom": false,
+      "upstream": [
+        "describe_warehouse"
+      ],
+      "outlets": "",
+      "inlets": "",
+      "signals": {
+        "dataset_or_asset": 1,
+        "airflow_variable": 2,
+        "airflow_connection": 1,
+        "xcom": 5,
+        "connection_id": 1,
+        "trigger_rule": 1
+      },
+      "classification": "JUDG",
+      "classification_reason": "no mapping row for this operator: record the finding, then search the registry (`dagster-component search --json`) before hand-writing",
+      "status": "pending",
+      "evidence": "",
+      "reason": "",
+      "target": {
+        "assets": [
+          "warehouse_audit/count_paid_orders"
+        ],
+        "deps": {
+          "warehouse_audit/count_paid_orders": [
+            "warehouse_audit/describe_warehouse"
+          ]
+        }
+      },
+      "route": "converter"
+    },
+    {
+      "id": "A037",
+      "kind": "task",
+      "dag_id": "warehouse_audit",
+      "task_id": "describe_warehouse",
+      "file": "dags/warehouse_audit.py",
+      "line": 77,
+      "operator": "PythonOperator",
+      "style": "operator",
+      "pool": null,
+      "retries": null,
+      "trigger_rule": null,
+      "mapped": false,
+      "dynamic_id": false,
+      "in_loop": false,
+      "implicit_xcom": false,
+      "upstream": [],
+      "outlets": "",
+      "inlets": "",
+      "signals": {
+        "dataset_or_asset": 1,
+        "airflow_variable": 2,
+        "airflow_connection": 1,
+        "xcom": 5,
+        "connection_id": 1,
+        "trigger_rule": 1
+      },
+      "classification": "JUDG",
+      "classification_reason": "python callable: asset or op running the same function; XCom in this file: decide per edge between fusing, explicit storage or an IO manager",
+      "status": "pending",
+      "evidence": "",
+      "reason": "",
+      "target": {
+        "assets": [
+          "warehouse_audit/describe_warehouse"
+        ],
+        "deps": {
+          "warehouse_audit/describe_warehouse": []
+        }
+      },
+      "route": "converter"
+    },
+    {
+      "id": "A038",
+      "kind": "task",
+      "dag_id": "warehouse_audit",
+      "task_id": "probe_partner_feed",
+      "file": "dags/warehouse_audit.py",
+      "line": 78,
+      "operator": "PythonOperator",
+      "style": "operator",
+      "pool": null,
+      "retries": 0,
+      "trigger_rule": null,
+      "mapped": false,
+      "dynamic_id": false,
+      "in_loop": false,
+      "implicit_xcom": false,
+      "upstream": [],
+      "outlets": "",
+      "inlets": "",
+      "signals": {
+        "dataset_or_asset": 1,
+        "airflow_variable": 2,
+        "airflow_connection": 1,
+        "xcom": 5,
+        "connection_id": 1,
+        "trigger_rule": 1
+      },
+      "classification": "JUDG",
+      "classification_reason": "python callable: asset or op running the same function; XCom in this file: decide per edge between fusing, explicit storage or an IO manager",
+      "status": "pending",
+      "evidence": "",
+      "reason": "",
+      "target": {
+        "assets": [
+          "warehouse_audit/probe_partner_feed"
+        ],
+        "deps": {
+          "warehouse_audit/probe_partner_feed": []
+        }
+      },
+      "route": "converter"
+    },
+    {
+      "id": "A039",
+      "kind": "task",
+      "dag_id": "warehouse_audit",
+      "task_id": "publish_audit",
+      "file": "dags/warehouse_audit.py",
+      "line": 79,
+      "operator": "PythonOperator",
+      "style": "operator",
+      "pool": null,
+      "retries": null,
+      "trigger_rule": "all_done",
+      "mapped": false,
+      "dynamic_id": false,
+      "in_loop": false,
+      "implicit_xcom": false,
+      "upstream": [
+        "count_paid_orders",
+        "count_raw_orders",
+        "probe_partner_feed",
+        "read_config"
+      ],
+      "outlets": "",
+      "inlets": "",
+      "signals": {
+        "dataset_or_asset": 1,
+        "airflow_variable": 2,
+        "airflow_connection": 1,
+        "xcom": 5,
+        "connection_id": 1,
+        "trigger_rule": 1
+      },
+      "classification": "JUDG",
+      "classification_reason": "python callable: asset or op running the same function; trigger_rule=all_done: no direct equivalent; model with checks, hooks or automation conditions",
+      "status": "pending",
+      "evidence": "",
+      "reason": "",
+      "target": {
+        "assets": [
+          "warehouse_audit/publish_audit"
+        ],
+        "deps": {
+          "warehouse_audit/publish_audit": [
+            "warehouse_audit/count_paid_orders",
+            "warehouse_audit/count_raw_orders",
+            "warehouse_audit/probe_partner_feed",
+            "warehouse_audit/read_config"
+          ]
+        }
+      },
+      "route": "converter"
+    },
+    {
+      "id": "A040",
+      "kind": "dag_family",
+      "dag_id": "",
+      "name": "export_orders_eu, export_orders_us",
+      "members": [
+        "export_orders_eu",
+        "export_orders_us"
+      ],
+      "file": "dags/factory/orders_exports.yml",
+      "line": 1,
+      "signals": {},
+      "classification": "REDESIGN",
+      "classification_reason": "2 DAGs with the same structure that differ only in parameter values: model as one asset partitioned by the varying value (static or dynamic partitions) or one component instance per value, not N assets",
+      "status": "complete",
+      "evidence": "inventory-only unit: its 2 DAG unit(s) are settled (complete or deferred)",
+      "reason": "",
+      "target": {
+        "none": "inventory grouping of 2 DAG(s) with one structure: each member DAG is its own unit; this unit is complete when they are"
+      },
+      "route": "converter"
+    },
+    {
+      "id": "A041",
+      "kind": "dagfactory_loader",
+      "dag_id": "",
+      "file": "dags/load_factory_dags.py",
+      "line": 10,
+      "call": "load_yaml_dags",
+      "config": {
+        "dags_folder": "str(Path(__file__).parent / 'factory')"
+      },
+      "signals": {},
+      "classification": "JUDG",
+      "classification_reason": "dag-factory loader: the YAML it points at defines DAGs; a file that fails to build is logged and skipped, not raised",
+      "status": "complete",
+      "evidence": "inventory-only unit: its 2 DAG unit(s) are settled (complete or deferred)",
+      "reason": "",
+      "target": {
+        "none": "dag-factory loader call: it has no Dagster artifact of its own; the DAGs it loads are the dag_factory / blueprint_dag units"
+      },
+      "route": "converter"
+    }
+  ],
+  "reconciled_with": {
+    "import_errors": {}
+  }
+}
