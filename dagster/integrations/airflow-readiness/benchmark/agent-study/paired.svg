@@ -1,0 +1,244 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="920" height="604" viewBox="0 0 920 604" role="img" aria-labelledby="title desc">
+<title id="title">Migration outcomes by scenario</title>
+<desc id="desc">Codex passed 20 out of 20 both ways. Gemma passed 5 versus 6 initially and 2 versus 4 on retry. Both additional recoveries came from the compatibility group.</desc>
+<rect x="0" y="0" width="920" height="604" fill="#fff" rx="0"/>
+<g font-family="-apple-system, BlinkMacSystemFont, Segoe UI, Arial, sans-serif">
+<text x="30" y="38" fill="#077767" font-size="15" font-weight="700" text-anchor="start">AGENT TRIALS    /    20 CONTROLLED MIGRATIONS</text>
+<text x="30" y="82" fill="#142F4A" font-size="30" font-weight="700" text-anchor="start">Which upgrades preserved the expected behavior?</text>
+<rect x="31" y="108" width="16" height="16" fill="#077767" rx="3"/>
+<text x="55" y="122" fill="#142F4A" font-size="16" font-weight="400" text-anchor="start">Passed</text>
+<rect x="156" y="108" width="16" height="16" fill="#c5d0dc" rx="3"/>
+<text x="181" y="122" fill="#142F4A" font-size="16" font-weight="400" text-anchor="start">Failed</text>
+<rect x="282" y="108" width="16" height="16" fill="#f0f4f7" rx="3"/>
+<text x="306" y="122" fill="#142F4A" font-size="16" font-weight="400" text-anchor="start">No retry needed</text>
+<text x="560" y="122" fill="#475E73" font-size="16" font-weight="400" text-anchor="start">Each column is the same test across rows.</text>
+<text x="243" y="170" fill="#142F4A" font-size="18" font-weight="600" text-anchor="start">Compatibility</text>
+<rect x="243" y="180" width="266" height="1" fill="#dbe4eb" rx="0"/>
+<text x="530" y="170" fill="#142F4A" font-size="18" font-weight="600" text-anchor="start">Scheduling and data</text>
+<rect x="530" y="180" width="266" height="1" fill="#dbe4eb" rx="0"/>
+<text x="254" y="201" fill="#475E73" font-size="14" font-weight="500" text-anchor="middle">1</text>
+<text x="281" y="201" fill="#475E73" font-size="14" font-weight="500" text-anchor="middle">2</text>
+<text x="308" y="201" fill="#475E73" font-size="14" font-weight="500" text-anchor="middle">3</text>
+<text x="335" y="201" fill="#475E73" font-size="14" font-weight="500" text-anchor="middle">4</text>
+<text x="362" y="201" fill="#475E73" font-size="14" font-weight="500" text-anchor="middle">5</text>
+<text x="389" y="201" fill="#475E73" font-size="14" font-weight="500" text-anchor="middle">6</text>
+<text x="416" y="201" fill="#475E73" font-size="14" font-weight="500" text-anchor="middle">7</text>
+<text x="443" y="201" fill="#475E73" font-size="14" font-weight="500" text-anchor="middle">8</text>
+<text x="470" y="201" fill="#475E73" font-size="14" font-weight="500" text-anchor="middle">9</text>
+<text x="497" y="201" fill="#475E73" font-size="14" font-weight="500" text-anchor="middle">10</text>
+<text x="541" y="201" fill="#475E73" font-size="14" font-weight="500" text-anchor="middle">1</text>
+<text x="568" y="201" fill="#475E73" font-size="14" font-weight="500" text-anchor="middle">2</text>
+<text x="595" y="201" fill="#475E73" font-size="14" font-weight="500" text-anchor="middle">3</text>
+<text x="622" y="201" fill="#475E73" font-size="14" font-weight="500" text-anchor="middle">4</text>
+<text x="649" y="201" fill="#475E73" font-size="14" font-weight="500" text-anchor="middle">5</text>
+<text x="676" y="201" fill="#475E73" font-size="14" font-weight="500" text-anchor="middle">6</text>
+<text x="703" y="201" fill="#475E73" font-size="14" font-weight="500" text-anchor="middle">7</text>
+<text x="730" y="201" fill="#475E73" font-size="14" font-weight="500" text-anchor="middle">8</text>
+<text x="757" y="201" fill="#475E73" font-size="14" font-weight="500" text-anchor="middle">9</text>
+<text x="784" y="201" fill="#475E73" font-size="14" font-weight="500" text-anchor="middle">10</text>
+<text x="30" y="230" fill="#142F4A" font-size="18" font-weight="700" text-anchor="start">Codex  /  first attempt</text>
+<text x="30" y="257" fill="#475E73" font-size="17" font-weight="400" text-anchor="start">Ruff</text>
+<rect x="243" y="239" width="22" height="22" fill="#077767" rx="3"/>
+<path d="M248 250 l4 4 8 -9" fill="none" stroke="#fff" stroke-width="2"/>
+<rect x="270" y="239" width="22" height="22" fill="#077767" rx="3"/>
+<path d="M275 250 l4 4 8 -9" fill="none" stroke="#fff" stroke-width="2"/>
+<rect x="297" y="239" width="22" height="22" fill="#077767" rx="3"/>
+<path d="M302 250 l4 4 8 -9" fill="none" stroke="#fff" stroke-width="2"/>
+<rect x="324" y="239" width="22" height="22" fill="#077767" rx="3"/>
+<path d="M329 250 l4 4 8 -9" fill="none" stroke="#fff" stroke-width="2"/>
+<rect x="351" y="239" width="22" height="22" fill="#077767" rx="3"/>
+<path d="M356 250 l4 4 8 -9" fill="none" stroke="#fff" stroke-width="2"/>
+<rect x="378" y="239" width="22" height="22" fill="#077767" rx="3"/>
+<path d="M383 250 l4 4 8 -9" fill="none" stroke="#fff" stroke-width="2"/>
+<rect x="405" y="239" width="22" height="22" fill="#077767" rx="3"/>
+<path d="M410 250 l4 4 8 -9" fill="none" stroke="#fff" stroke-width="2"/>
+<rect x="432" y="239" width="22" height="22" fill="#077767" rx="3"/>
+<path d="M437 250 l4 4 8 -9" fill="none" stroke="#fff" stroke-width="2"/>
+<rect x="459" y="239" width="22" height="22" fill="#077767" rx="3"/>
+<path d="M464 250 l4 4 8 -9" fill="none" stroke="#fff" stroke-width="2"/>
+<rect x="486" y="239" width="22" height="22" fill="#077767" rx="3"/>
+<path d="M491 250 l4 4 8 -9" fill="none" stroke="#fff" stroke-width="2"/>
+<rect x="530" y="239" width="22" height="22" fill="#077767" rx="3"/>
+<path d="M535 250 l4 4 8 -9" fill="none" stroke="#fff" stroke-width="2"/>
+<rect x="557" y="239" width="22" height="22" fill="#077767" rx="3"/>
+<path d="M562 250 l4 4 8 -9" fill="none" stroke="#fff" stroke-width="2"/>
+<rect x="584" y="239" width="22" height="22" fill="#077767" rx="3"/>
+<path d="M589 250 l4 4 8 -9" fill="none" stroke="#fff" stroke-width="2"/>
+<rect x="611" y="239" width="22" height="22" fill="#077767" rx="3"/>
+<path d="M616 250 l4 4 8 -9" fill="none" stroke="#fff" stroke-width="2"/>
+<rect x="638" y="239" width="22" height="22" fill="#077767" rx="3"/>
+<path d="M643 250 l4 4 8 -9" fill="none" stroke="#fff" stroke-width="2"/>
+<rect x="665" y="239" width="22" height="22" fill="#077767" rx="3"/>
+<path d="M670 250 l4 4 8 -9" fill="none" stroke="#fff" stroke-width="2"/>
+<rect x="692" y="239" width="22" height="22" fill="#077767" rx="3"/>
+<path d="M697 250 l4 4 8 -9" fill="none" stroke="#fff" stroke-width="2"/>
+<rect x="719" y="239" width="22" height="22" fill="#077767" rx="3"/>
+<path d="M724 250 l4 4 8 -9" fill="none" stroke="#fff" stroke-width="2"/>
+<rect x="746" y="239" width="22" height="22" fill="#077767" rx="3"/>
+<path d="M751 250 l4 4 8 -9" fill="none" stroke="#fff" stroke-width="2"/>
+<rect x="773" y="239" width="22" height="22" fill="#077767" rx="3"/>
+<path d="M778 250 l4 4 8 -9" fill="none" stroke="#fff" stroke-width="2"/>
+<text x="884" y="257" fill="#142F4A" font-size="19" font-weight="650" text-anchor="end">20 / 20</text>
+<text x="30" y="288" fill="#475E73" font-size="17" font-weight="400" text-anchor="start">Ruff + checker</text>
+<rect x="243" y="270" width="22" height="22" fill="#077767" rx="3"/>
+<path d="M248 281 l4 4 8 -9" fill="none" stroke="#fff" stroke-width="2"/>
+<rect x="270" y="270" width="22" height="22" fill="#077767" rx="3"/>
+<path d="M275 281 l4 4 8 -9" fill="none" stroke="#fff" stroke-width="2"/>
+<rect x="297" y="270" width="22" height="22" fill="#077767" rx="3"/>
+<path d="M302 281 l4 4 8 -9" fill="none" stroke="#fff" stroke-width="2"/>
+<rect x="324" y="270" width="22" height="22" fill="#077767" rx="3"/>
+<path d="M329 281 l4 4 8 -9" fill="none" stroke="#fff" stroke-width="2"/>
+<rect x="351" y="270" width="22" height="22" fill="#077767" rx="3"/>
+<path d="M356 281 l4 4 8 -9" fill="none" stroke="#fff" stroke-width="2"/>
+<rect x="378" y="270" width="22" height="22" fill="#077767" rx="3"/>
+<path d="M383 281 l4 4 8 -9" fill="none" stroke="#fff" stroke-width="2"/>
+<rect x="405" y="270" width="22" height="22" fill="#077767" rx="3"/>
+<path d="M410 281 l4 4 8 -9" fill="none" stroke="#fff" stroke-width="2"/>
+<rect x="432" y="270" width="22" height="22" fill="#077767" rx="3"/>
+<path d="M437 281 l4 4 8 -9" fill="none" stroke="#fff" stroke-width="2"/>
+<rect x="459" y="270" width="22" height="22" fill="#077767" rx="3"/>
+<path d="M464 281 l4 4 8 -9" fill="none" stroke="#fff" stroke-width="2"/>
+<rect x="486" y="270" width="22" height="22" fill="#077767" rx="3"/>
+<path d="M491 281 l4 4 8 -9" fill="none" stroke="#fff" stroke-width="2"/>
+<rect x="530" y="270" width="22" height="22" fill="#077767" rx="3"/>
+<path d="M535 281 l4 4 8 -9" fill="none" stroke="#fff" stroke-width="2"/>
+<rect x="557" y="270" width="22" height="22" fill="#077767" rx="3"/>
+<path d="M562 281 l4 4 8 -9" fill="none" stroke="#fff" stroke-width="2"/>
+<rect x="584" y="270" width="22" height="22" fill="#077767" rx="3"/>
+<path d="M589 281 l4 4 8 -9" fill="none" stroke="#fff" stroke-width="2"/>
+<rect x="611" y="270" width="22" height="22" fill="#077767" rx="3"/>
+<path d="M616 281 l4 4 8 -9" fill="none" stroke="#fff" stroke-width="2"/>
+<rect x="638" y="270" width="22" height="22" fill="#077767" rx="3"/>
+<path d="M643 281 l4 4 8 -9" fill="none" stroke="#fff" stroke-width="2"/>
+<rect x="665" y="270" width="22" height="22" fill="#077767" rx="3"/>
+<path d="M670 281 l4 4 8 -9" fill="none" stroke="#fff" stroke-width="2"/>
+<rect x="692" y="270" width="22" height="22" fill="#077767" rx="3"/>
+<path d="M697 281 l4 4 8 -9" fill="none" stroke="#fff" stroke-width="2"/>
+<rect x="719" y="270" width="22" height="22" fill="#077767" rx="3"/>
+<path d="M724 281 l4 4 8 -9" fill="none" stroke="#fff" stroke-width="2"/>
+<rect x="746" y="270" width="22" height="22" fill="#077767" rx="3"/>
+<path d="M751 281 l4 4 8 -9" fill="none" stroke="#fff" stroke-width="2"/>
+<rect x="773" y="270" width="22" height="22" fill="#077767" rx="3"/>
+<path d="M778 281 l4 4 8 -9" fill="none" stroke="#fff" stroke-width="2"/>
+<text x="884" y="288" fill="#142F4A" font-size="19" font-weight="650" text-anchor="end">20 / 20</text>
+<text x="30" y="333" fill="#142F4A" font-size="18" font-weight="700" text-anchor="start">Gemma  /  first attempt</text>
+<text x="30" y="360" fill="#475E73" font-size="17" font-weight="400" text-anchor="start">Ruff</text>
+<rect x="243" y="342" width="22" height="22" fill="#c5d0dc" rx="3"/>
+<rect x="270" y="342" width="22" height="22" fill="#c5d0dc" rx="3"/>
+<rect x="297" y="342" width="22" height="22" fill="#077767" rx="3"/>
+<path d="M302 353 l4 4 8 -9" fill="none" stroke="#fff" stroke-width="2"/>
+<rect x="324" y="342" width="22" height="22" fill="#077767" rx="3"/>
+<path d="M329 353 l4 4 8 -9" fill="none" stroke="#fff" stroke-width="2"/>
+<rect x="351" y="342" width="22" height="22" fill="#077767" rx="3"/>
+<path d="M356 353 l4 4 8 -9" fill="none" stroke="#fff" stroke-width="2"/>
+<rect x="378" y="342" width="22" height="22" fill="#c5d0dc" rx="3"/>
+<rect x="405" y="342" width="22" height="22" fill="#c5d0dc" rx="3"/>
+<rect x="432" y="342" width="22" height="22" fill="#c5d0dc" rx="3"/>
+<rect x="459" y="342" width="22" height="22" fill="#077767" rx="3"/>
+<path d="M464 353 l4 4 8 -9" fill="none" stroke="#fff" stroke-width="2"/>
+<rect x="486" y="342" width="22" height="22" fill="#077767" rx="3"/>
+<path d="M491 353 l4 4 8 -9" fill="none" stroke="#fff" stroke-width="2"/>
+<rect x="530" y="342" width="22" height="22" fill="#c5d0dc" rx="3"/>
+<rect x="557" y="342" width="22" height="22" fill="#c5d0dc" rx="3"/>
+<rect x="584" y="342" width="22" height="22" fill="#c5d0dc" rx="3"/>
+<rect x="611" y="342" width="22" height="22" fill="#c5d0dc" rx="3"/>
+<rect x="638" y="342" width="22" height="22" fill="#c5d0dc" rx="3"/>
+<rect x="665" y="342" width="22" height="22" fill="#c5d0dc" rx="3"/>
+<rect x="692" y="342" width="22" height="22" fill="#c5d0dc" rx="3"/>
+<rect x="719" y="342" width="22" height="22" fill="#c5d0dc" rx="3"/>
+<rect x="746" y="342" width="22" height="22" fill="#c5d0dc" rx="3"/>
+<rect x="773" y="342" width="22" height="22" fill="#c5d0dc" rx="3"/>
+<text x="884" y="360" fill="#142F4A" font-size="19" font-weight="650" text-anchor="end">5 / 20</text>
+<text x="30" y="391" fill="#475E73" font-size="17" font-weight="400" text-anchor="start">Ruff + checker</text>
+<rect x="243" y="373" width="22" height="22" fill="#c5d0dc" rx="3"/>
+<rect x="270" y="373" width="22" height="22" fill="#c5d0dc" rx="3"/>
+<rect x="297" y="373" width="22" height="22" fill="#077767" rx="3"/>
+<path d="M302 384 l4 4 8 -9" fill="none" stroke="#fff" stroke-width="2"/>
+<rect x="324" y="373" width="22" height="22" fill="#077767" rx="3"/>
+<path d="M329 384 l4 4 8 -9" fill="none" stroke="#fff" stroke-width="2"/>
+<rect x="351" y="373" width="22" height="22" fill="#077767" rx="3"/>
+<path d="M356 384 l4 4 8 -9" fill="none" stroke="#fff" stroke-width="2"/>
+<rect x="378" y="373" width="22" height="22" fill="#077767" rx="3"/>
+<path d="M383 384 l4 4 8 -9" fill="none" stroke="#fff" stroke-width="2"/>
+<rect x="405" y="373" width="22" height="22" fill="#077767" rx="3"/>
+<path d="M410 384 l4 4 8 -9" fill="none" stroke="#fff" stroke-width="2"/>
+<rect x="432" y="373" width="22" height="22" fill="#c5d0dc" rx="3"/>
+<rect x="459" y="373" width="22" height="22" fill="#c5d0dc" rx="3"/>
+<rect x="486" y="373" width="22" height="22" fill="#077767" rx="3"/>
+<path d="M491 384 l4 4 8 -9" fill="none" stroke="#fff" stroke-width="2"/>
+<rect x="530" y="373" width="22" height="22" fill="#c5d0dc" rx="3"/>
+<rect x="557" y="373" width="22" height="22" fill="#c5d0dc" rx="3"/>
+<rect x="584" y="373" width="22" height="22" fill="#c5d0dc" rx="3"/>
+<rect x="611" y="373" width="22" height="22" fill="#c5d0dc" rx="3"/>
+<rect x="638" y="373" width="22" height="22" fill="#c5d0dc" rx="3"/>
+<rect x="665" y="373" width="22" height="22" fill="#c5d0dc" rx="3"/>
+<rect x="692" y="373" width="22" height="22" fill="#c5d0dc" rx="3"/>
+<rect x="719" y="373" width="22" height="22" fill="#c5d0dc" rx="3"/>
+<rect x="746" y="373" width="22" height="22" fill="#c5d0dc" rx="3"/>
+<rect x="773" y="373" width="22" height="22" fill="#c5d0dc" rx="3"/>
+<text x="884" y="391" fill="#142F4A" font-size="19" font-weight="650" text-anchor="end">6 / 20</text>
+<text x="30" y="436" fill="#142F4A" font-size="18" font-weight="700" text-anchor="start">Gemma  /  second attempt</text>
+<text x="30" y="463" fill="#475E73" font-size="17" font-weight="400" text-anchor="start">Ruff</text>
+<rect x="243" y="445" width="22" height="22" fill="#c5d0dc" rx="3"/>
+<rect x="270" y="445" width="22" height="22" fill="#c5d0dc" rx="3"/>
+<rect x="297" y="445" width="22" height="22" fill="#f0f4f7" rx="3"/>
+<rect x="304" y="455" width="8" height="2" fill="#abbac5" rx="0"/>
+<rect x="324" y="445" width="22" height="22" fill="#f0f4f7" rx="3"/>
+<rect x="331" y="455" width="8" height="2" fill="#abbac5" rx="0"/>
+<rect x="351" y="445" width="22" height="22" fill="#f0f4f7" rx="3"/>
+<rect x="358" y="455" width="8" height="2" fill="#abbac5" rx="0"/>
+<rect x="378" y="445" width="22" height="22" fill="#c5d0dc" rx="3"/>
+<rect x="405" y="445" width="22" height="22" fill="#c5d0dc" rx="3"/>
+<rect x="432" y="445" width="22" height="22" fill="#077767" rx="3"/>
+<path d="M437 456 l4 4 8 -9" fill="none" stroke="#fff" stroke-width="2"/>
+<rect x="459" y="445" width="22" height="22" fill="#f0f4f7" rx="3"/>
+<rect x="466" y="455" width="8" height="2" fill="#abbac5" rx="0"/>
+<rect x="486" y="445" width="22" height="22" fill="#f0f4f7" rx="3"/>
+<rect x="493" y="455" width="8" height="2" fill="#abbac5" rx="0"/>
+<rect x="530" y="445" width="22" height="22" fill="#c5d0dc" rx="3"/>
+<rect x="557" y="445" width="22" height="22" fill="#c5d0dc" rx="3"/>
+<rect x="584" y="445" width="22" height="22" fill="#c5d0dc" rx="3"/>
+<rect x="611" y="445" width="22" height="22" fill="#c5d0dc" rx="3"/>
+<rect x="638" y="445" width="22" height="22" fill="#c5d0dc" rx="3"/>
+<rect x="665" y="445" width="22" height="22" fill="#c5d0dc" rx="3"/>
+<rect x="692" y="445" width="22" height="22" fill="#c5d0dc" rx="3"/>
+<rect x="719" y="445" width="22" height="22" fill="#c5d0dc" rx="3"/>
+<rect x="746" y="445" width="22" height="22" fill="#077767" rx="3"/>
+<path d="M751 456 l4 4 8 -9" fill="none" stroke="#fff" stroke-width="2"/>
+<rect x="773" y="445" width="22" height="22" fill="#c5d0dc" rx="3"/>
+<text x="884" y="463" fill="#142F4A" font-size="19" font-weight="650" text-anchor="end">2 / 15</text>
+<text x="30" y="494" fill="#475E73" font-size="17" font-weight="400" text-anchor="start">Ruff + checker</text>
+<rect x="243" y="476" width="22" height="22" fill="#077767" rx="3"/>
+<path d="M248 487 l4 4 8 -9" fill="none" stroke="#fff" stroke-width="2"/>
+<rect x="270" y="476" width="22" height="22" fill="#c5d0dc" rx="3"/>
+<rect x="297" y="476" width="22" height="22" fill="#f0f4f7" rx="3"/>
+<rect x="304" y="486" width="8" height="2" fill="#abbac5" rx="0"/>
+<rect x="324" y="476" width="22" height="22" fill="#f0f4f7" rx="3"/>
+<rect x="331" y="486" width="8" height="2" fill="#abbac5" rx="0"/>
+<rect x="351" y="476" width="22" height="22" fill="#f0f4f7" rx="3"/>
+<rect x="358" y="486" width="8" height="2" fill="#abbac5" rx="0"/>
+<rect x="378" y="476" width="22" height="22" fill="#077767" rx="3"/>
+<path d="M383 487 l4 4 8 -9" fill="none" stroke="#fff" stroke-width="2"/>
+<rect x="405" y="476" width="22" height="22" fill="#c5d0dc" rx="3"/>
+<rect x="432" y="476" width="22" height="22" fill="#077767" rx="3"/>
+<path d="M437 487 l4 4 8 -9" fill="none" stroke="#fff" stroke-width="2"/>
+<rect x="459" y="476" width="22" height="22" fill="#f0f4f7" rx="3"/>
+<rect x="466" y="486" width="8" height="2" fill="#abbac5" rx="0"/>
+<rect x="486" y="476" width="22" height="22" fill="#f0f4f7" rx="3"/>
+<rect x="493" y="486" width="8" height="2" fill="#abbac5" rx="0"/>
+<rect x="530" y="476" width="22" height="22" fill="#c5d0dc" rx="3"/>
+<rect x="557" y="476" width="22" height="22" fill="#c5d0dc" rx="3"/>
+<rect x="584" y="476" width="22" height="22" fill="#c5d0dc" rx="3"/>
+<rect x="611" y="476" width="22" height="22" fill="#c5d0dc" rx="3"/>
+<rect x="638" y="476" width="22" height="22" fill="#c5d0dc" rx="3"/>
+<rect x="665" y="476" width="22" height="22" fill="#c5d0dc" rx="3"/>
+<rect x="692" y="476" width="22" height="22" fill="#c5d0dc" rx="3"/>
+<rect x="719" y="476" width="22" height="22" fill="#c5d0dc" rx="3"/>
+<rect x="746" y="476" width="22" height="22" fill="#077767" rx="3"/>
+<path d="M751 487 l4 4 8 -9" fill="none" stroke="#fff" stroke-width="2"/>
+<rect x="773" y="476" width="22" height="22" fill="#c5d0dc" rx="3"/>
+<text x="884" y="494" fill="#142F4A" font-size="19" font-weight="650" text-anchor="end">4 / 15</text>
+<rect x="30" y="520" width="857" height="1" fill="#dbe4eb" rx="0"/>
+<text x="30" y="551" fill="#142F4A" font-size="18" font-weight="600" text-anchor="start">Both retry groups started with the same 15 failed Ruff-only proposals.</text>
+<text x="30" y="579" fill="#475E73" font-size="17" font-weight="400" text-anchor="start">Two additional fixes passed with checker feedback. Both were compatibility cases.</text>
+</g></svg>

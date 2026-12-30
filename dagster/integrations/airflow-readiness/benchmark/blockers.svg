@@ -1,0 +1,37 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1000" height="565" viewBox="0 0 1000 565" role="img" aria-labelledby="title desc">
+<title id="title">Blockers after automated Airflow edits</title><desc id="desc">Counts of source locations on identical copies after Ruff. The last ten projects were kept out of development.</desc>
+<rect width="1000" height="565" fill="#F7F9F6"/>
+<text x="40" y="44" fill="#00695E" text-anchor="start" font-family="Menlo, Consolas, monospace" font-size="16" font-weight="600">AIRFLOW 3.4   /   40 PUBLIC PROJECTS</text>
+<text x="40" y="96" fill="#102E31" text-anchor="start" font-family="Helvetica Neue, Helvetica, Arial, sans-serif" font-size="38" font-weight="700">Blocker locations after Ruff’s edits</text>
+<rect x="300" y="129" width="18" height="18" fill="#657680"/>
+<text x="328" y="145" fill="#102E31" text-anchor="start" font-family="Helvetica Neue, Helvetica, Arial, sans-serif" font-size="20" font-weight="500">Merged checker</text>
+<rect x="555" y="129" width="18" height="18" fill="#00695E"/>
+<text x="583" y="145" fill="#102E31" text-anchor="start" font-family="Helvetica Neue, Helvetica, Arial, sans-serif" font-size="20" font-weight="500">Current draft</text>
+<text x="946" y="145" fill="#657680" text-anchor="end" font-family="Helvetica Neue, Helvetica, Arial, sans-serif" font-size="18" font-weight="600">Change</text>
+<text x="40" y="214" fill="#102E31" text-anchor="start" font-family="Helvetica Neue, Helvetica, Arial, sans-serif" font-size="22" font-weight="600">Original projects</text>
+<rect x="300" y="181" width="114.11764705882354" height="19" fill="#657680"/>
+<text x="424.11764705882354" y="198" fill="#657680" text-anchor="start" font-family="Helvetica Neue, Helvetica, Arial, sans-serif" font-size="20" font-weight="700">24</text>
+<rect x="300" y="209" width="485.0" height="19" fill="#00695E"/>
+<text x="795.0" y="226" fill="#00695E" text-anchor="start" font-family="Helvetica Neue, Helvetica, Arial, sans-serif" font-size="20" font-weight="700">102</text>
+<text x="946" y="214" fill="#102E31" text-anchor="end" font-family="Menlo, Consolas, monospace" font-size="23" font-weight="600">+78</text>
+<text x="40" y="297" fill="#102E31" text-anchor="start" font-family="Helvetica Neue, Helvetica, Arial, sans-serif" font-size="22" font-weight="600">Migration examples</text>
+<rect x="300" y="264" width="4.754901960784314" height="19" fill="#657680"/>
+<text x="314.7549019607843" y="281" fill="#657680" text-anchor="start" font-family="Helvetica Neue, Helvetica, Arial, sans-serif" font-size="20" font-weight="700">1</text>
+<rect x="300" y="292" width="23.774509803921568" height="19" fill="#00695E"/>
+<text x="333.77450980392155" y="309" fill="#00695E" text-anchor="start" font-family="Helvetica Neue, Helvetica, Arial, sans-serif" font-size="20" font-weight="700">5</text>
+<text x="946" y="297" fill="#102E31" text-anchor="end" font-family="Menlo, Consolas, monospace" font-size="23" font-weight="600">+4</text>
+<text x="40" y="380" fill="#102E31" text-anchor="start" font-family="Helvetica Neue, Helvetica, Arial, sans-serif" font-size="22" font-weight="600">First test group</text>
+<rect x="300" y="347" width="33.28431372549019" height="19" fill="#657680"/>
+<text x="343.28431372549016" y="364" fill="#657680" text-anchor="start" font-family="Helvetica Neue, Helvetica, Arial, sans-serif" font-size="20" font-weight="700">7</text>
+<rect x="300" y="375" width="171.1764705882353" height="19" fill="#00695E"/>
+<text x="481.1764705882353" y="392" fill="#00695E" text-anchor="start" font-family="Helvetica Neue, Helvetica, Arial, sans-serif" font-size="20" font-weight="700">36</text>
+<text x="946" y="380" fill="#102E31" text-anchor="end" font-family="Menlo, Consolas, monospace" font-size="23" font-weight="600">+29</text>
+<path d="M40 417H960" stroke="#CEDBD8"/>
+<text x="40" y="463" fill="#102E31" text-anchor="start" font-family="Helvetica Neue, Helvetica, Arial, sans-serif" font-size="22" font-weight="600">Fresh projects</text>
+<text x="310.0" y="447" fill="#657680" text-anchor="start" font-family="Helvetica Neue, Helvetica, Arial, sans-serif" font-size="20" font-weight="700">0</text>
+<rect x="300" y="458" width="14.264705882352942" height="19" fill="#00695E"/>
+<text x="324.2647058823529" y="475" fill="#00695E" text-anchor="start" font-family="Helvetica Neue, Helvetica, Arial, sans-serif" font-size="20" font-weight="700">3</text>
+<text x="946" y="463" fill="#102E31" text-anchor="end" font-family="Menlo, Consolas, monospace" font-size="23" font-weight="600">+3</text>
+<path d="M40 505H960" stroke="#CEDBD8"/>
+<text x="40" y="541" fill="#102E31" text-anchor="start" font-family="Helvetica Neue, Helvetica, Arial, sans-serif" font-size="21" font-weight="400">All three new locations in the fresh sample came from the same project, Ro-dou.</text>
+</svg>

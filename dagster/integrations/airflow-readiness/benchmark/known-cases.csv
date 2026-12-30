@@ -1,0 +1,13 @@
+project,failed_path,cause,source_file,original,first_update,second_update,ruff
+mozilla/telemetry-airflow,dags/bhr_collection.py,subdag,dags/bhr_collection.py,,,subdag-import@20,"AIR301@120, AIR301@95"
+mozilla/telemetry-airflow,dags/copy_deduplicate.py,external_marker,dags/copy_deduplicate.py,,"marker-execution-date@214, marker-execution-date@262, marker-execution-date@304, marker-execution-date@357, marker-execution-date@397, marker-execution-date@446","marker-execution-date@214, marker-execution-date@262, marker-execution-date@304, marker-execution-date@357, marker-execution-date@397, marker-execution-date@446",
+mozilla/telemetry-airflow,dags/glam_fenix.py,external_marker,dags/glam_fenix.py,,marker-execution-date@247,marker-execution-date@247,
+mozilla/telemetry-airflow,dags/glam_fog.py,external_marker,dags/glam_fog.py,,marker-execution-date@84,marker-execution-date@84,
+GoogleCloudPlatform/ml-auto-solutions,dags/common/task_group_with_timeout/task_group_with_timeout.py,mappedoperator,dags/common/task_group_with_timeout/task_group_with_timeout.py,,mappedoperator-import@23,mappedoperator-import@23,
+Ferlab-Ste-Justine/unic-dag,dags/curated_unic.py,dataset_module,dags/lib/datasets.py,datasets@4,datasets@4,datasets@4,
+Ferlab-Ste-Justine/unic-dag,dags/lib/datasets.py,dataset_module,dags/lib/datasets.py,datasets@4,datasets@4,datasets@4,
+Ferlab-Ste-Justine/unic-dag,dags/warehouse_unic.py,dataset_module,dags/lib/datasets.py,datasets@4,datasets@4,datasets@4,
+OpenSourcePolitics/airflow-orchestration,dags/meta_main_orchestration.py,provide_context,dags/data_utils/dags_utils/orchestration_utils.py,,,provide-context@64,AIR301@64
+OpenSourcePolitics/airflow-orchestration,dags/meta_metabase_generic_dashboard.py,provide_context,dags/data_utils/dags_utils/orchestration_utils.py,,,provide-context@64,AIR301@64
+OpenSourcePolitics/airflow-orchestration,dags/meta_metabase_spam_dashboard.py,provide_context,dags/data_utils/dags_utils/orchestration_utils.py,,,provide-context@64,AIR301@64
+OpenSourcePolitics/airflow-orchestration,dags/meta_orchestration_matomo_dump.py,provide_context,dags/data_utils/dags_utils/orchestration_utils.py,,,provide-context@64,AIR301@64
