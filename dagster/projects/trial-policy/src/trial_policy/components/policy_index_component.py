@@ -14,7 +14,12 @@ def page_hashes(source: dict) -> dict[str, str]:
     return {name: digest(text.encode("utf-8")) for name, text in source["docs"].items()}
 
 
-def make_definitions(root: Path, embed_texts=embed):
+def make_definitions(root: Path, embed_texts=embed, *, trial_check=None):
+    def validate(source, docs):
+        return valid(source, docs) and (
+            trial_check is None or trial_check(source["docs"][TRIAL])
+        )
+
     @dg.asset
     def help_center() -> dg.MaterializeResult[dict]:
         source = snapshot(root)
@@ -34,7 +39,7 @@ def make_definitions(root: Path, embed_texts=embed):
     def matches_source(extracted_pages: dict) -> dg.AssetCheckResult:
         source, docs = extracted_pages["source"], extracted_pages["docs"]
         return dg.AssetCheckResult(
-            passed=valid(source, docs),
+            passed=validate(source, docs),
             severity=dg.AssetCheckSeverity.ERROR,
             metadata={
                 "source_days": duration(source["docs"][TRIAL]),
@@ -47,7 +52,7 @@ def make_definitions(root: Path, embed_texts=embed):
     def search_index(extracted_pages: dict) -> dg.MaterializeResult:
         source, docs = extracted_pages["source"], extracted_pages["docs"]
         # An index-only run can load cached pages without running matches_source.
-        if not valid(source, docs):
+        if not validate(source, docs):
             raise dg.Failure("Extracted pages do not match the policy source.")
         fingerprints = page_hashes(source)
         vectors = embed_texts(list(docs.values()))
@@ -95,7 +100,7 @@ def make_definitions(root: Path, embed_texts=embed):
         if (
             index.get("source_sha256") == source["sha256"]
             and index.get("page_sha256") == page_hashes(source)
-            and valid(source, index.get("docs", {}))
+            and validate(source, index.get("docs", {}))
         ):
             return dg.SkipReason("Search already has this revision")
 
