@@ -1,0 +1,1087 @@
+{
+ "airflow_version": "2.11.0",
+ "dataset_keys": "path",
+ "dags": {
+  "daily_sql_report": {
+   "status": "converted",
+   "assets": 4,
+   "elided": 0,
+   "schedule": "0 0 * * *",
+   "timezone": "UTC",
+   "triggers": [],
+   "resources": [],
+   "snowflake_resources": [],
+   "provider_connections": {
+    "reporting_sqlite": "sql"
+   },
+   "shims": [
+    "BaseHook"
+   ],
+   "notes": [
+    "DAG-level callbacks run in run-status sensors on this DAG's job (on_failure_callback): they need the sensor daemon, run after the run ends rather than inside it, and receive a minimal context (dag, dag_run, run_id, logical_date, reason, exception message; no task instance)",
+    "the copied code imports the project's own module(s) ['include']: copy them into the Dagster project (they are not pip packages); ['include'] import Airflow, so they were not copied",
+    "callables use Connection / BaseHook.get_connection through an environment shim: it reads AIRFLOW_CONN_<CONN_ID> (a URI or JSON, as Airflow's environment backend does) and raises AirflowNotFoundException naming the variable when it is not set; the Dagster-native form is a ConfigurableResource fed from EnvVar"
+   ],
+   "caveats": [],
+   "catalog_keys": [],
+   "local_modules": [
+    "include"
+   ],
+   "local_module_files": {},
+   "requirements": [
+    "croniter",
+    "pendulum",
+    "sqlalchemy",
+    "sqlparse"
+   ],
+   "external": [],
+   "keys": [
+    [
+     "daily_sql_report",
+     "stage",
+     "create_tables"
+    ],
+    [
+     "daily_sql_report",
+     "stage",
+     "record_window"
+    ],
+    [
+     "daily_sql_report",
+     "stage",
+     "load_orders"
+    ],
+    [
+     "daily_sql_report",
+     "summarize_day"
+    ]
+   ],
+   "cosmos": [],
+   "cosmos_steps": [],
+   "cosmos_files": [],
+   "isolated": {},
+   "external_files": [],
+   "cosmos_tasks": {},
+   "cosmos_sinks": {},
+   "uses_context": true,
+   "ti_inputs": {},
+   "run_timeout_s": null,
+   "partitions": null,
+   "mapping": null,
+   "max_active_runs": null,
+   "max_active_tasks": null,
+   "pools": {},
+   "task_keys": {
+    "stage.create_tables": "daily_sql_report/stage/create_tables",
+    "stage.record_window": "daily_sql_report/stage/record_window",
+    "stage.load_orders": "daily_sql_report/stage/load_orders",
+    "summarize_day": "daily_sql_report/summarize_day"
+   },
+   "loop_members": {},
+   "folded": {},
+   "glue": [],
+   "granularity": {
+    "mode": "product",
+    "decisions": {
+     "stage.create_tables": {
+      "role": "product",
+      "reason": "SQLExecuteQueryOperator is an external or special step (storage, warehouse, sensor, trigger, branch, mapped, stub), kept as its own asset"
+     },
+     "stage.load_orders": {
+      "role": "product",
+      "reason": "it has its own retries, timeout, pool, callback, SLA or trigger rule: kept as its own restart point"
+     },
+     "stage.record_window": {
+      "role": "product",
+      "reason": "SQLExecuteQueryOperator is an external or special step (storage, warehouse, sensor, trigger, branch, mapped, stub), kept as its own asset"
+     },
+     "summarize_day": {
+      "role": "product",
+      "reason": "SQLExecuteQueryOperator is an external or special step (storage, warehouse, sensor, trigger, branch, mapped, stub), kept as its own asset"
+     }
+    }
+   },
+   "asset_checks": [],
+   "output": "python",
+   "generated_tests": {
+    "file": "tests/test_daily_sql_report.py",
+    "functions": 5,
+    "materializes": false,
+    "materialize_skip_reason": "the DAG calls external systems (cloud storage, a warehouse, an HTTP or SQL service, a sensor, a container or a triggered DAG): only the load and shape tests apply; run it side by side with Airflow instead",
+    "needs_shell": false
+   },
+   "import_check": {
+    "module": "defs.daily_sql_report",
+    "ok": false,
+    "kind": "missing-library",
+    "error": "ModuleNotFoundError: No module named 'dagster'"
+   }
+  },
+  "export_orders_eu": {
+   "status": "converted",
+   "assets": 2,
+   "elided": 0,
+   "schedule": "0 0 * * *",
+   "timezone": "UTC",
+   "triggers": [],
+   "resources": [],
+   "snowflake_resources": [],
+   "provider_connections": {},
+   "shims": [
+    "Variable"
+   ],
+   "notes": [
+    "the copied code imports the project's own module(s) ['include']: copy them into the Dagster project (they are not pip packages); ['include'] import Airflow, so they were not copied"
+   ],
+   "caveats": [],
+   "catalog_keys": [],
+   "local_modules": [
+    "include"
+   ],
+   "local_module_files": {},
+   "requirements": [
+    "croniter",
+    "pendulum"
+   ],
+   "external": [],
+   "keys": [
+    [
+     "export_orders_eu",
+     "export_region"
+    ],
+    [
+     "export_orders_eu",
+     "notify_partner"
+    ]
+   ],
+   "cosmos": [],
+   "cosmos_steps": [],
+   "cosmos_files": [],
+   "isolated": {},
+   "external_files": [],
+   "cosmos_tasks": {},
+   "cosmos_sinks": {},
+   "uses_context": true,
+   "ti_inputs": {
+    "notify_partner": [
+     "export_region"
+    ]
+   },
+   "run_timeout_s": null,
+   "partitions": null,
+   "mapping": null,
+   "max_active_runs": null,
+   "max_active_tasks": null,
+   "pools": {},
+   "task_keys": {
+    "export_region": "export_orders_eu/export_region",
+    "notify_partner": "export_orders_eu/notify_partner"
+   },
+   "loop_members": {},
+   "folded": {},
+   "glue": [],
+   "granularity": {
+    "mode": "product",
+    "decisions": {
+     "export_region": {
+      "role": "product",
+      "reason": "it has its own retries, timeout, pool, callback, SLA or trigger rule: kept as its own restart point"
+     },
+     "notify_partner": {
+      "role": "product",
+      "reason": "no downstream task consumes it"
+     }
+    }
+   },
+   "asset_checks": [
+    {
+     "name": "returned_value_present",
+     "asset": "export_orders_eu/export_region",
+     "kind": "returned_value"
+    }
+   ],
+   "output": "python",
+   "generated_tests": {
+    "file": "tests/test_export_orders_eu.py",
+    "functions": 5,
+    "materializes": true,
+    "materialize_skip_reason": null,
+    "needs_shell": true
+   },
+   "import_check": {
+    "module": "defs.export_orders_eu",
+    "ok": false,
+    "kind": "missing-library",
+    "error": "ModuleNotFoundError: No module named 'dagster'"
+   }
+  },
+  "export_orders_us": {
+   "status": "converted",
+   "assets": 2,
+   "elided": 0,
+   "schedule": "0 0 * * *",
+   "timezone": "UTC",
+   "triggers": [],
+   "resources": [],
+   "snowflake_resources": [],
+   "provider_connections": {},
+   "shims": [
+    "Variable"
+   ],
+   "notes": [
+    "the copied code imports the project's own module(s) ['include']: copy them into the Dagster project (they are not pip packages); ['include'] import Airflow, so they were not copied"
+   ],
+   "caveats": [],
+   "catalog_keys": [],
+   "local_modules": [
+    "include"
+   ],
+   "local_module_files": {},
+   "requirements": [
+    "croniter",
+    "pendulum"
+   ],
+   "external": [],
+   "keys": [
+    [
+     "export_orders_us",
+     "export_region"
+    ],
+    [
+     "export_orders_us",
+     "notify_partner"
+    ]
+   ],
+   "cosmos": [],
+   "cosmos_steps": [],
+   "cosmos_files": [],
+   "isolated": {},
+   "external_files": [],
+   "cosmos_tasks": {},
+   "cosmos_sinks": {},
+   "uses_context": true,
+   "ti_inputs": {
+    "notify_partner": [
+     "export_region"
+    ]
+   },
+   "run_timeout_s": null,
+   "partitions": null,
+   "mapping": null,
+   "max_active_runs": null,
+   "max_active_tasks": null,
+   "pools": {},
+   "task_keys": {
+    "export_region": "export_orders_us/export_region",
+    "notify_partner": "export_orders_us/notify_partner"
+   },
+   "loop_members": {},
+   "folded": {},
+   "glue": [],
+   "granularity": {
+    "mode": "product",
+    "decisions": {
+     "export_region": {
+      "role": "product",
+      "reason": "it has its own retries, timeout, pool, callback, SLA or trigger rule: kept as its own restart point"
+     },
+     "notify_partner": {
+      "role": "product",
+      "reason": "no downstream task consumes it"
+     }
+    }
+   },
+   "asset_checks": [
+    {
+     "name": "returned_value_present",
+     "asset": "export_orders_us/export_region",
+     "kind": "returned_value"
+    }
+   ],
+   "output": "python",
+   "generated_tests": {
+    "file": "tests/test_export_orders_us.py",
+    "functions": 5,
+    "materializes": true,
+    "materialize_skip_reason": null,
+    "needs_shell": true
+   },
+   "import_check": {
+    "module": "defs.export_orders_us",
+    "ok": false,
+    "kind": "missing-library",
+    "error": "ModuleNotFoundError: No module named 'dagster'"
+   }
+  },
+  "extract_orders": {
+   "status": "converted",
+   "assets": 3,
+   "elided": 0,
+   "schedule": "0 0 * * *",
+   "timezone": "UTC",
+   "triggers": [],
+   "resources": [],
+   "snowflake_resources": [],
+   "provider_connections": {},
+   "shims": [
+    "Variable"
+   ],
+   "notes": [
+    "the copied code imports the project's own module(s) ['include']: copy them into the Dagster project (they are not pip packages); ['include'] import Airflow, so they were not copied"
+   ],
+   "caveats": [],
+   "catalog_keys": [],
+   "local_modules": [
+    "include"
+   ],
+   "local_module_files": {},
+   "requirements": [
+    "croniter",
+    "pandas",
+    "pendulum"
+   ],
+   "external": [],
+   "keys": [
+    [
+     "extract_orders",
+     "fetch"
+    ],
+    [
+     "extract_orders",
+     "write_landing_file"
+    ],
+    [
+     "extract_orders",
+     "log_summary"
+    ]
+   ],
+   "cosmos": [],
+   "cosmos_steps": [],
+   "cosmos_files": [],
+   "isolated": {},
+   "external_files": [],
+   "cosmos_tasks": {},
+   "cosmos_sinks": {},
+   "uses_context": true,
+   "ti_inputs": {},
+   "run_timeout_s": null,
+   "partitions": null,
+   "mapping": null,
+   "max_active_runs": null,
+   "max_active_tasks": null,
+   "pools": {},
+   "task_keys": {
+    "fetch": "extract_orders/fetch",
+    "write_landing_file": "extract_orders/write_landing_file",
+    "log_summary": "extract_orders/log_summary"
+   },
+   "loop_members": {},
+   "folded": {},
+   "glue": [],
+   "granularity": {
+    "mode": "product",
+    "decisions": {
+     "fetch": {
+      "role": "product",
+      "reason": "it has its own retries, timeout, pool, callback, SLA or trigger rule: kept as its own restart point"
+     },
+     "log_summary": {
+      "role": "product",
+      "reason": "no downstream task consumes it"
+     },
+     "write_landing_file": {
+      "role": "product",
+      "reason": "it has its own retries, timeout, pool, callback, SLA or trigger rule: kept as its own restart point"
+     }
+    }
+   },
+   "asset_checks": [
+    {
+     "name": "returned_value_present",
+     "asset": "extract_orders/fetch",
+     "kind": "returned_value"
+    },
+    {
+     "name": "returned_value_present",
+     "asset": "extract_orders/write_landing_file",
+     "kind": "returned_value"
+    }
+   ],
+   "output": "python",
+   "generated_tests": {
+    "file": "tests/test_extract_orders.py",
+    "functions": 5,
+    "materializes": true,
+    "materialize_skip_reason": null,
+    "needs_shell": false
+   },
+   "import_check": {
+    "module": "defs.extract_orders",
+    "ok": false,
+    "kind": "missing-library",
+    "error": "ModuleNotFoundError: No module named 'dagster'"
+   }
+  },
+  "ingest_orders": {
+   "status": "converted",
+   "assets": 3,
+   "elided": 0,
+   "schedule": "0 0 * * *",
+   "timezone": "UTC",
+   "triggers": [],
+   "resources": [],
+   "snowflake_resources": [],
+   "provider_connections": {},
+   "shims": [
+    "BaseHook"
+   ],
+   "notes": [
+    "callables use Connection / BaseHook.get_connection through an environment shim: it reads AIRFLOW_CONN_<CONN_ID> (a URI or JSON, as Airflow's environment backend does) and raises AirflowNotFoundException naming the variable when it is not set; the Dagster-native form is a ConfigurableResource fed from EnvVar"
+   ],
+   "caveats": [],
+   "catalog_keys": [],
+   "local_modules": [],
+   "local_module_files": {},
+   "requirements": [
+    "croniter",
+    "duckdb",
+    "pandas"
+   ],
+   "external": [],
+   "keys": [
+    [
+     "ingest_orders",
+     "wait_for_landing_file"
+    ],
+    [
+     "duckdb",
+     "warehouse",
+     "raw_orders"
+    ],
+    [
+     "ingest_orders",
+     "announce_load"
+    ]
+   ],
+   "cosmos": [],
+   "cosmos_steps": [],
+   "cosmos_files": [],
+   "isolated": {},
+   "external_files": [],
+   "cosmos_tasks": {},
+   "cosmos_sinks": {},
+   "uses_context": true,
+   "ti_inputs": {
+    "announce_load": [
+     "load_to_duckdb",
+     "wait_for_landing_file"
+    ]
+   },
+   "run_timeout_s": null,
+   "partitions": null,
+   "mapping": null,
+   "max_active_runs": null,
+   "max_active_tasks": null,
+   "pools": {},
+   "task_keys": {
+    "wait_for_landing_file": "ingest_orders/wait_for_landing_file",
+    "load_to_duckdb": "duckdb/warehouse/raw_orders",
+    "announce_load": "ingest_orders/announce_load"
+   },
+   "loop_members": {},
+   "folded": {},
+   "glue": [],
+   "granularity": {
+    "mode": "product",
+    "decisions": {
+     "announce_load": {
+      "role": "product",
+      "reason": "no downstream task consumes it"
+     },
+     "load_to_duckdb": {
+      "role": "product",
+      "reason": "its output is persisted under an asset key (outlets or inlets)"
+     },
+     "wait_for_landing_file": {
+      "role": "product",
+      "reason": "FileSensor is an external or special step (storage, warehouse, sensor, trigger, branch, mapped, stub), kept as its own asset"
+     }
+    }
+   },
+   "asset_checks": [
+    {
+     "name": "returned_value_present",
+     "asset": "ingest_orders/wait_for_landing_file",
+     "kind": "returned_value"
+    },
+    {
+     "name": "returned_value_present",
+     "asset": "duckdb/warehouse/raw_orders",
+     "kind": "returned_value"
+    }
+   ],
+   "output": "python",
+   "generated_tests": {
+    "file": "tests/test_ingest_orders.py",
+    "functions": 5,
+    "materializes": false,
+    "materialize_skip_reason": "the DAG calls external systems (cloud storage, a warehouse, an HTTP or SQL service, a sensor, a container or a triggered DAG): only the load and shape tests apply; run it side by side with Airflow instead",
+    "needs_shell": true
+   },
+   "import_check": {
+    "module": "defs.ingest_orders",
+    "ok": false,
+    "kind": "missing-library",
+    "error": "ModuleNotFoundError: No module named 'dagster'"
+   }
+  },
+  "region_fanout": {
+   "status": "converted",
+   "assets": 4,
+   "elided": 0,
+   "schedule": "0 0 * * *",
+   "timezone": "UTC",
+   "triggers": [],
+   "resources": [],
+   "snowflake_resources": [],
+   "provider_connections": {},
+   "shims": [
+    "Variable"
+   ],
+   "notes": [
+    "dynamic task mapping became dynamic outputs inside one graph asset: the whole DAG runs as one Dagster run, mapped tasks are mapped ops and a task after them receives the collected list. Differences from Airflow: retries and pools apply per op; individual tasks cannot be re-run on their own (the asset is the unit), and an empty list skips the mapped step and gives the next step an empty list.",
+    "the copied code imports the project's own module(s) ['include']: copy them into the Dagster project (they are not pip packages); ['include'] import Airflow, so they were not copied"
+   ],
+   "caveats": [],
+   "catalog_keys": [],
+   "local_modules": [
+    "include"
+   ],
+   "local_module_files": {},
+   "requirements": [
+    "croniter",
+    "pendulum"
+   ],
+   "external": [],
+   "keys": [
+    [
+     "region_fanout",
+     "list_regions"
+    ],
+    [
+     "region_fanout",
+     "score_region"
+    ],
+    [
+     "region_fanout",
+     "summarize"
+    ],
+    [
+     "region_fanout",
+     "top_sku"
+    ]
+   ],
+   "cosmos": [],
+   "cosmos_steps": [],
+   "cosmos_files": [],
+   "isolated": {},
+   "external_files": [],
+   "cosmos_tasks": {},
+   "cosmos_sinks": {},
+   "uses_context": true,
+   "ti_inputs": {},
+   "run_timeout_s": null,
+   "partitions": null,
+   "mapping": {
+    "kind": "graph",
+    "mapped": [
+     "score_region",
+     "top_sku"
+    ]
+   },
+   "max_active_runs": null,
+   "max_active_tasks": null,
+   "pools": {},
+   "task_keys": {
+    "list_regions": "region_fanout/list_regions",
+    "score_region": "region_fanout/score_region",
+    "summarize": "region_fanout/summarize",
+    "top_sku": "region_fanout/top_sku"
+   },
+   "loop_members": {},
+   "folded": {},
+   "glue": [],
+   "granularity": {
+    "mode": "product",
+    "decisions": {
+     "list_regions": {
+      "role": "product",
+      "reason": "product folding is not applied to graph-form, partitioned, asset-triggered, runtime-partitioned or Cosmos DAGs"
+     },
+     "score_region": {
+      "role": "product",
+      "reason": "product folding is not applied to graph-form, partitioned, asset-triggered, runtime-partitioned or Cosmos DAGs"
+     },
+     "summarize": {
+      "role": "product",
+      "reason": "product folding is not applied to graph-form, partitioned, asset-triggered, runtime-partitioned or Cosmos DAGs"
+     },
+     "top_sku": {
+      "role": "product",
+      "reason": "product folding is not applied to graph-form, partitioned, asset-triggered, runtime-partitioned or Cosmos DAGs"
+     }
+    }
+   },
+   "asset_checks": [],
+   "output": "python",
+   "generated_tests": {
+    "file": "tests/test_region_fanout.py",
+    "functions": 5,
+    "materializes": true,
+    "materialize_skip_reason": null,
+    "needs_shell": false
+   },
+   "import_check": {
+    "module": "defs.region_fanout",
+    "ok": false,
+    "kind": "missing-library",
+    "error": "ModuleNotFoundError: No module named 'dagster'"
+   }
+  },
+  "revenue_report": {
+   "status": "converted",
+   "assets": 3,
+   "elided": 0,
+   "schedule": null,
+   "timezone": null,
+   "triggers": [
+    "duckdb://warehouse/marts.daily_revenue",
+    "duckdb://warehouse/marts.customer_ltv"
+   ],
+   "resources": [],
+   "snowflake_resources": [],
+   "provider_connections": {},
+   "shims": [
+    "BaseHook",
+    "Variable"
+   ],
+   "notes": [
+    "the graph asset is triggered by an automation condition on duckdb/warehouse/marts_daily_revenue, duckdb/warehouse/marts_customer_ltv (a graph asset cannot declare dependencies, so the lineage edge from those assets is not drawn)",
+    "dynamic task mapping became dynamic outputs inside one graph asset: the whole DAG runs as one Dagster run, mapped tasks are mapped ops and a task after them receives the collected list. Differences from Airflow: retries and pools apply per op; individual tasks cannot be re-run on their own (the asset is the unit), and an empty list skips the mapped step and gives the next step an empty list.",
+    "callables use Connection / BaseHook.get_connection through an environment shim: it reads AIRFLOW_CONN_<CONN_ID> (a URI or JSON, as Airflow's environment backend does) and raises AirflowNotFoundException naming the variable when it is not set; the Dagster-native form is a ConfigurableResource fed from EnvVar"
+   ],
+   "caveats": [],
+   "catalog_keys": [],
+   "local_modules": [],
+   "local_module_files": {},
+   "requirements": [
+    "duckdb"
+   ],
+   "external": [
+    "duckdb/warehouse/marts_customer_ltv",
+    "duckdb/warehouse/marts_daily_revenue"
+   ],
+   "keys": [
+    [
+     "revenue_report",
+     "check_revenue_threshold"
+    ],
+    [
+     "revenue_report",
+     "write_report"
+    ],
+    [
+     "revenue_report",
+     "alert_low_revenue"
+    ]
+   ],
+   "cosmos": [],
+   "cosmos_steps": [],
+   "cosmos_files": [],
+   "isolated": {},
+   "external_files": [],
+   "cosmos_tasks": {},
+   "cosmos_sinks": {},
+   "uses_context": true,
+   "ti_inputs": {},
+   "run_timeout_s": null,
+   "partitions": null,
+   "mapping": {
+    "kind": "graph",
+    "mapped": []
+   },
+   "max_active_runs": null,
+   "max_active_tasks": null,
+   "pools": {},
+   "task_keys": {
+    "check_revenue_threshold": "revenue_report/check_revenue_threshold",
+    "write_report": "revenue_report/write_report",
+    "alert_low_revenue": "revenue_report/alert_low_revenue"
+   },
+   "loop_members": {},
+   "folded": {},
+   "glue": [],
+   "granularity": {
+    "mode": "product",
+    "decisions": {
+     "alert_low_revenue": {
+      "role": "product",
+      "reason": "product folding is not applied to graph-form, partitioned, asset-triggered, runtime-partitioned or Cosmos DAGs"
+     },
+     "check_revenue_threshold": {
+      "role": "product",
+      "reason": "product folding is not applied to graph-form, partitioned, asset-triggered, runtime-partitioned or Cosmos DAGs"
+     },
+     "write_report": {
+      "role": "product",
+      "reason": "product folding is not applied to graph-form, partitioned, asset-triggered, runtime-partitioned or Cosmos DAGs"
+     }
+    }
+   },
+   "asset_checks": [],
+   "output": "python",
+   "generated_tests": {
+    "file": "tests/test_revenue_report.py",
+    "functions": 5,
+    "materializes": false,
+    "materialize_skip_reason": "the DAG reads assets that are produced outside this DAG (by another converted DAG, or by nothing: sources.py lists the ones no converted DAG produces); a run of this DAG alone cannot supply them",
+    "needs_shell": false
+   },
+   "import_check": {
+    "module": "defs.revenue_report",
+    "ok": false,
+    "kind": "missing-library",
+    "error": "ModuleNotFoundError: No module named 'dagster'"
+   }
+  },
+  "transform_orders": {
+   "status": "converted",
+   "assets": 3,
+   "elided": 0,
+   "schedule": null,
+   "timezone": null,
+   "triggers": [
+    "duckdb://warehouse/raw.orders"
+   ],
+   "resources": [],
+   "snowflake_resources": [],
+   "provider_connections": {},
+   "shims": [
+    "BaseHook"
+   ],
+   "notes": [
+    "callables use Connection / BaseHook.get_connection through an environment shim: it reads AIRFLOW_CONN_<CONN_ID> (a URI or JSON, as Airflow's environment backend does) and raises AirflowNotFoundException naming the variable when it is not set; the Dagster-native form is a ConfigurableResource fed from EnvVar"
+   ],
+   "caveats": [],
+   "catalog_keys": [],
+   "local_modules": [],
+   "local_module_files": {},
+   "requirements": [
+    "duckdb"
+   ],
+   "external": [
+    "duckdb/warehouse/raw_orders"
+   ],
+   "keys": [
+    [
+     "transform_orders",
+     "clean_orders"
+    ],
+    [
+     "duckdb",
+     "warehouse",
+     "marts_daily_revenue"
+    ],
+    [
+     "duckdb",
+     "warehouse",
+     "marts_customer_ltv"
+    ]
+   ],
+   "cosmos": [],
+   "cosmos_steps": [],
+   "cosmos_files": [],
+   "isolated": {},
+   "external_files": [],
+   "cosmos_tasks": {},
+   "cosmos_sinks": {},
+   "uses_context": false,
+   "ti_inputs": {},
+   "run_timeout_s": null,
+   "partitions": null,
+   "mapping": null,
+   "max_active_runs": null,
+   "max_active_tasks": null,
+   "pools": {},
+   "task_keys": {
+    "clean_orders": "transform_orders/clean_orders",
+    "build_daily_revenue": "duckdb/warehouse/marts_daily_revenue",
+    "build_customer_ltv": "duckdb/warehouse/marts_customer_ltv"
+   },
+   "loop_members": {},
+   "folded": {},
+   "glue": [],
+   "granularity": {
+    "mode": "product",
+    "decisions": {
+     "build_customer_ltv": {
+      "role": "product",
+      "reason": "product folding is not applied to graph-form, partitioned, asset-triggered, runtime-partitioned or Cosmos DAGs"
+     },
+     "build_daily_revenue": {
+      "role": "product",
+      "reason": "product folding is not applied to graph-form, partitioned, asset-triggered, runtime-partitioned or Cosmos DAGs"
+     },
+     "clean_orders": {
+      "role": "product",
+      "reason": "product folding is not applied to graph-form, partitioned, asset-triggered, runtime-partitioned or Cosmos DAGs"
+     }
+    }
+   },
+   "asset_checks": [
+    {
+     "name": "returned_value_present",
+     "asset": "transform_orders/clean_orders",
+     "kind": "returned_value"
+    }
+   ],
+   "output": "python",
+   "generated_tests": {
+    "file": "tests/test_transform_orders.py",
+    "functions": 5,
+    "materializes": false,
+    "materialize_skip_reason": "the DAG reads assets that are produced outside this DAG (by another converted DAG, or by nothing: sources.py lists the ones no converted DAG produces); a run of this DAG alone cannot supply them",
+    "needs_shell": false
+   },
+   "import_check": {
+    "module": "defs.transform_orders",
+    "ok": false,
+    "kind": "missing-library",
+    "error": "ModuleNotFoundError: No module named 'dagster'"
+   }
+  },
+  "warehouse_audit": {
+   "status": "converted",
+   "assets": 6,
+   "elided": 0,
+   "schedule": null,
+   "timezone": null,
+   "triggers": [
+    "duckdb://warehouse/raw.orders"
+   ],
+   "resources": [],
+   "snowflake_resources": [],
+   "provider_connections": {},
+   "shims": [
+    "AirflowException",
+    "BaseHook",
+    "Connection",
+    "Variable",
+    "provide_session"
+   ],
+   "notes": [
+    "task callbacks: on_execute_callback is called at the start of each attempt; on_success/on_failure/on_retry through a wrapper around each graph op (`af_task_callbacks`, on_skipped too); ti.state is set to 'running', 'success', 'failed' or 'up_for_retry' (Airflow's own transient states such as 'scheduled' are not reproduced); notifier instances run through a plain `BaseNotifier` shim (their template_fields are not rendered)",
+    "the graph asset is triggered by an automation condition on duckdb/warehouse/raw_orders (a graph asset cannot declare dependencies, so the lineage edge from those assets is not drawn)",
+    "dynamic task mapping became dynamic outputs inside one graph asset: the whole DAG runs as one Dagster run, mapped tasks are mapped ops and a task after them receives the collected list. Differences from Airflow: retries and pools apply per op; individual tasks cannot be re-run on their own (the asset is the unit), and an empty list skips the mapped step and gives the next step an empty list.",
+    "callables use Connection / BaseHook.get_connection through an environment shim: it reads AIRFLOW_CONN_<CONN_ID> (a URI or JSON, as Airflow's environment backend does) and raises AirflowNotFoundException naming the variable when it is not set; the Dagster-native form is a ConfigurableResource fed from EnvVar"
+   ],
+   "caveats": [],
+   "catalog_keys": [],
+   "local_modules": [],
+   "local_module_files": {},
+   "requirements": [
+    "duckdb"
+   ],
+   "external": [
+    "duckdb/warehouse/raw_orders"
+   ],
+   "keys": [
+    [
+     "warehouse_audit",
+     "read_config"
+    ],
+    [
+     "warehouse_audit",
+     "count_raw_orders"
+    ],
+    [
+     "warehouse_audit",
+     "count_paid_orders"
+    ],
+    [
+     "warehouse_audit",
+     "describe_warehouse"
+    ],
+    [
+     "warehouse_audit",
+     "probe_partner_feed"
+    ],
+    [
+     "warehouse_audit",
+     "publish_audit"
+    ],
+    [
+     "warehouse_audit",
+     "run_check"
+    ]
+   ],
+   "cosmos": [],
+   "cosmos_steps": [],
+   "cosmos_files": [],
+   "isolated": {},
+   "external_files": [],
+   "cosmos_tasks": {},
+   "cosmos_sinks": {},
+   "uses_context": true,
+   "ti_inputs": {
+    "publish_audit": [
+     "count_paid_orders",
+     "count_raw_orders",
+     "describe_warehouse",
+     "probe_partner_feed",
+     "read_config"
+    ]
+   },
+   "run_timeout_s": null,
+   "partitions": null,
+   "mapping": {
+    "kind": "graph",
+    "mapped": []
+   },
+   "max_active_runs": null,
+   "max_active_tasks": null,
+   "pools": {},
+   "task_keys": {
+    "read_config": "warehouse_audit/read_config",
+    "count_raw_orders": "warehouse_audit/count_raw_orders",
+    "count_paid_orders": "warehouse_audit/count_paid_orders",
+    "describe_warehouse": "warehouse_audit/describe_warehouse",
+    "probe_partner_feed": "warehouse_audit/probe_partner_feed",
+    "publish_audit": "warehouse_audit/publish_audit"
+   },
+   "loop_members": {},
+   "folded": {},
+   "glue": [],
+   "granularity": {
+    "mode": "product",
+    "decisions": {
+     "count_paid_orders": {
+      "role": "product",
+      "reason": "product folding is not applied to graph-form, partitioned, asset-triggered, runtime-partitioned or Cosmos DAGs"
+     },
+     "count_raw_orders": {
+      "role": "product",
+      "reason": "product folding is not applied to graph-form, partitioned, asset-triggered, runtime-partitioned or Cosmos DAGs"
+     },
+     "describe_warehouse": {
+      "role": "product",
+      "reason": "product folding is not applied to graph-form, partitioned, asset-triggered, runtime-partitioned or Cosmos DAGs"
+     },
+     "probe_partner_feed": {
+      "role": "product",
+      "reason": "product folding is not applied to graph-form, partitioned, asset-triggered, runtime-partitioned or Cosmos DAGs"
+     },
+     "publish_audit": {
+      "role": "product",
+      "reason": "product folding is not applied to graph-form, partitioned, asset-triggered, runtime-partitioned or Cosmos DAGs"
+     },
+     "read_config": {
+      "role": "product",
+      "reason": "product folding is not applied to graph-form, partitioned, asset-triggered, runtime-partitioned or Cosmos DAGs"
+     }
+    }
+   },
+   "asset_checks": [],
+   "output": "python",
+   "generated_tests": {
+    "file": "tests/test_warehouse_audit.py",
+    "functions": 5,
+    "materializes": false,
+    "materialize_skip_reason": "the DAG reads assets that are produced outside this DAG (by another converted DAG, or by nothing: sources.py lists the ones no converted DAG produces); a run of this DAG alone cannot supply them",
+    "needs_shell": false
+   },
+   "import_check": {
+    "module": "defs.warehouse_audit",
+    "ok": false,
+    "kind": "missing-library",
+    "error": "ModuleNotFoundError: No module named 'dagster'"
+   }
+  }
+ },
+ "connections": {
+  "reporting_sqlite": {
+   "kind": "sql",
+   "environment": [
+    "REPORTING_SQLITE_URL (a SQLAlchemy URL, e.g. postgresql+psycopg2://user:password@host/db) or AIRFLOW_CONN_REPORTING_SQLITE alone (the URL is built from it); when both are set, SQL steps check that they agree"
+   ],
+   "read_by": "the step, when it runs"
+  }
+ },
+ "generated": {
+  "test_files": 9,
+  "test_functions": 45,
+  "materialize_tests": 4,
+  "materialize_skipped": 5,
+  "asset_checks": 7
+ },
+ "requirements_file": {
+  "path": "converted_requirements.txt",
+  "pinned": [
+   "croniter==6.0.0",
+   "duckdb==1.2.2",
+   "pandas==2.1.4",
+   "pendulum==3.1.0",
+   "SQLAlchemy==1.4.54",
+   "sqlparse==0.5.3"
+  ],
+  "unpinned": [],
+  "pins_recorded": true
+ },
+ "operators": {
+  "PythonOperator": {
+   "tasks": 9,
+   "mapped_by_converter": true
+  },
+  "_PythonDecoratedOperator": {
+   "tasks": 9,
+   "mapped_by_converter": true
+  },
+  "SQLExecuteQueryOperator": {
+   "tasks": 3,
+   "mapped_by_converter": true,
+   "registry": [
+    "sql_asset",
+    "sql_url_resource"
+   ],
+   "gap": "the converter runs the statements through sql_url_resource (`<CONN>_URL`) inside the step. sql_asset (0.10.210: `resource_key` or `connection_env_var` (renamed from `connection_env`, which still works), `sql` / `sql_statements` / `sql_file`, `parameters`, `pre_sql`, `commit_per_statement`, retry, pool, `owners`, `asset_tags`) runs them as an asset and can return the last statement's rows (`fetch_last_statement_rows`, `expose_rows_as_output`, capped at 1000 rows); it is not routed to yet, and it has no Airflow `handler` / `output_processor` equivalent"
+  },
+  "BashOperator": {
+   "tasks": 3,
+   "mapped_by_converter": true,
+   "registry": [
+    "shell_command_asset"
+   ],
+   "gap": "no retries, pool, multi-part asset key, automation condition or metadata attributes"
+  },
+  "OrderCountOperator": {
+   "tasks": 2,
+   "mapped_by_converter": false
+  },
+  "FileSensor": {
+   "tasks": 1,
+   "mapped_by_converter": false
+  },
+  "BranchPythonOperator": {
+   "tasks": 1,
+   "mapped_by_converter": false
+  },
+  "EmptyOperator": {
+   "tasks": 1,
+   "mapped_by_converter": true
+  },
+  "MetadataConfigOperator": {
+   "tasks": 1,
+   "mapped_by_converter": false
+  }
+ }
+}

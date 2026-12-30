@@ -11,3 +11,5 @@ repos:
   rev: v2.2.4
   hooks:
     - id: codespell
+      # Converter output and its Airflow source stay byte for byte as written (the DAG descriptions use the British "fulfilment").
+      exclude: ^dagster/integrations/airflow-migration-eval/(src/shop_dagster/defs|eval/estate)/

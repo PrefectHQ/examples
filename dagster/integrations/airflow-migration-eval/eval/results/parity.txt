@@ -1,0 +1,15 @@
+airflow-app-messy                  {'identical outcome': 8, 'differs': 1}
+
+TOTAL {'identical outcome': 8, 'differs': 1}
+   airflow-app-messy warehouse_audit :: read_config: airflow failed vs dagster success
+
+NOT COMPARED (a green result here does not cover):
+  - files the tasks write (only each task's returned value is compared, not the files, tables or objects it creates)
+  - tables and rows in databases and warehouses, calls to external services (the run is in a sandbox; use a trace / behavior comparison for those)
+  - dates on a SCHEDULED run: the parity run is a manual / test run, so ds, prev_ds, next_ds and execution_date values are compared for that one run only (the schedule's own arithmetic is not exercised)
+  - callbacks: on_failure_callback / on_success_callback and task callbacks are not fired, so a callback the converter dropped or changed is not seen here
+  - retries and timing (a retry that succeeds is a success; waits and sensors are shortened or skipped)
+
+PARITY FAILED: 1 DAG(s) differ, failed on both sides, or could not be compared.
+to run: {'airflow-app-messy': 9}
+WARNING: airflow-app-messy: the Dagster interpreter differs from converted_requirements.txt: SQLAlchemy==1.4.54 pinned, 2.1.10 found. Install one version on both sides, or table comparisons (DuckDB files of two storage formats) will not be possible.

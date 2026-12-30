@@ -1,0 +1,8 @@
+# Airflow's own record of the warehouse_audit run (airflow.db, dag_run and task_instance)
+dag_run|warehouse_audit|success
+task|count_paid_orders|success
+task|count_raw_orders|success
+task|describe_warehouse|success
+task|probe_partner_feed|failed
+task|publish_audit|success
+task|read_config|success
