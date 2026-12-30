@@ -87,7 +87,7 @@ RULES = {
     ),
     "empty-window": (
         "review",
-        "With a bare cron, equal start and end times select zero rows. To keep interval scheduling, check CronDataIntervalTimetable on the DAG. Compare counts at the same trigger time.",
+        "Equal interval bounds select zero rows in this range. Compare counts and totals at the same trigger time. To keep the preceding interval, check CronDataIntervalTimetable for a cron or DeltaDataIntervalTimetable for a duration.",
     ),
     "report-day": (
         "review",
@@ -182,6 +182,35 @@ def template_hits(text, start=1):
             keys.append("execution_date")
         for code in context_rules(keys):
             yield start + text.count("\n", 0, match.start()), code
+
+
+def notification_dates(tree):
+    """Count literal Slack message dates separately from business-date uses."""
+    fields = {
+        "airflow.providers.slack.operators.slack_webhook.SlackWebhookOperator": "message",
+        "airflow.providers.slack.notifications.slack.send_slack_notification": "text",
+    }
+    calls = {
+        node
+        for node in ast.walk(tree)
+        if isinstance(node, ast.Call)
+        and any(kw.arg in {"message", "text"} for kw in node.keywords)
+    }
+    if not calls:
+        return
+    for call, name in imported_calls(tree, calls):
+        if name not in fields:
+            continue
+        for kw in call.keywords:
+            value = kw.value
+            if (
+                kw.arg == fields[name]
+                and isinstance(value, ast.Constant)
+                and isinstance(value.value, str)
+            ):
+                for line, code in template_hits(value.value, value.lineno):
+                    if code == "date-key":
+                        yield line
 
 
 def request_windows(tree, parse_schedule):

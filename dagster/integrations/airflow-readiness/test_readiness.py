@@ -174,6 +174,63 @@ class ReadinessTests(unittest.TestCase):
         self.assertEqual(self.cli(SAMPLE, "--fail-on-blocker"), (1, report))
         self.assertIn("orders | 3 pts", main.render(report))
 
+    def test_dagster_migration_report_matches_readme_and_preserves_json(self):
+        status, report = self.cli(SAMPLE)
+        self.assertEqual(status, 0)
+        before = json.dumps(report, sort_keys=True)
+        text = main.render(report)
+        self.assertTrue(text.startswith("Airflow to Dagster Migration Checker"))
+        self.assertIn("DAG | Airflow 3 risk points | Dagster migration estimate", text)
+        self.assertIn("Pilot one DAG marked for native migration", text)
+        self.assertIn("Dagster asset partition", text)
+        self.assertNotIn("blocking Dagster asset check", text)
+        self.assertNotIn("Airlift", text)
+        self.assertIn(
+            f"/tree/{report['skill_revision']}/plugins/dagster/skills/migrating-airflow-to-dagster",
+            text,
+        )
+        self.assertEqual(json.dumps(report, sort_keys=True), before)
+        readme = Path(__file__).with_name("README.md").read_text()
+        excerpt = readme.split("```text\n", 1)[1].split("\n```", 1)[0]
+        for part in excerpt.split("\n...\n"):
+            self.assertIn(part, text)
+
+    def test_dagster_guidance_depends_on_route_and_window_risk(self):
+        _, report = self.cli(SAMPLE)
+        report["findings"] = [
+            {"file": "query.sql", **main.finding(1, "empty-window", ["orders"])}
+        ]
+        report["dags"][0]["dagster"].update(
+            path="observe/bridge with airlift", route="n/a"
+        )
+        report["dags"][1]["dagster"].update(path="defer", route="n/a")
+        text = main.render(report)
+        self.assertIn("0 native | 1 observe or bridge | 1 deferred", text)
+        self.assertIn("Airlift compatibility", text)
+        self.assertIn("Leave deferred DAGs in Airflow", text)
+        self.assertIn("blocking Dagster asset check", text)
+        self.assertNotIn("Pilot one DAG marked for native migration", text)
+        self.assertNotIn("Dagster asset partition", text)
+
+    def test_partial_inventory_takes_priority_over_migration_pilot(self):
+        _, report = self.cli(SAMPLE)
+        for key, value in (
+            ("incomplete", ["Unresolved DAG ID"]),
+            ("factory_calls", [{"dag_id": None}]),
+            ("dags", []),
+        ):
+            with self.subTest(key=key):
+                text = "\n".join(main.dagster_steps({**report, key: value}))
+                self.assertIn("Reconcile this list", text)
+                self.assertNotIn("Pilot one DAG marked for native migration", text)
+        report["findings"] = [
+            {"file": "factory.py", **main.finding(2, "restart-window", [])}
+        ]
+        text = main.render(report)
+        self.assertIn("Identify which DAGs use the unassigned code", text)
+        self.assertIn("first Dagster batch after restart", text)
+        self.assertNotIn("Pilot one DAG marked for native migration", text)
+
     def test_removed_module_and_guarded_compatibility_import(self):
         report = self.project("import airflow.datasets.metadata as meta\n" + MANUAL)
         self.assertEqual(report["findings"][0]["severity"], "blocker")
@@ -458,8 +515,10 @@ class ReadinessTests(unittest.TestCase):
         """)
         self.assertEqual(
             [(h["code"], h["dags"]) for h in report["findings"]],
-            [("cron-date", ["check"]), ("manual-date", ["manual"])],
+            [("cron-date", []), ("manual-date", ["manual"])],
         )
+        self.assertTrue(report["incomplete"])
+        self.assertCountEqual([d["dag_id"] for d in report["dags"]], ["manual", "once"])
 
     def test_generated_durations_request_a_restart_check_without_claiming_ids(self):
         (self.root / "batch_config.py").write_text(
@@ -1234,6 +1293,7 @@ class ReadinessTests(unittest.TestCase):
 
 
 if __name__ == "__main__":
+    from test_coverage import CoverageTests  # noqa: F401
     from test_legacy_checks import LegacyChecksTests  # noqa: F401
     from test_silent_data import SilentDataTests  # noqa: F401
     from test_workflow_detection import WorkflowDetectionTests  # noqa: F401

@@ -1,5 +1,5 @@
-title: Check Airflow 3 upgrade risks and estimate a Dagster migration
-description: Scan local DAGs for import failures and runtime risks, then compare upgrade work with per-DAG estimates from the Dagster migration skill.
+title: Airflow to Dagster Migration Checker
+description: Estimate the effort to move each Airflow DAG to Dagster, flag Airflow 3 upgrade risks and see what to verify in a Dagster pilot.
 owner: "@PrefectHQ/devrel"
 targets:
   dagster: ">=1.13"

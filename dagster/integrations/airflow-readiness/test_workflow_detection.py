@@ -30,6 +30,162 @@ class WorkflowDetectionTests(unittest.TestCase):
     def scan(self):
         return main.scan(self.root, *self.modules)
 
+    def test_config_class_uses_literal_parameter_without_loading_the_module(self):
+        self.write(
+            "dags/lib/config.py",
+            """
+            raise RuntimeError("must never be imported")
+            class Config:
+                def __init__(self, name, schedule):
+                    self.dag_id = f"load_{name.lower()}"
+                    self.schedule = schedule
+            """,
+        )
+        for name in ("East", "WEST"):
+            self.write(
+                f"dags/{name}.py",
+                f"""
+                from airflow.sdk import DAG
+                from airflow.providers.standard.operators.empty import EmptyOperator
+                from lib.config import Config as Source
+                source = Source(name="{name}", schedule=lookup())
+                with DAG(dag_id=source.dag_id, schedule_interval="@daily"):
+                    EmptyOperator(task_id="publish")
+                """,
+            )
+        report = self.scan()
+        self.assertFalse(report["incomplete"])
+        self.assertEqual(
+            [d["dag_id"] for d in report["dags"]], ["load_east", "load_west"]
+        )
+        self.assertEqual([d["dagster"]["tasks"] for d in report["dags"]], [1, 1])
+        self.assertCountEqual(
+            [f["dags"] for f in report["findings"]], [["load_east"], ["load_west"]]
+        )
+
+    def test_config_with_overrides_or_runtime_data_stays_incomplete(self):
+        for source in (
+            "cfg = Config(name=lookup())",
+            'cfg = Config(name="A", **options)',
+            'cfg = Config(name="A")\ncfg.dag_id = other',
+            'cfg = Config(name="A")\npatch(cfg)',
+        ):
+            with self.subTest(source=source):
+                self.write(
+                    "flow.py",
+                    "from airflow.sdk import DAG\n"
+                    "class Config:\n"
+                    "    def __init__(self, name): self.dag_id = name\n"
+                    f"{source}\n"
+                    "with DAG(dag_id=cfg.dag_id): pass",
+                )
+                self.assertFalse(self.scan()["dags"])
+        for assignment in (
+            "if enabled: self.dag_id = name",
+            "name = override(name); self.dag_id = name",
+            "self.dag_id = name; self.dag_id = override()",
+            "self.dag_id = name; setattr(self, field, other)",
+            'self.dag_id = f"{name.custom()}"',
+        ):
+            with self.subTest(assignment=assignment):
+                self.write(
+                    "flow.py",
+                    f"""
+                    from airflow.sdk import DAG
+                    class Config:
+                        def __init__(self, name):
+                            {assignment}
+                    cfg = Config(name="A")
+                    with DAG(dag_id=cfg.dag_id): pass
+                    """,
+                )
+                self.assertFalse(self.scan()["dags"])
+
+    def test_only_an_unambiguous_read_only_dict_supplies_an_id(self):
+        for mapping, update, expected in (
+            ('"ID": NAME, "runtime": lookup()', "", ["sales"]),
+            ('"ID": NAME, "ID": "other"', "", []),
+            ('"ID": NAME, **runtime', "", []),
+            ('"ID": NAME', 'cfg["ID"] = override()', []),
+            ('"ID": NAME', "cfg.update(values)", []),
+            ('"ID": NAME', "another = cfg", []),
+        ):
+            with self.subTest(mapping=mapping, update=update):
+                self.write(
+                    "flow.py",
+                    f"""
+                    from airflow.sdk import DAG
+                    NAME = "sales"
+                    cfg = {{{mapping}}}
+                    {update}
+                    with DAG(cfg["ID"], schedule=None) as dag:
+                        pass
+                    """,
+                )
+                report = self.scan()
+                self.assertEqual(
+                    [d["dag_id"] for d in report["dags"]],
+                    expected,
+                )
+
+    def test_derived_filename_requires_an_unshadowed_module_and_path(self):
+        for update, expected in (
+            ("", ["report_daily", "report_weekly"]),
+            ('__file__ = "fake.py"', []),
+            ("os = replacement", []),
+        ):
+            with self.subTest(update=update):
+                self.write(
+                    "report.py",
+                    f"""
+                    import os
+                    from airflow.sdk import DAG
+                    {update}
+                    NAME: str = os.path.basename(__file__).replace(".pyc", "").replace(".py", "")
+                    a = DAG(f"{{NAME}}_daily", schedule="@daily")
+                    b = DAG(f"{{NAME}}_weekly", schedule="@weekly")
+                    """,
+                )
+                self.assertEqual(
+                    [row["dag_id"] for row in self.scan()["dags"]], expected
+                )
+
+    def test_named_list_loop_requires_one_read_and_unconditional_tasks(self):
+        for change, extra in (
+            ("", ""),
+            ("regions.extend(lookup())", ""),
+            ("alias = regions", ""),
+            ("", 'if region == "east": stop()'),
+        ):
+            with self.subTest(change=change, extra=extra):
+                self.write(
+                    "regions.py",
+                    f"""
+                    from airflow.sdk import DAG
+                    from airflow.providers.standard.operators.empty import EmptyOperator
+                    regions = ["east", "west"]
+                    {change}
+                    for region in regions:
+                        with DAG(f"{{region}}", schedule=None) as dag:
+                            prep = EmptyOperator(task_id="prep")
+                        done = EmptyOperator(task_id="done", dag=dag)
+                        prep >> done
+                        {extra}
+                    """,
+                )
+                report = self.scan()
+                if change or extra:
+                    self.assertTrue(report["incomplete"])
+                    self.assertFalse(report["dags"])
+                else:
+                    self.assertEqual(
+                        [
+                            (row["dag_id"], row["dagster"]["tasks"])
+                            for row in report["dags"]
+                        ],
+                        [("east", 2), ("west", 2)],
+                    )
+
     def test_positional_decorator_uses_the_registered_name_for_date_warnings(self):
         self.write(
             "flow.py",
