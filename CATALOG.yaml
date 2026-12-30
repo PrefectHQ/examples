@@ -80,6 +80,25 @@ examples:
   - blob-storage
   - asset-checks
   - sensors
+- slug: deleted-docs
+  path: dagster/projects/deleted-docs
+  kind: folder
+  title: Keep deleted documentation out of a search index
+  description: Replay five real page deletions and use a blocking Dagster asset check to stop a stale search index from being published.
+  product:
+  - dagster
+  status: maintained
+  test: run
+  owner: '@PrefectHQ/devrel'
+  targets:
+    dagster: ==1.13.35
+  requires_secrets: []
+  timeout: 600
+  tags:
+  - context-engineering
+  - rag
+  - asset-checks
+  - search
 - slug: first-context-pipeline
   path: dagster/projects/first-context-pipeline
   kind: folder
