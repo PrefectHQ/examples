@@ -1,4 +1,8 @@
-"""Check a local Airflow project and estimate the work to migrate to Dagster."""
+"""Dagster migration and Airflow 3 readiness checker.
+
+Estimate the work to migrate each DAG to Dagster, identify Airflow 3.4
+upgrade risks and choose what to verify in a Dagster pilot.
+"""
 
 import argparse
 import ast
@@ -358,13 +362,50 @@ def finding_counts(hits):
     )
 
 
+def dagster_steps(report):
+    """Suggest a verification step without treating upgrade points as migration days."""
+    rows = report["dags"]
+    codes = {hit["code"] for hit in report["findings"]}
+    paths = {row["dagster"]["path"] for row in rows}
+    yield "Plan a Dagster migration"
+    if report["incomplete"] or report.get("factory_calls") or not rows:
+        yield "  Reconcile this list with the DAGs loaded by Airflow before choosing a pilot."
+    elif any(not hit["dags"] for hit in report["findings"]):
+        yield "  Identify which DAGs use the unassigned code before choosing a pilot."
+    else:
+        yield "  Confirm the listed DAGs in Airflow. Keep generated Dagster files outside the scan."
+        if "native rewrite" in paths:
+            yield "  Pilot one DAG marked for native migration. Compare its Dagster output with a known Airflow run."
+        if "observe/bridge with airlift" in paths:
+            yield "  Check Airlift compatibility to observe bridge candidates while they run on Airflow 2."
+        if "defer" in paths:
+            yield "  Leave deferred DAGs in Airflow until you review their design."
+
+    if codes & {"empty-window", "request-window"}:
+        yield "  Replay a known nonempty batch. Use a blocking Dagster asset check to catch a row count mismatch."
+    if "restart-window" in codes:
+        yield "  Simulate downtime. Compare the first Dagster batch after restart with both bounds of the Airflow interval."
+    if codes & {"cron-date", "report-day", "delta-schedule"}:
+        yield "  Model the batch as a Dagster asset partition. Check its date and interval against Airflow."
+    yield (
+        "  Airflow-to-Dagster migration skill: https://github.com/dagster-io/skills/tree/"
+        f"{report['skill_revision']}/plugins/dagster/skills/migrating-airflow-to-dagster"
+    )
+
+
 def render(report):
     issues = report["incomplete"]
     hits = report["findings"]
     unassigned = [h for h in hits if not h["dags"]]
     coverage = "Partial inventory" if issues else "No inventory warnings"
+    paths = Counter(row["dagster"]["path"] for row in report["dags"])
     lines = [
-        f"Airflow 3.4 static scan | {coverage} | {len(report['dags'])} DAG rows",
+        "Dagster migration and Airflow 3 readiness checker",
+        f"{report['target']} static scan | {coverage} | {len(report['dags'])} DAG rows",
+        (
+            f"Suggested Dagster routes | {paths['native rewrite']} native | "
+            f"{paths['observe/bridge with airlift']} observe or bridge | {paths['defer']} deferred"
+        ),
         f"All findings: {finding_counts(hits)}",
         f"Outside DAG scores: {finding_counts(unassigned)}",
     ]
@@ -405,7 +446,7 @@ def render(report):
                 lines.append(
                     f"{hit['file']}:{hit['line']} [{hit['severity']}/{label}] {hit['action']}"
                 )
-    lines.append("Upgrade points | estimated Dagster migration")
+    lines.append("DAG | Airflow 3 risk points | Dagster migration estimate and route")
     for row in report["dags"]:
         points = row["upgrade_points"]
         score = (
@@ -423,8 +464,10 @@ def render(report):
     for issue in issues[3:]:
         lines.append(f"INCOMPLETE: {issue}")
     lines.append(
-        "Count each rule once per DAG (blocker 2, review 1). Estimates are heuristic. Verify with real runs."
+        "Points prioritize upgrade risks (blocker 2, review 1). Days estimate Dagster migration effort. Verify with real runs."
     )
+    lines.append("")
+    lines.extend(dagster_steps(report))
     return "\n".join(lines)
 
 
@@ -450,7 +493,7 @@ def main(argv=None):
     parser.add_argument(
         "--fix",
         action="store_true",
-        help="Apply safe Ruff migration fixes in place, then rescan (implies --ruff)",
+        help="Apply safe Ruff fixes for Airflow 3 in place, then rescan (implies --ruff)",
     )
     args = parser.parse_args(argv)
     try:

@@ -2,8 +2,10 @@
 
 Examples for [Dagster](https://docs.dagster.io) and Dagster+.
 
-Considering an Airflow upgrade? The [Airflow 3 readiness checker](integrations/airflow-readiness/)
-flags upgrade risks and estimates the work to migrate each DAG to Dagster.
+Should you move to Dagster or upgrade to Airflow 3?
+The [Dagster migration and Airflow 3 readiness checker](integrations/airflow-readiness/)
+estimates the work to move each DAG to Dagster, flags upgrade risks and
+suggests what to verify before switching.
 
 Migrating from Airflow? Use the [Airflow cutover checker](integrations/airflow-cutover/)
 to find gaps or overlaps between the last Airflow data interval and the first

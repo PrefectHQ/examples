@@ -1,8 +1,14 @@
-# Airflow 2 to 3.4 readiness and Dagster 1.13+ migration estimates
+# Dagster migration and Airflow 3 readiness checker
 
-An automated upgrade can replace every `Dataset(...)` call and still leave a
-DAG that fails to load. Scan a local project for leftover imports, then look
-for tasks that might read a different day's data even if they run successfully.
+Should you move a workflow to Dagster or upgrade it to Airflow 3? Scan your
+Airflow 2 project to see how you could migrate each DAG to Dagster 1.13+,
+roughly how many days it might take and which Airflow 3.4 upgrade risks
+deserve a closer look.
+
+Use the report to choose a small Dagster pilot. It estimates the work and
+suggests what to test. The [Airflow-to-Dagster migration skill](https://github.com/dagster-io/skills/tree/master/plugins/dagster/skills/migrating-airflow-to-dagster)
+handles conversion separately. The checker's optional `--fix` flag only
+applies Ruff fixes for Airflow.
 
 [Compare 100 public projects](benchmark/pilot-100/README.md) or
 [see which agent edits passed the migration tests](benchmark/agent-study/README.md).
@@ -17,26 +23,55 @@ From this folder, with [uv](https://docs.astral.sh/uv/) and Git installed, run
 uv run --locked python main.py sample
 ```
 
-The [orders DAG](sample/dags/orders.py) has two issues. The [notification DAG](sample/dags/notify.py)
-has no findings under these rules. The report starts with coverage and
-file findings, followed by the DAG scores.
+The [orders DAG](sample/dags/orders.py) exports a daily file. Its old import
+can break on Airflow 3, and a schedule change could put the wrong date in
+the filename. The [notification DAG](sample/dags/notify.py) has no findings
+under these rules. Here is an excerpt from the report.
 
 ```text
+Dagster migration and Airflow 3 readiness checker
 Airflow 3.4 static scan | No inventory warnings | 2 DAG rows
+Suggested Dagster routes | 2 native | 0 observe or bridge | 0 deferred
 All findings: 1 blocker, 1 review
 Outside DAG scores: 0 blockers, 0 reviews
 ...
-Upgrade points | estimated Dagster migration
+DAG | Airflow 3 risk points | Dagster migration estimate and route
   orders | 3 pts | XS ~0.5 days, native rewrite
   notify | 0 pts | XS ~0.5 days, native rewrite
 ```
 
-Remove the unused `airflow.datasets` import from a copy of the sample and
-scan again. The score for `orders` drops from 3 to 1. The remaining point
-is for `orders/{ds}.csv`. Compare the filename for the **same scheduled
-run** on both versions. If the timetable changed, a successful run can
-still load the wrong file. Check the [cron timetable setting](https://airflow.apache.org/docs/apache-airflow/3.4.1/configurations-ref.html#create-cron-data-intervals)
-before changing the task.
+Both DAGs have the same half-day Dagster estimate. The three points for
+`orders` prioritize Airflow upgrade risks. They do not mean three days of work.
+
+### What would a Dagster pilot look like?
+
+For `orders`, model the daily export as a Dagster asset with one partition per
+day. Choose a known Airflow run and record the file it wrote. Materialize the
+corresponding Dagster partition in isolation and compare the date in
+`orders/{ds}.csv`, the interval bounds and the file contents. A successful
+run alone cannot tell you whether you exported the right day.
+
+For the Airflow upgrade, remove the unused `airflow.datasets` import from a
+copy and scan again. The score for `orders` drops from 3 to 1. Check the
+[cron timetable setting](https://airflow.apache.org/docs/apache-airflow/3.4.1/configurations-ref.html#create-cron-data-intervals)
+and compare the filename for that same run.
+
+For your project, confirm the workflow IDs and task counts against Airflow
+before choosing a pilot. Resolve incomplete inventories and findings without
+a DAG ID first. Then use the suggested route for each workflow.
+
+- **Native conversion or rewrite.** Try the migration skill on a trusted
+  workflow in isolation. Review the generated code and compare its results
+  with Airflow. For a flagged SQL window, replay a known nonempty batch and
+  add a blocking asset check for the expected row count before downstream
+  assets use that batch.
+- **Observe or bridge.** If a DAG needs more design work, check whether
+  [Dagster Airlift](https://github.com/dagster-io/skills/blob/d42e0aedd1e6fea0b008436a2cbcf097296e52db/plugins/dagster/skills/migrating-airflow-to-dagster/reference/airlift.md)
+  can show its runs in Dagster while it continues running on Airflow 2.
+- **Defer.** Keep the DAG on Airflow while you resolve the design questions.
+
+Before switching schedules, [check the cutover](../airflow-cutover/) for
+gaps or overlaps between the last Airflow run and the first Dagster partition.
 
 ## Check your project
 
@@ -46,6 +81,11 @@ uv run --locked python main.py /path/to/airflow/dags --json --fail-on-blocker
 ```
 
 Use the project root to include SQL templates and API clients outside `dags/`.
+Keep generated Dagster code outside that root. The pinned migration skill
+can count a Dagster asset as an Airflow workflow if the file mentions
+`airflow`, even in a comment. For a mixed repository, scan a clean copy
+of the Airflow sources and their helpers.
+
 The scanner reads local files without importing DAGs or sending them to a service.
 It requires no Airflow installation, scheduler, Dagster deployment or AI credentials.
 By default, Git downloads a [pinned version of the Dagster migration skill](https://github.com/dagster-io/skills/tree/d42e0aedd1e6fea0b008436a2cbcf097296e52db/plugins/dagster/skills/migrating-airflow-to-dagster)
