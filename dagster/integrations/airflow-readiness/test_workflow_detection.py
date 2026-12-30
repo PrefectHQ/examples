@@ -408,6 +408,116 @@ class WorkflowDetectionTests(unittest.TestCase):
         self.write("other/lib/build.py", "def build(dag_id): pass")
         self.assertNotIn("factory_calls", self.scan())
 
+    def test_conversions_do_not_change_the_airflow_migration_plan(self):
+        self.write(
+            "dags/orders.py",
+            """
+            from airflow.sdk import DAG
+            from airflow.providers.standard.operators.empty import EmptyOperator
+            with DAG("orders", schedule="@daily"):
+                EmptyOperator(task_id="load")
+            """,
+        )
+        original = self.scan()
+        self.assertEqual(len(original["dags"]), 1)
+        for run in ("first", "second"):
+            self.write(
+                f"{run}/defs/orders.py",
+                """
+                import dagster as dg
+                from ..runtime import *
+                @dg.asset(metadata={"airflow_dag": "orders"})
+                def load():
+                    return "SELECT\\n'{{ prev_ds }}'"
+                """,
+            )
+            self.assertEqual(self.scan(), original)
+
+    def test_airflow_and_dagster_assets_can_share_a_name_and_file(self):
+        source = """
+            import airflow.sdk
+            @airflow.sdk.asset(name="sales")
+            def original():
+                return "{{ prev_ds }}"
+        """
+        self.write("mixed.py", source)
+        original = self.scan()
+        (row,) = original["dags"]
+        self.assertEqual((row["dag_id"], row["dagster"]["tasks"]), ("sales", 1))
+        self.assertIn("removed-context", {hit["code"] for hit in original["findings"]})
+        self.write(
+            "mixed.py",
+            source
+            + """
+            from dagster import asset
+            @asset(name="sales")
+            def converted(context):
+                return "{{ prev_ds }}", context["execution_date"]
+            """,
+        )
+        self.assertEqual(self.scan(), original)
+
+    def test_comment_is_not_an_airflow_workflow(self):
+        self.write(
+            "assets.py",
+            """
+            # converted from airflow
+            import dagster as dg
+            from dagster import asset
+            @dg.asset
+            def orders(dg):
+                return 1
+            @asset
+            async def refunds():
+                return 2
+            """,
+        )
+        report = self.scan()
+        self.assertEqual(report["dags"], [])
+        self.assertEqual(report["findings"], [])
+        self.assertIn("No static DAGs found", report["incomplete"][0])
+
+    def test_assets_still_count_when_imported_from_airflow(self):
+        self.write(
+            "airflow_assets.py",
+            """
+            from airflow.sdk import asset
+            import airflow.sdk as dg
+            @asset
+            def orders():
+                return 1
+            @dg.asset()
+            def refunds():
+                return 2
+            """,
+        )
+        report = self.scan()
+        self.assertEqual([d["dag_id"] for d in report["dags"]], ["orders", "refunds"])
+
+    def test_genuine_duplicate_is_not_hidden_by_a_conversion(self):
+        self.write(
+            "original.py",
+            """
+            from airflow.sdk import asset
+            @asset
+            def orders(): pass
+            """,
+        )
+        self.write(
+            "mixed.py",
+            """
+            import dagster
+            from airflow.sdk import DAG
+            @dagster.asset(name="orders")
+            def converted(): pass
+            with DAG("orders", schedule=None): pass
+            """,
+        )
+        report = self.scan()
+        self.assertTrue(
+            any("Duplicate DAG ID 'orders'" in s for s in report["incomplete"])
+        )
+
 
 if __name__ == "__main__":
     unittest.main()

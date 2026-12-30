@@ -42,15 +42,18 @@ def dotted(node):
 
 
 def imported_calls(scope, calls, outer=None, *, equivalents=None):
-    """Require an unambiguous import in scope before flagging a common keyword."""
+    """Resolve calls and bare decorators only when their import is unambiguous."""
     bindings = {}
     nested = []
     candidates = []
-    pending = list(ast.iter_child_nodes(scope))
+    # Decorators run in the enclosing scope, before function parameters exist.
+    decorators = getattr(scope, "decorator_list", ())
+    pending = [n for n in ast.iter_child_nodes(scope) if n not in decorators]
     while pending:
         node = pending.pop()
         if isinstance(node, ast.FunctionDef | ast.AsyncFunctionDef | ast.ClassDef):
             bindings[node.name] = None
+            pending.extend(node.decorator_list)
             nested.append(node)
             continue
         if isinstance(
@@ -82,7 +85,8 @@ def imported_calls(scope, calls, outer=None, *, equivalents=None):
 
     visible = (outer or {}) | bindings
     for call in candidates:
-        first, dot, rest = dotted(call.func).partition(".")
+        target = call.func if isinstance(call, ast.Call) else call
+        first, dot, rest = dotted(target).partition(".")
         if visible.get(first):
             yield call, visible[first] + dot + rest
     for child in nested:

@@ -4,6 +4,7 @@ import ast
 from collections import Counter, defaultdict
 from pathlib import Path
 
+from legacy_checks import imported_calls
 from runtime_checks import _body
 
 
@@ -211,9 +212,53 @@ def _resolve(tree, line, values):
     return []
 
 
+def dagster_assets(tree):
+    """Identify Dagster definitions by import, even alongside real Airflow assets."""
+    decorators = {
+        decorator: node
+        for node in ast.walk(tree)
+        if isinstance(node, ast.FunctionDef | ast.AsyncFunctionDef)
+        for decorator in node.decorator_list
+    }
+    if decorators:
+        for decorator, name in imported_calls(tree, decorators):
+            if name == "dagster.asset":
+                yield decorators[decorator]
+
+
+def _airflow_units(root, units):
+    """The pinned skill treats any @asset in a file mentioning airflow as a DAG.
+
+    It emits both a DAG and a task at the function definition. Match that
+    pair by location before grouping by ID, since a real DAG can share the ID.
+    """
+    candidates = defaultdict(set)
+    for unit in units:
+        if unit.get("operator") == "@asset":
+            candidates[unit["file"]].add(unit["line"])
+
+    excluded = set()
+    for rel, lines in candidates.items():
+        try:
+            tree = ast.parse((root / rel).read_text(encoding="utf-8-sig"))
+        except (SyntaxError, UnicodeError):
+            continue  # The scanner reports the file as incomplete.
+        for node in dagster_assets(tree):
+            if node.lineno in lines:
+                excluded.add((rel, node.lineno))
+    if not excluded:
+        return units
+    return [
+        unit
+        for unit in units
+        if unit["kind"] not in {"dag", "task"}
+        or (unit["file"], unit["line"]) not in excluded
+    ]
+
+
 def resolve_ids(root, sources, manifest):
     """Relabel each recovered DAG and its tasks together before handing them to the planner."""
-    units = manifest["units"]
+    units = _airflow_units(root, manifest["units"])
     counts = Counter((u["file"], u["dag_id"]) for u in units if u["kind"] == "dag")
     resolved = {}
     paths = set(sources)
