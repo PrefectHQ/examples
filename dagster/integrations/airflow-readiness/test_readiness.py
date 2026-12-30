@@ -179,9 +179,7 @@ class ReadinessTests(unittest.TestCase):
         self.assertEqual(status, 0)
         before = json.dumps(report, sort_keys=True)
         text = main.render(report)
-        self.assertTrue(
-            text.startswith("Dagster migration and Airflow 3 readiness checker")
-        )
+        self.assertTrue(text.startswith("Dagster Migration Checker"))
         self.assertIn("DAG | Airflow 3 risk points | Dagster migration estimate", text)
         self.assertIn("Pilot one DAG marked for native migration", text)
         self.assertIn("Dagster asset partition", text)

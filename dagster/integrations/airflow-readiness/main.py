@@ -1,4 +1,4 @@
-"""Dagster migration and Airflow 3 readiness checker.
+"""Dagster Migration Checker.
 
 Estimate the work to migrate each DAG to Dagster, identify Airflow 3.4
 upgrade risks and choose what to verify in a Dagster pilot.
@@ -400,7 +400,7 @@ def render(report):
     coverage = "Partial inventory" if issues else "No inventory warnings"
     paths = Counter(row["dagster"]["path"] for row in report["dags"])
     lines = [
-        "Dagster migration and Airflow 3 readiness checker",
+        "Dagster Migration Checker",
         f"{report['target']} static scan | {coverage} | {len(report['dags'])} DAG rows",
         (
             f"Suggested Dagster routes | {paths['native rewrite']} native | "

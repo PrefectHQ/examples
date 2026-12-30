@@ -1,4 +1,4 @@
-title: Dagster migration and Airflow 3 readiness checker
+title: Dagster Migration Checker
 description: Estimate the effort to move each Airflow DAG to Dagster, flag Airflow 3 upgrade risks and see what to verify in a Dagster pilot.
 owner: "@PrefectHQ/devrel"
 targets:

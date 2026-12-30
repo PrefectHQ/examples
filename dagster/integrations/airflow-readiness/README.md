@@ -1,4 +1,4 @@
-# Dagster migration and Airflow 3 readiness checker
+# Dagster Migration Checker
 
 Should you move a workflow to Dagster or upgrade it to Airflow 3? Scan your
 Airflow 2 project to see how you could migrate each DAG to Dagster 1.13+,
@@ -29,7 +29,7 @@ the filename. The [notification DAG](sample/dags/notify.py) has no findings
 under these rules. Here is an excerpt from the report.
 
 ```text
-Dagster migration and Airflow 3 readiness checker
+Dagster Migration Checker
 Airflow 3.4 static scan | No inventory warnings | 2 DAG rows
 Suggested Dagster routes | 2 native | 0 observe or bridge | 0 deferred
 All findings: 1 blocker, 1 review
