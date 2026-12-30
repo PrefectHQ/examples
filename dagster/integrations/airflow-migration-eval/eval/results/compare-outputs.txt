@@ -11,9 +11,8 @@ same  duckdb raw.orders: 250 vs 250 rows
 same  duckdb staging.orders_clean: 222 vs 222 rows
 same  sqlite daily_summary: 1 vs 1 rows
 same  sqlite orders: 250 vs 250 rows
-KNOWN sqlite run_windows: 1 vs 1 rows
-   next_ds from a manual `airflow dags test` run; a scheduled Airflow run writes 2026-12-02 like Dagster
-   airflow: [('2026-12-01', '2026-11-30', '2026-12-01', '2026-12-01 00:00:00+00:00', '20261201', '2026-11-24')]
-   dagster: [('2026-12-01', '2026-11-30', '2026-12-02', '2026-12-01 00:00:00+00:00', '20261201', '2026-11-24')]
+same  sqlite run_windows: 1 vs 1 rows
+
+KNOWN  sqlite run_windows.next_ds: rewrote 1 Airflow value(s) 2026-12-01 -> 2026-12-02 (manual `airflow dags test` run)
 
 0 difference(s)

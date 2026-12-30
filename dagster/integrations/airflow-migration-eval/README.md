@@ -70,9 +70,15 @@ warehouse path in the audit report, because each side has its own. Our results f
 | DuckDB tables | 4 of 4 identical (250, 222, 98 and 1 rows) |
 | SQLite tables | 2 identical, 1 known difference |
 
-The known difference is `next_ds` in `run_windows`. `airflow dags test` creates a manual run, whose
-data interval ends on the logical date, so Airflow writes 2026-12-01. A scheduled Airflow run writes
-2026-12-02, the same as Dagster ([`airflow-scheduled-run.txt`](eval/results/airflow-scheduled-run.txt)).
+The known difference is `next_ds` in `run_windows`. A manual `airflow dags test` run writes it as
+2026-12-01, the same as `ds`. A scheduled Airflow run writes 2026-12-02, the same as Dagster
+([`airflow-scheduled-run.txt`](eval/results/airflow-scheduled-run.txt)). `compare_outputs.py` rewrites
+only that value in that column of Airflow's rows, then compares the table exactly, so a missing table,
+a missing row or any other changed value still counts as a difference.
+
+The Airflow side always uses its own SQLite metadata database under `eval/work/out_airflow/home`.
+`run_airflow_side.sh` sets the database URL itself, clears any database settings inherited from your
+shell and stops if Airflow would use anything else.
 
 ## What we had to do by hand
 

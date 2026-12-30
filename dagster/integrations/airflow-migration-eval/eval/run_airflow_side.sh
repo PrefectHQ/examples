@@ -1,10 +1,20 @@
 #!/usr/bin/env bash
 # Airflow 2.11.0 side: `airflow dags test` for the 2026-12-01 logical date, with Variables and
-# Connections in Airflow's own metadata database. Usage: run_airflow_side.sh AIRFLOW_BIN OUT_DIR
+# Connections in a SQLite metadata database under OUT_DIR/home. Usage: run_airflow_side.sh AIRFLOW_BIN OUT_DIR
 set -euo pipefail
 HERE="$(cd "$(dirname "$0")" && pwd)"; APP="$HERE/estate"; AF="$1"; OUT="$2"
 rm -rf "$OUT" && mkdir -p "$OUT"/{landing,reports,exports,home}
-export AIRFLOW_HOME="$OUT/home" AIRFLOW__CORE__DAGS_FOLDER="$APP/dags" AIRFLOW__CORE__LOAD_EXAMPLES=False PYTHONPATH="$APP/plugins"
+# Always use the demo's own SQLite metadata database, never one configured in the caller's environment.
+unset AIRFLOW__DATABASE__SQL_ALCHEMY_CONN_CMD AIRFLOW__DATABASE__SQL_ALCHEMY_CONN_SECRET \
+  AIRFLOW__CORE__SQL_ALCHEMY_CONN AIRFLOW__CORE__SQL_ALCHEMY_CONN_CMD AIRFLOW__CORE__SQL_ALCHEMY_CONN_SECRET
+DB="sqlite:///$OUT/home/airflow.db"
+export AIRFLOW_HOME="$OUT/home" AIRFLOW__DATABASE__SQL_ALCHEMY_CONN="$DB" \
+  AIRFLOW__CORE__DAGS_FOLDER="$APP/dags" AIRFLOW__CORE__LOAD_EXAMPLES=False PYTHONPATH="$APP/plugins"
+got="$("$AF" config get-value database sql_alchemy_conn 2>/dev/null | tail -1)"
+if [ "$got" != "$DB" ]; then
+  echo "refusing to run: Airflow would use '$got', not the demo database $DB" >&2
+  exit 2
+fi
 "$AF" db migrate >/dev/null 2>&1
 "$AF" variables set landing_dir "$OUT/landing" >/dev/null
 "$AF" variables set report_dir "$OUT/reports" >/dev/null

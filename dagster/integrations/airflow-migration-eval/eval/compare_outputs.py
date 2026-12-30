@@ -2,7 +2,7 @@
 
 Usage: python compare_outputs.py AIRFLOW_OUT DAGSTER_OUT
 Exits 1 if anything differs. alerts.jsonl lines are compared without their run_id, which is
-different on every run by design.
+different on every run by design, and one known next_ds value is allowed (see KNOWN_NEXT_DS).
 """
 
 import json
@@ -17,22 +17,17 @@ import duckdb
 A, G = Path(sys.argv[1]), Path(sys.argv[2])
 diffs = 0
 
-# A difference we understand and do not count. `airflow dags test` creates a manual run, whose data
-# interval starts and ends at the logical date, so Airflow renders next_ds as 2026-12-01. A scheduled
-# Airflow run of the same DAG renders 2026-12-02, which is what Dagster writes.
-KNOWN = {
-    "sqlite run_windows": "next_ds from a manual `airflow dags test` run; a scheduled Airflow run writes 2026-12-02 like Dagster",
-}
+# The one difference we understand and allow. `airflow dags test` creates a manual run, which renders
+# next_ds equal to ds (2026-12-01). A scheduled Airflow run of the same DAG renders 2026-12-02, which is
+# what Dagster writes (see results/airflow-scheduled-run.txt). We rewrite exactly that value in exactly
+# that column of Airflow's run_windows rows, then compare as usual: a missing table, a missing row or
+# any other changed value is still a difference.
+KNOWN_NEXT_DS = ("run_windows", "next_ds", "2026-12-01", "2026-12-02")
+known_applied = 0
 
 
 def report(same: bool, label: str, a=None, g=None) -> None:
     global diffs
-    known = next((why for key, why in KNOWN.items() if label.startswith(key)), None)
-    if not same and known:
-        print(
-            f"KNOWN {label}\n   {known}\n   airflow: {str(a)[:300]}\n   dagster: {str(g)[:300]}"
-        )
-        return
     diffs += not same
     print(f"{'same' if same else 'DIFF'}  {label}")
     if not same:
@@ -104,19 +99,44 @@ def lite(p: Path) -> dict:
         tables = c.execute(
             "select name from sqlite_master where type='table'"
         ).fetchall()
-        return {t: c.execute(f'select * from "{t}"').fetchall() for (t,) in tables}
+        out = {}
+        for (t,) in tables:
+            cur = c.execute(f'select * from "{t}"')
+            out[t] = ([d[0] for d in cur.description], cur.fetchall())
+        return out
+
+
+def allow_known_next_ds(tables: dict) -> None:
+    """Rewrite Airflow's manual-run next_ds to the scheduled value, and nothing else."""
+    global known_applied
+    table, column, manual, scheduled = KNOWN_NEXT_DS
+    if table not in tables or column not in tables[table][0]:
+        return
+    cols, rows = tables[table]
+    i = cols.index(column)
+    fixed = []
+    for row in rows:
+        if row[i] == manual:
+            row = row[:i] + (scheduled,) + row[i + 1 :]
+            known_applied += 1
+        fixed.append(row)
+    tables[table] = (cols, fixed)
 
 
 la, lg = lite(A / "reporting.db"), lite(G / "reporting.db")
+allow_known_next_ds(la)
 for t in sorted(set(la) | set(lg)):
+    ca, ra = la.get(t, (None, []))
+    cg, rg = lg.get(t, (None, []))
     # Same-day rows can arrive in any order, so compare them as multisets.
-    same = Counter(la.get(t, [])) == Counter(lg.get(t, []))
-    report(
-        same,
-        f"sqlite {t}: {len(la.get(t, []))} vs {len(lg.get(t, []))} rows",
-        la.get(t),
-        lg.get(t),
-    )
+    same = t in la and t in lg and ca == cg and Counter(ra) == Counter(rg)
+    report(same, f"sqlite {t}: {len(ra)} vs {len(rg)} rows", ra, rg)
 
+if known_applied:
+    print()
+    print(
+        f"KNOWN  sqlite {KNOWN_NEXT_DS[0]}.{KNOWN_NEXT_DS[1]}: rewrote {known_applied} Airflow value(s) "
+        f"{KNOWN_NEXT_DS[2]} -> {KNOWN_NEXT_DS[3]} (manual `airflow dags test` run)"
+    )
 print(f"\n{diffs} difference(s)")
 sys.exit(1 if diffs else 0)
