@@ -40,6 +40,26 @@ examples:
   - migration
   - upgrade
   - cli
+- slug: airflow-upgrade-benchmark
+  path: dagster/integrations/airflow-upgrade-benchmark
+  kind: folder
+  title: Can checker feedback help AI models upgrade Airflow?
+  description: Regrade 720 first attempts to upgrade synthetic Airflow workflows and compare paired results with and without readiness checker feedback.
+  product:
+  - dagster
+  status: maintained
+  test: run
+  owner: '@PrefectHQ/devrel'
+  targets:
+    python: '>=3.12'
+    apache-airflow: ==3.4.0
+  requires_secrets: []
+  timeout: 600
+  tags:
+  - airflow
+  - migration
+  - upgrade
+  - benchmark
 - slug: azure-revenue
   path: dagster/projects/azure-revenue
   kind: folder

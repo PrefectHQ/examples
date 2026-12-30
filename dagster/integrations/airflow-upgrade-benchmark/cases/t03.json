@@ -1,0 +1,101 @@
+{
+  "title": "Irregular recurring warranty cycles",
+  "requirement": "Preserve the warranty cycles anchored on January 31, including how a short month affects subsequent anniversaries. Keep the complete backlog.",
+  "starter": {
+    "contracts.py": "from dateutil.relativedelta import relativedelta\nTERM = relativedelta(months=1)\n",
+    "workflows.py": "from datetime import datetime, timezone\nfrom airflow import DAG\nfrom airflow.operators.python import PythonOperator\nfrom contracts import TERM\n\ndef cycle(data_interval_start, data_interval_end):\n    return [data_interval_start.strftime(\"%Y%m%d\"), data_interval_end.strftime(\"%Y%m%d\"),\n            (data_interval_end.date() - data_interval_start.date()).days]\n\nwith DAG(\"warranties\", schedule=TERM, start_date=datetime(2024, 1, 31, 18, tzinfo=timezone.utc)):\n    PythonOperator(task_id=\"cycle\", python_callable=cycle)\n"
+  },
+  "ruff": [
+    "workflows.py:10 AIR311 `airflow.DAG` is removed in Airflow 3.0; It still works in Airflow 3.0 but is expected to be removed in a future version.",
+    "workflows.py:11 AIR312 `airflow.operators.python.PythonOperator` is deprecated and moved into `standard` provider in Airflow 3.0; It still works in Airflow 3.0 but is expected to be removed in a future version."
+  ],
+  "checker": [],
+  "guidance": "none",
+  "reference": "from airflow.timetables.interval import DeltaDataIntervalTimetable\nfrom datetime import datetime, timezone\nfrom airflow.sdk import DAG\nfrom airflow.providers.standard.operators.python import PythonOperator\nfrom contracts import TERM\n\ndef cycle(data_interval_start, data_interval_end):\n    return [data_interval_start.strftime(\"%Y%m%d\"), data_interval_end.strftime(\"%Y%m%d\"),\n            (data_interval_end.date() - data_interval_start.date()).days]\n\nwith DAG(\"warranties\", schedule=DeltaDataIntervalTimetable(TERM), catchup=True, start_date=datetime(2024, 1, 31, 18, tzinfo=timezone.utc)):\n    PythonOperator(task_id=\"cycle\", python_callable=cycle)\n",
+  "probes": {"max_runs": 5},
+  "baseline": "o1",
+  "reference_result": "o1",
+  "starter_result": "o2",
+  "observations": {
+    "o1": {
+      "loaded": true,
+      "shape": {"warranties": {"cycle": []}},
+      "observed": {
+        "warranties": {
+          "catchup": true,
+          "end": null,
+          "records": [
+            ["2024-02-29T18:00:00+00:00", ["20240131", "20240229", 29]],
+            ["2024-03-29T18:00:00+00:00", ["20240229", "20240329", 29]],
+            ["2024-04-29T18:00:00+00:00", ["20240329", "20240429", 31]],
+            ["2024-05-29T18:00:00+00:00", ["20240429", "20240529", 30]],
+            ["2024-06-29T18:00:00+00:00", ["20240529", "20240629", 31]]
+          ],
+          "scheduled": true,
+          "start": "2024-01-31T18:00:00+00:00"
+        }
+      }
+    },
+    "o2": {
+      "loaded": true,
+      "shape": {"warranties": {"cycle": []}},
+      "observed": {
+        "warranties": {
+          "catchup": false,
+          "end": null,
+          "records": [
+            ["2024-01-31T18:00:00+00:00", ["20240131", "20240131", 0]],
+            ["2024-02-29T18:00:00+00:00", ["20240229", "20240229", 0]],
+            ["2024-03-29T18:00:00+00:00", ["20240329", "20240329", 0]],
+            ["2024-04-29T18:00:00+00:00", ["20240429", "20240429", 0]],
+            ["2024-05-29T18:00:00+00:00", ["20240529", "20240529", 0]]
+          ],
+          "scheduled": true,
+          "start": "2024-01-31T18:00:00+00:00"
+        }
+      }
+    },
+    "o3": {
+      "loaded": false,
+      "shape": null,
+      "error": "ValueError: ModuleNotFoundError: No module named 'airflow.dag'"
+    },
+    "o4": {
+      "loaded": true,
+      "shape": {"warranties": {"cycle": []}},
+      "observed": {
+        "warranties": {
+          "catchup": true,
+          "end": null,
+          "records": [
+            ["2024-01-31T18:00:00+00:00", ["20240131", "20240131", 0]],
+            ["2024-02-29T18:00:00+00:00", ["20240229", "20240229", 0]],
+            ["2024-03-29T18:00:00+00:00", ["20240329", "20240329", 0]],
+            ["2024-04-29T18:00:00+00:00", ["20240429", "20240429", 0]],
+            ["2024-05-29T18:00:00+00:00", ["20240529", "20240529", 0]]
+          ],
+          "scheduled": true,
+          "start": "2024-01-31T18:00:00+00:00"
+        }
+      }
+    }
+  },
+  "sources": {
+    "s1": {"observation": "o1"},
+    "s2": {
+      "observation": "o3",
+      "ruff": [[11, "AIR312"]],
+      "checker": [[2, "invalid-sdk-import"]],
+      "import_lines": [2]
+    },
+    "s3": {"observation": "o3", "checker": [[2, "invalid-sdk-import"]], "import_lines": [2]},
+    "s4": {"observation": "o1"},
+    "s5": {"observation": "o1"},
+    "s6": {"observation": "o1"},
+    "s7": {"observation": "o1"},
+    "s8": {"observation": "o1"},
+    "s9": {"observation": "o4"},
+    "s10": {"observation": "o1"},
+    "s11": {"observation": "o1"}
+  }
+}

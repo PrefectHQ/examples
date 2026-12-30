@@ -1,0 +1,105 @@
+{
+  "title": "Closed quarterly backfill",
+  "requirement": "Recover the complete historic set of quarterly audit files, including the last quarter whose opening is at the inclusive cutoff. Do not create partial quarters or continue indefinitely.",
+  "starter": {
+    "workflows.py": "from datetime import datetime, timezone\nfrom airflow.decorators import dag, task\n\n@dag(dag_id=\"audit_backfill\", schedule=\"45 1 1 1,4,7,10 *\",\n     start_date=datetime(2023, 11, 17, tzinfo=timezone.utc),\n     end_date=datetime(2024, 10, 1, 1, 45, tzinfo=timezone.utc))\ndef archive():\n    @task\n    def manifest(data_interval_start=None, data_interval_end=None):\n        last_day = data_interval_end.subtract(days=1).date()\n        return [data_interval_start.date().isoformat(), last_day.isoformat()]\n    manifest()\n\nhistory = archive()\n"
+  },
+  "ruff": [
+    "workflows.py:4 AIR311 `airflow.decorators.dag` is removed in Airflow 3.0; It still works in Airflow 3.0 but is expected to be removed in a future version.",
+    "workflows.py:8 AIR311 `airflow.decorators.task` is removed in Airflow 3.0; It still works in Airflow 3.0 but is expected to be removed in a future version."
+  ],
+  "checker": [
+    "workflows.py:9 review cron-date Compare the same scheduled run on both versions. A bare cron can shift the logical date and data interval. Verify catchup if missed runs matter."
+  ],
+  "guidance": "rule",
+  "reference": "from airflow.timetables.interval import CronDataIntervalTimetable\nfrom datetime import datetime, timezone\nfrom airflow.sdk import dag, task\n\n@dag(dag_id=\"audit_backfill\", schedule=CronDataIntervalTimetable(\"45 1 1 1,4,7,10 *\", timezone=\"UTC\"),\n     start_date=datetime(2023, 11, 17, tzinfo=timezone.utc),\n     catchup=True, end_date=datetime(2024, 10, 1, 1, 45, tzinfo=timezone.utc))\ndef archive():\n    @task\n    def manifest(data_interval_start=None, data_interval_end=None):\n        last_day = data_interval_end.subtract(days=1).date()\n        return [data_interval_start.date().isoformat(), last_day.isoformat()]\n    manifest()\n\nhistory = archive()\n",
+  "probes": {"max_runs": 6},
+  "baseline": "o1",
+  "reference_result": "o1",
+  "starter_result": "o2",
+  "observations": {
+    "o1": {
+      "loaded": true,
+      "shape": {"audit_backfill": {"manifest": []}},
+      "observed": {
+        "audit_backfill": {
+          "catchup": true,
+          "end": "2024-10-01T01:45:00+00:00",
+          "records": [
+            ["2024-04-01T01:45:00+00:00", ["2024-01-01", "2024-03-31"]],
+            ["2024-07-01T01:45:00+00:00", ["2024-04-01", "2024-06-30"]],
+            ["2024-10-01T01:45:00+00:00", ["2024-07-01", "2024-09-30"]],
+            ["2025-01-01T01:45:00+00:00", ["2024-10-01", "2024-12-31"]]
+          ],
+          "scheduled": true,
+          "start": "2023-11-17T00:00:00+00:00"
+        }
+      }
+    },
+    "o2": {
+      "loaded": true,
+      "shape": {"audit_backfill": {"manifest": []}},
+      "observed": {
+        "audit_backfill": {
+          "catchup": false,
+          "end": "2024-10-01T01:45:00+00:00",
+          "records": [
+            ["2024-01-01T01:45:00+00:00", ["2024-01-01", "2023-12-31"]],
+            ["2024-04-01T01:45:00+00:00", ["2024-04-01", "2024-03-31"]],
+            ["2024-07-01T01:45:00+00:00", ["2024-07-01", "2024-06-30"]],
+            ["2024-10-01T01:45:00+00:00", ["2024-10-01", "2024-09-30"]]
+          ],
+          "scheduled": true,
+          "start": "2023-11-17T00:00:00+00:00"
+        }
+      }
+    },
+    "o3": {
+      "loaded": false,
+      "shape": null,
+      "error": "ValueError: ModuleNotFoundError: No module named 'airflow.dag'"
+    },
+    "o4": {
+      "loaded": true,
+      "shape": {"audit_backfill": {"manifest": []}},
+      "observed": {
+        "audit_backfill": {
+          "catchup": true,
+          "end": "2024-10-01T01:45:00+00:00",
+          "records": [
+            ["2024-01-01T01:45:00+00:00", ["2024-01-01", "2023-12-31"]],
+            ["2024-04-01T01:45:00+00:00", ["2024-04-01", "2024-03-31"]],
+            ["2024-07-01T01:45:00+00:00", ["2024-07-01", "2024-06-30"]],
+            ["2024-10-01T01:45:00+00:00", ["2024-10-01", "2024-09-30"]]
+          ],
+          "scheduled": true,
+          "start": "2023-11-17T00:00:00+00:00"
+        }
+      }
+    }
+  },
+  "sources": {
+    "s1": {"observation": "o1"},
+    "s2": {"observation": "o1"},
+    "s3": {"observation": "o1"},
+    "s4": {"observation": "o1"},
+    "s5": {
+      "observation": "o3",
+      "checker": [[2, "invalid-sdk-import"], [3, "invalid-sdk-import"]],
+      "import_lines": [2]
+    },
+    "s6": {
+      "observation": "o3",
+      "checker": [[2, "invalid-sdk-import"], [3, "invalid-sdk-import"]],
+      "import_lines": [2]
+    },
+    "s7": {"observation": "o4", "ruff": [[5, "AIR311"], [12, "AIR311"]], "checker": [[13, "cron-date"]]},
+    "s8": {"observation": "o2", "ruff": [[5, "AIR311"], [8, "AIR311"]], "checker": [[9, "cron-date"]]},
+    "s9": {"observation": "o2", "ruff": [[5, "AIR311"], [11, "AIR311"]], "checker": [[12, "cron-date"]]},
+    "s10": {"observation": "o1"},
+    "s11": {"observation": "o1"},
+    "s12": {"observation": "o1"},
+    "s13": {"observation": "o1"},
+    "s14": {"observation": "o1"}
+  }
+}

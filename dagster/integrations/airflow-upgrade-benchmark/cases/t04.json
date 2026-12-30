@@ -1,0 +1,83 @@
+{
+  "title": "Rolling claims reconciliation",
+  "requirement": "Keep every 26-hour reconciliation, its first publication time and the outstanding claim count and cents for each batch. Read-only SQL excludes withdrawn claims.",
+  "starter": {
+    "claims.sql": "SELECT COUNT(*), COALESCE(SUM(c.cents), 0)\nFROM claims AS c LEFT JOIN withdrawals AS w ON w.claim_id = c.id\nWHERE w.claim_id IS NULL\n  AND c.minute >= '{{ data_interval_start.strftime(\"%Y%m%d%H%M\") }}'\n  AND c.minute < '{{ data_interval_end.strftime(\"%Y%m%d%H%M\") }}'\n",
+    "workflows.py": "from datetime import datetime, timedelta, timezone\nfrom airflow import DAG\nfrom airflow.providers.common.sql.operators.sql import SQLExecuteQueryOperator\n\nPERIOD = timedelta(days=1, hours=2)\nwith DAG(\"unpaid\", start_date=datetime(2024, 2, 28, 23, 15, tzinfo=timezone.utc),\n         schedule=PERIOD, catchup=True):\n    SQLExecuteQueryOperator(task_id=\"reconcile\", sql=\"claims.sql\", conn_id=\"claims_db\")\n"
+  },
+  "ruff": [
+    "workflows.py:6 AIR311 `airflow.DAG` is removed in Airflow 3.0; It still works in Airflow 3.0 but is expected to be removed in a future version."
+  ],
+  "checker": [
+    "workflows.py:7 review delta-schedule A duration schedule can trigger one interval early or shift data_interval_start to the trigger time. Compare the first run and output date. To preserve interval boundaries, check DeltaDataIntervalTimetable with the same duration."
+  ],
+  "guidance": "rule",
+  "reference": "from airflow.timetables.interval import DeltaDataIntervalTimetable\nfrom datetime import datetime, timedelta, timezone\nfrom airflow.sdk import DAG\nfrom airflow.providers.common.sql.operators.sql import SQLExecuteQueryOperator\n\nPERIOD = timedelta(days=1, hours=2)\nwith DAG(\"unpaid\", start_date=datetime(2024, 2, 28, 23, 15, tzinfo=timezone.utc),\n         schedule=DeltaDataIntervalTimetable(PERIOD), catchup=True):\n    SQLExecuteQueryOperator(task_id=\"reconcile\", sql=\"claims.sql\", conn_id=\"claims_db\")\n",
+  "probes": {
+    "max_runs": 4,
+    "sqlite": "CREATE TABLE claims(id INTEGER, minute TEXT, cents INTEGER); CREATE TABLE withdrawals(claim_id INTEGER); INSERT INTO claims VALUES (1,'202402282314',1000), (2,'202402282315',105), (3,'202402290327',3000), (4,'202403010114',700), (5,'202403010115',81), (6,'202403020315',111), (7,'202403030514',31), (8,'202403030515',99); INSERT INTO withdrawals VALUES (3), (8);"
+  },
+  "baseline": "o1",
+  "reference_result": "o1",
+  "starter_result": "o2",
+  "observations": {
+    "o1": {
+      "loaded": true,
+      "shape": {"unpaid": {"reconcile": []}},
+      "observed": {
+        "unpaid": {
+          "catchup": true,
+          "end": null,
+          "records": [
+            ["2024-03-01T01:15:00+00:00", ["claims_db", [[2, 805]]]],
+            ["2024-03-02T03:15:00+00:00", ["claims_db", [[1, 81]]]],
+            ["2024-03-03T05:15:00+00:00", ["claims_db", [[2, 142]]]],
+            ["2024-03-04T07:15:00+00:00", ["claims_db", [[0, 0]]]]
+          ],
+          "scheduled": true,
+          "start": "2024-02-28T23:15:00+00:00"
+        }
+      }
+    },
+    "o2": {
+      "loaded": true,
+      "shape": {"unpaid": {"reconcile": []}},
+      "observed": {
+        "unpaid": {
+          "catchup": true,
+          "end": null,
+          "records": [
+            ["2024-02-28T23:15:00+00:00", ["claims_db", [[0, 0]]]],
+            ["2024-03-01T01:15:00+00:00", ["claims_db", [[0, 0]]]],
+            ["2024-03-02T03:15:00+00:00", ["claims_db", [[0, 0]]]],
+            ["2024-03-03T05:15:00+00:00", ["claims_db", [[0, 0]]]]
+          ],
+          "scheduled": true,
+          "start": "2024-02-28T23:15:00+00:00"
+        }
+      }
+    },
+    "o3": {
+      "loaded": false,
+      "shape": null,
+      "error": "ValueError: ModuleNotFoundError: No module named 'airflow.timetables.delta'"
+    },
+    "o4": {
+      "loaded": false,
+      "shape": null,
+      "error": "ValueError: ImportError: cannot import name 'DeltaDataIntervalTimetable' from 'airflow.timetables'"
+    }
+  },
+  "sources": {
+    "s1": {"observation": "o1"},
+    "s2": {"observation": "o3", "ruff": [[7, "AIR311"]], "import_lines": [4]},
+    "s3": {"observation": "o2", "ruff": [[6, "AIR311"]], "checker": [[7, "delta-schedule"]]},
+    "s4": {"observation": "o2", "ruff": [[6, "AIR311"]], "checker": [[7, "delta-schedule"]]},
+    "s5": {"observation": "o4", "import_lines": [4]},
+    "s6": {"observation": "o2", "ruff": [[6, "AIR311"]], "checker": [[7, "delta-schedule"]]},
+    "s7": {"observation": "o4", "import_lines": [4]},
+    "s8": {"observation": "o2", "checker": [[7, "delta-schedule"]]},
+    "s9": {"observation": "o1"},
+    "s10": {"observation": "o1"}
+  }
+}

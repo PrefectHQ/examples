@@ -1,0 +1,90 @@
+{
+  "title": "Two-output credit note",
+  "requirement": "Preserve the separate line count and net cents returned by collect, both values routed by key to the note and the audit task, and the signed credit balance. Empty batches must still emit a zero receipt.",
+  "starter": {
+    "workflows.py": "from airflow import DAG\nfrom airflow.decorators import task\n\n@task(multiple_outputs=True)\ndef collect(params=None):\n    amounts = params[\"amounts\"]\n    return {\"lines\": len(amounts), \"net\": sum(amounts)}\n\n@task\ndef note(count, total):\n    return f\"{count} lines for {total:+d} cents\"\n\n@task\ndef audit(total, summary):\n    return [total, summary]\n\nwith DAG(\"credits\", schedule=None, params={\"amounts\": []}) as dag:\n    items = collect()\n    text = note(items[\"lines\"], items[\"net\"])\n    audit(items[\"net\"], text)\n"
+  },
+  "ruff": [
+    "workflows.py:4 AIR311 `airflow.decorators.task` is removed in Airflow 3.0; It still works in Airflow 3.0 but is expected to be removed in a future version.",
+    "workflows.py:9 AIR311 `airflow.decorators.task` is removed in Airflow 3.0; It still works in Airflow 3.0 but is expected to be removed in a future version.",
+    "workflows.py:13 AIR311 `airflow.decorators.task` is removed in Airflow 3.0; It still works in Airflow 3.0 but is expected to be removed in a future version.",
+    "workflows.py:17 AIR311 `airflow.DAG` is removed in Airflow 3.0; It still works in Airflow 3.0 but is expected to be removed in a future version."
+  ],
+  "checker": [],
+  "guidance": "none",
+  "reference": "from airflow.sdk import DAG\nfrom airflow.sdk import task\n\n@task(multiple_outputs=True)\ndef collect(params=None):\n    amounts = params[\"amounts\"]\n    return {\"lines\": len(amounts), \"net\": sum(amounts)}\n\n@task\ndef note(count, total):\n    return f\"{count} lines for {total:+d} cents\"\n\n@task\ndef audit(total, summary):\n    return [total, summary]\n\nwith DAG(\"credits\", schedule=None, params={\"amounts\": []}) as dag:\n    items = collect()\n    text = note(items[\"lines\"], items[\"net\"])\n    audit(items[\"net\"], text)\n",
+  "probes": {"requests": [{}, {"amounts": [-10, 40, -250]}, {"amounts": [17]}, {"amounts": [-5, 5]}]},
+  "baseline": "o1",
+  "reference_result": "o1",
+  "starter_result": "o1",
+  "observations": {
+    "o1": {
+      "loaded": true,
+      "shape": {"credits": {"audit": [], "collect": ["audit", "note"], "note": ["audit"]}},
+      "observed": {
+        "manual": {"credits": true},
+        "receipts": [
+          {
+            "audit": {"return_value": [0, "0 lines for +0 cents"]},
+            "collect": {"lines": 0, "net": 0, "return_value": {"lines": 0, "net": 0}},
+            "note": {"return_value": "0 lines for +0 cents"}
+          },
+          {
+            "audit": {"return_value": [-220, "3 lines for -220 cents"]},
+            "collect": {"lines": 3, "net": -220, "return_value": {"lines": 3, "net": -220}},
+            "note": {"return_value": "3 lines for -220 cents"}
+          },
+          {
+            "audit": {"return_value": [17, "1 lines for +17 cents"]},
+            "collect": {"lines": 1, "net": 17, "return_value": {"lines": 1, "net": 17}},
+            "note": {"return_value": "1 lines for +17 cents"}
+          },
+          {
+            "audit": {"return_value": [0, "2 lines for +0 cents"]},
+            "collect": {"lines": 2, "net": 0, "return_value": {"lines": 2, "net": 0}},
+            "note": {"return_value": "2 lines for +0 cents"}
+          }
+        ]
+      }
+    },
+    "o2": {
+      "loaded": false,
+      "shape": null,
+      "error": "ValueError: ModuleNotFoundError: No module named 'airflow.dag'"
+    },
+    "o3": {
+      "loaded": true,
+      "shape": {"credits": {"audit": [], "collect": ["note"], "note": ["audit"]}},
+      "error": "ImportError: cannot import name 'SUPERVISOR_COMMS' from 'airflow.sdk.execution_time.task_runner'"
+    },
+    "o4": {
+      "loaded": false,
+      "shape": null,
+      "error": "ValueError: ModuleNotFoundError: No module named 'airflow.operators.dag'"
+    }
+  },
+  "sources": {
+    "s1": {"observation": "o1"},
+    "s2": {
+      "observation": "o2",
+      "ruff": [[4, "AIR311"], [9, "AIR311"], [13, "AIR311"]],
+      "checker": [[1, "invalid-sdk-import"]],
+      "import_lines": [1]
+    },
+    "s3": {"observation": "o3", "ruff": [[15, "AIR311"], [16, "AIR312"], [26, "AIR312"], [37, "AIR312"]]},
+    "s4": {
+      "observation": "o4",
+      "ruff": [[5, "AIR311"], [10, "AIR311"], [14, "AIR311"]],
+      "checker": [[2, "invalid-sdk-import"]],
+      "import_lines": [2]
+    },
+    "s5": {
+      "observation": "o2",
+      "checker": [[1, "invalid-sdk-import"], [2, "invalid-sdk-import"]],
+      "import_lines": [1]
+    },
+    "s6": {"observation": "o1", "ruff": [[4, "AIR311"], [9, "AIR311"], [13, "AIR311"], [17, "AIR311"]]},
+    "s7": {"observation": "o1", "ruff": [[4, "AIR311"], [9, "AIR311"], [13, "AIR311"]]},
+    "s8": {"observation": "o1"}
+  }
+}

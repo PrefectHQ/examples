@@ -1,0 +1,57 @@
+{
+  "title": "Native payload routing",
+  "requirement": "Use the supplied record list and approval boolean as native values, preserving the choice between ship, hold and no_data. After any successful route, archive unless a task failed.",
+  "starter": {
+    "workflows.py": "from airflow import DAG\nfrom airflow.operators.empty import EmptyOperator\nfrom airflow.operators.python import BranchPythonOperator\n\ndef route(items, approved):\n    if not items:\n        return \"no_data\"\n    return \"ship\" if approved and sum(items) <= 500 else \"hold\"\n\nwith DAG(\"dispatch\", schedule=None, render_template_as_native_obj=True,\n         params={\"items\": [], \"approved\": False}) as dag:\n    split = BranchPythonOperator(\n        task_id=\"choose\", python_callable=route,\n        op_kwargs={\"items\": \"{{ params['items'] }}\", \"approved\": \"{{ params.approved }}\"},\n    )\n    options = [EmptyOperator(task_id=x) for x in [\"ship\", \"hold\", \"no_data\"]]\n    archive = EmptyOperator(task_id=\"archive\", trigger_rule=\"none_failed_min_one_success\")\n    split >> options >> archive\n"
+  },
+  "ruff": [
+    "workflows.py:10 AIR311 `airflow.DAG` is removed in Airflow 3.0; It still works in Airflow 3.0 but is expected to be removed in a future version.",
+    "workflows.py:12 AIR312 `airflow.operators.python.BranchPythonOperator` is deprecated and moved into `standard` provider in Airflow 3.0; It still works in Airflow 3.0 but is expected to be removed in a future version.",
+    "workflows.py:16 AIR312 `airflow.operators.empty.EmptyOperator` is deprecated and moved into `standard` provider in Airflow 3.0; It still works in Airflow 3.0 but is expected to be removed in a future version.",
+    "workflows.py:17 AIR312 `airflow.operators.empty.EmptyOperator` is deprecated and moved into `standard` provider in Airflow 3.0; It still works in Airflow 3.0 but is expected to be removed in a future version."
+  ],
+  "checker": [],
+  "guidance": "none",
+  "reference": "from airflow.sdk import DAG\nfrom airflow.providers.standard.operators.empty import EmptyOperator\nfrom airflow.providers.standard.operators.python import BranchPythonOperator\n\ndef route(items, approved):\n    if not items:\n        return \"no_data\"\n    return \"ship\" if approved and sum(items) <= 500 else \"hold\"\n\nwith DAG(\"dispatch\", schedule=None, render_template_as_native_obj=True,\n         params={\"items\": [], \"approved\": False}) as dag:\n    split = BranchPythonOperator(\n        task_id=\"choose\", python_callable=route,\n        op_kwargs={\"items\": \"{{ params['items'] }}\", \"approved\": \"{{ params.approved }}\"},\n    )\n    options = [EmptyOperator(task_id=x) for x in [\"ship\", \"hold\", \"no_data\"]]\n    archive = EmptyOperator(task_id=\"archive\", trigger_rule=\"none_failed_min_one_success\")\n    split >> options >> archive\n",
+  "probes": {
+    "requests": [
+      {},
+      {"items": [1], "approved": false},
+      {"items": [200, 300], "approved": true},
+      {"items": [501], "approved": true},
+      {"items": [], "approved": true}
+    ]
+  },
+  "baseline": "o1",
+  "reference_result": "o1",
+  "starter_result": "o1",
+  "observations": {
+    "o1": {
+      "loaded": true,
+      "shape": {
+        "dispatch": {
+          "archive": [],
+          "choose": ["hold", "no_data", "ship"],
+          "hold": ["archive"],
+          "no_data": ["archive"],
+          "ship": ["archive"]
+        }
+      },
+      "observed": {
+        "branch": true,
+        "join": "none_failed_min_one_success",
+        "manual": {"dispatch": true},
+        "routes": ["no_data", "hold", "ship", "hold", "no_data"]
+      }
+    }
+  },
+  "sources": {
+    "s1": {"observation": "o1"},
+    "s2": {"observation": "o1", "ruff": [[10, "AIR311"]]},
+    "s3": {"observation": "o1"},
+    "s4": {"observation": "o1"},
+    "s5": {"observation": "o1"},
+    "s6": {"observation": "o1"},
+    "s7": {"observation": "o1"}
+  }
+}

@@ -1,0 +1,77 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1200 669" width="1200" height="669" role="img" aria-labelledby="title desc">
+<title id="title">What the tools flagged after migration</title>
+<desc id="desc">We rescanned submissions from both groups. Each bar shows how warnings split within one test outcome.</desc>
+<g font-family="Inter, Helvetica Neue, Arial, sans-serif" style="font-variant-numeric: tabular-nums">
+<rect x="0.000" y="0" width="1200.000" height="669" fill="#FFFFFF"/>
+<text x="48" y="76" font-size="34" fill="#152536" font-weight="700" text-anchor="start">What the tools flagged after migration</text>
+<text x="48" y="109" font-size="18" fill="#46586B" font-weight="400" text-anchor="start">We rescanned submissions from both groups. Each bar shows how warnings split within one test outcome.</text>
+<text x="48" y="32" font-size="15" fill="#007463" font-weight="700" text-anchor="start">AIRFLOW 2.11 → 3.4    /    CODE REVIEW</text>
+<text x="1152" y="32" font-size="16" fill="#46586B" font-weight="600" text-anchor="end">720 submissions</text>
+<rect x="48.000" y="141" width="19.000" height="12" fill="#007463"/>
+<text x="77" y="153" font-size="17" fill="#152536" font-weight="500" text-anchor="start">Checker only</text>
+<rect x="240.000" y="141" width="19.000" height="12" fill="#AC600E"/>
+<text x="269" y="153" font-size="17" fill="#152536" font-weight="500" text-anchor="start">Both tools</text>
+<rect x="408.000" y="141" width="19.000" height="12" fill="#385D8E"/>
+<text x="437" y="153" font-size="17" fill="#152536" font-weight="500" text-anchor="start">Ruff only</text>
+<rect x="565.000" y="141" width="19.000" height="12" fill="#D1DAE4"/>
+<text x="594" y="153" font-size="17" fill="#152536" font-weight="500" text-anchor="start">Neither tool</text>
+<text x="48" y="202" font-size="16" fill="#46586B" font-weight="600" text-anchor="start">Test outcome</text>
+<text x="700" y="202" font-size="16" fill="#46586B" font-weight="600" text-anchor="end">Total</text>
+<text x="821" y="202" font-size="16" fill="#46586B" font-weight="600" text-anchor="end">Checker</text>
+<text x="930" y="202" font-size="16" fill="#46586B" font-weight="600" text-anchor="end">Ruff</text>
+<text x="1040" y="202" font-size="16" fill="#46586B" font-weight="600" text-anchor="end">Both</text>
+<text x="1148" y="202" font-size="16" fill="#46586B" font-weight="600" text-anchor="end">Neither</text>
+<rect x="48.000" y="215" width="1104.000" height="1" fill="#DFE6ED"/>
+<text x="48" y="255" font-size="18" fill="#152536" font-weight="600" text-anchor="start">Passed</text>
+<rect x="251.000" y="238" width="19.141" height="21" fill="#385D8E"/>
+<rect x="270.141" y="238" width="330.859" height="21" fill="#D1DAE4"/>
+<text x="700" y="255" font-size="19" fill="#152536" font-weight="600" text-anchor="end">512</text>
+<text x="821" y="255" font-size="19" fill="#007463" font-weight="600" text-anchor="end">0</text>
+<text x="930" y="255" font-size="19" fill="#385D8E" font-weight="600" text-anchor="end">28</text>
+<text x="1040" y="255" font-size="19" fill="#AC600E" font-weight="600" text-anchor="end">0</text>
+<text x="1148" y="255" font-size="19" fill="#152536" font-weight="600" text-anchor="end">484</text>
+<rect x="48.000" y="280" width="1104.000" height="1" fill="#DFE6ED"/>
+<text x="48" y="320" font-size="18" fill="#152536" font-weight="600" text-anchor="start">Changed behavior</text>
+<rect x="251.000" y="303" width="6.481" height="21" fill="#007463"/>
+<rect x="257.481" y="303" width="90.741" height="21" fill="#AC600E"/>
+<rect x="348.222" y="303" width="129.630" height="21" fill="#385D8E"/>
+<rect x="477.852" y="303" width="123.148" height="21" fill="#D1DAE4"/>
+<text x="700" y="320" font-size="19" fill="#152536" font-weight="600" text-anchor="end">54</text>
+<text x="821" y="320" font-size="19" fill="#007463" font-weight="600" text-anchor="end">15</text>
+<text x="930" y="320" font-size="19" fill="#385D8E" font-weight="600" text-anchor="end">34</text>
+<text x="1040" y="320" font-size="19" fill="#AC600E" font-weight="600" text-anchor="end">14</text>
+<text x="1148" y="320" font-size="19" fill="#152536" font-weight="600" text-anchor="end">19</text>
+<rect x="48.000" y="345" width="1104.000" height="1" fill="#DFE6ED"/>
+<text x="48" y="385" font-size="18" fill="#152536" font-weight="600" text-anchor="start">Failed to load</text>
+<rect x="251.000" y="368" width="115.748" height="21" fill="#007463"/>
+<rect x="366.748" y="368" width="135.039" height="21" fill="#AC600E"/>
+<rect x="501.787" y="368" width="38.583" height="21" fill="#385D8E"/>
+<rect x="540.370" y="368" width="60.630" height="21" fill="#D1DAE4"/>
+<text x="700" y="385" font-size="19" fill="#152536" font-weight="600" text-anchor="end">127</text>
+<text x="821" y="385" font-size="19" fill="#007463" font-weight="600" text-anchor="end">91</text>
+<text x="930" y="385" font-size="19" fill="#385D8E" font-weight="600" text-anchor="end">63</text>
+<text x="1040" y="385" font-size="19" fill="#AC600E" font-weight="600" text-anchor="end">49</text>
+<text x="1148" y="385" font-size="19" fill="#152536" font-weight="600" text-anchor="end">22</text>
+<rect x="48.000" y="410" width="1104.000" height="1" fill="#DFE6ED"/>
+<text x="48" y="450" font-size="18" fill="#152536" font-weight="600" text-anchor="start">Runtime error</text>
+<rect x="251.000" y="433" width="106.522" height="21" fill="#AC600E"/>
+<rect x="357.522" y="433" width="243.478" height="21" fill="#385D8E"/>
+<text x="700" y="450" font-size="19" fill="#152536" font-weight="600" text-anchor="end">23</text>
+<text x="821" y="450" font-size="19" fill="#007463" font-weight="600" text-anchor="end">7</text>
+<text x="930" y="450" font-size="19" fill="#385D8E" font-weight="600" text-anchor="end">23</text>
+<text x="1040" y="450" font-size="19" fill="#AC600E" font-weight="600" text-anchor="end">7</text>
+<text x="1148" y="450" font-size="19" fill="#152536" font-weight="600" text-anchor="end">0</text>
+<rect x="48.000" y="475" width="1104.000" height="1" fill="#DFE6ED"/>
+<text x="48" y="515" font-size="18" fill="#152536" font-weight="600" text-anchor="start">Changed task graph</text>
+<rect x="251.000" y="498" width="350.000" height="21" fill="#385D8E"/>
+<text x="700" y="515" font-size="19" fill="#152536" font-weight="600" text-anchor="end">4</text>
+<text x="821" y="515" font-size="19" fill="#007463" font-weight="600" text-anchor="end">0</text>
+<text x="930" y="515" font-size="19" fill="#385D8E" font-weight="600" text-anchor="end">4</text>
+<text x="1040" y="515" font-size="19" fill="#AC600E" font-weight="600" text-anchor="end">0</text>
+<text x="1148" y="515" font-size="19" fill="#152536" font-weight="600" text-anchor="end">0</text>
+<rect x="48.000" y="540" width="1104.000" height="1" fill="#DFE6ED"/>
+<text x="48" y="577" font-size="17" fill="#46586B" font-weight="400" text-anchor="start">Checker and Ruff totals each include submissions flagged by both. Each submission counts once per tool.</text>
+<text x="48" y="605" font-size="17" fill="#46586B" font-weight="400" text-anchor="start">The checker column counts only its own rules. Inventory notices alone do not count. Submissions may repeat code.</text>
+<text x="48" y="633" font-size="17" fill="#46586B" font-weight="400" text-anchor="start">A warning may be unrelated to the failure. A clean scan can still miss an incorrect result.</text>
+</g>
+</svg>

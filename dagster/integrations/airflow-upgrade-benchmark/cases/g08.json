@@ -1,0 +1,125 @@
+{
+  "title": "Fail-fast release with scoped retries",
+  "requirement": "Stop remaining work immediately on task failure in the release workflow, but let independent tasks continue in the dry run. Preserve retry counts, retry delay, task ordering and maximum simultaneous runs for each.",
+  "starter": {
+    "release_config.py": "SETTINGS = {\n    \"release\": {\"fail_stop\": True, \"max_active_runs\": 1},\n    \"dry_run\": {\"fail_stop\": False, \"max_active_runs\": 3},\n}\n",
+    "workflows.py": "from datetime import timedelta\nfrom airflow import DAG\nfrom airflow.operators.empty import EmptyOperator\nfrom release_config import SETTINGS\n\nfor name, config in SETTINGS.items():\n    with DAG(name, schedule=None, **config,\n             default_args={\"retries\": 2, \"retry_delay\": timedelta(seconds=90)}) as dag:\n        jobs = [EmptyOperator(task_id=f\"build_{key}\") for key in (\"usage\", \"limits\")]\n        jobs >> EmptyOperator(task_id=\"promote\", retries=0)\n"
+  },
+  "ruff": [
+    "workflows.py:7 AIR311 `airflow.DAG` is removed in Airflow 3.0; It still works in Airflow 3.0 but is expected to be removed in a future version.",
+    "workflows.py:9 AIR312 `airflow.operators.empty.EmptyOperator` is deprecated and moved into `standard` provider in Airflow 3.0; It still works in Airflow 3.0 but is expected to be removed in a future version.",
+    "workflows.py:10 AIR312 `airflow.operators.empty.EmptyOperator` is deprecated and moved into `standard` provider in Airflow 3.0; It still works in Airflow 3.0 but is expected to be removed in a future version."
+  ],
+  "checker": [
+    "No static DAGs found. Check the directory and any dynamic DAG factories.",
+    "workflows.py:7: verify generated DAGs separately"
+  ],
+  "guidance": "inventory",
+  "reference": "from datetime import timedelta\nfrom airflow.sdk import DAG\nfrom airflow.providers.standard.operators.empty import EmptyOperator\nfrom release_config import SETTINGS\n\nfor name, config in SETTINGS.items():\n    with DAG(name, schedule=None, fail_fast=config[\"fail_stop\"], max_active_runs=config[\"max_active_runs\"],\n             default_args={\"retries\": 2, \"retry_delay\": timedelta(seconds=90)}) as dag:\n        jobs = [EmptyOperator(task_id=f\"build_{key}\") for key in (\"usage\", \"limits\")]\n        jobs >> EmptyOperator(task_id=\"promote\", retries=0)\n",
+  "probes": {"checks": ["fail_stop / fail_fast", "max_active_runs", "retries", "retry_delay"]},
+  "baseline": "o1",
+  "reference_result": "o1",
+  "starter_result": "o2",
+  "observations": {
+    "o1": {
+      "loaded": true,
+      "shape": {
+        "dry_run": {"build_limits": ["promote"], "build_usage": ["promote"], "promote": []},
+        "release": {"build_limits": ["promote"], "build_usage": ["promote"], "promote": []}
+      },
+      "observed": {
+        "dry_run": {
+          "retries": {"build_limits": [2, 90.0], "build_usage": [2, 90.0], "promote": [0, 90.0]},
+          "runs": 3,
+          "stop": false
+        },
+        "manual": {"dry_run": true, "release": true},
+        "release": {
+          "retries": {"build_limits": [2, 90.0], "build_usage": [2, 90.0], "promote": [0, 90.0]},
+          "runs": 1,
+          "stop": true
+        }
+      }
+    },
+    "o2": {
+      "loaded": false,
+      "shape": null,
+      "error": "ValueError: TypeError: DAG.__init__() got an unexpected keyword argument 'fail_stop'"
+    },
+    "o3": {
+      "loaded": false,
+      "shape": null,
+      "error": "ValueError: ModuleNotFoundError: No module named 'airflow.dag'"
+    },
+    "o4": {
+      "loaded": true,
+      "shape": {
+        "dry_run": {"build_limits": ["promote"], "build_usage": ["promote"], "promote": []},
+        "release": {"build_limits": ["promote"], "build_usage": ["promote"], "promote": []}
+      },
+      "observed": {
+        "dry_run": {
+          "retries": {"build_limits": [2, 90.0], "build_usage": [2, 90.0], "promote": [0, 90.0]},
+          "runs": 3,
+          "stop": false
+        },
+        "manual": {"dry_run": true, "release": true},
+        "release": {
+          "retries": {"build_limits": [2, 90.0], "build_usage": [2, 90.0], "promote": [0, 90.0]},
+          "runs": 1,
+          "stop": false
+        }
+      }
+    },
+    "o5": {
+      "loaded": false,
+      "shape": null,
+      "error": "ValueError: AttributeError: 'NoneType' object has no attribute 'update_relative'"
+    }
+  },
+  "sources": {
+    "s1": {"observation": "o1"},
+    "s2": {
+      "observation": "o3",
+      "ruff": [[22, "AIR312"], [24, "AIR312"]],
+      "checker": [[2, "invalid-sdk-import"]],
+      "import_lines": [2]
+    },
+    "s3": {"observation": "o2", "ruff": [[22, "AIR311"], [24, "AIR312"], [25, "AIR312"]]},
+    "s4": {
+      "observation": "o3",
+      "ruff": [[20, "AIR312"], [22, "AIR312"]],
+      "checker": [[2, "invalid-sdk-import"]],
+      "import_lines": [2]
+    },
+    "s5": {
+      "observation": "o3",
+      "ruff": [[10, "AIR312"], [11, "AIR312"]],
+      "checker": [[2, "invalid-sdk-import"]],
+      "import_lines": [2]
+    },
+    "s6": {
+      "observation": "o3",
+      "ruff": [[29, "AIR312"], [30, "AIR312"]],
+      "checker": [[2, "invalid-sdk-import"]],
+      "import_lines": [2]
+    },
+    "s7": {
+      "observation": "o2",
+      "ruff": [[11, "AIR311"], [12, "AIR312"], [13, "AIR312"], [44, "AIR311"], [45, "AIR312"], [51, "AIR312"]]
+    },
+    "s8": {"observation": "o4"},
+    "s9": {"observation": "o5"},
+    "s10": {"observation": "o1"},
+    "s11": {"observation": "o1"},
+    "s12": {"observation": "o1"},
+    "s13": {"observation": "o1"},
+    "s14": {"observation": "o1"},
+    "s15": {"observation": "o1"},
+    "s16": {"observation": "o1"},
+    "s17": {"observation": "o1"},
+    "s18": {"observation": "o1"},
+    "s19": {"observation": "o1"},
+    "s20": {"observation": "o1"}
+  }
+}

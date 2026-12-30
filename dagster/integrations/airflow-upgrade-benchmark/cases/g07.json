@@ -1,0 +1,61 @@
+{
+  "title": "Invoice line selection",
+  "requirement": "Select invoice lines for only the tenant requested on this manual run and honor the minimum cents threshold. Preserve the warehouse connection and the row count and subtotal per product. Keep zero and missing records distinct.",
+  "starter": {
+    "workflows.py": "from airflow import DAG\nfrom airflow.providers.common.sql.operators.sql import SQLExecuteQueryOperator\n\nwith DAG(\"invoice_lines\", schedule=None, params={\"minimum\": 0}) as dag:\n    SQLExecuteQueryOperator(\n        task_id=\"lines\", conn_id=\"finance\",\n        sql=\"\"\"SELECT product, COUNT(*), SUM(cents)\n               FROM charges\n               WHERE tenant = :tenant AND cents >= :minimum\n               GROUP BY product ORDER BY product\"\"\",\n        parameters={\"tenant\": '{{ ti.dag_run.conf[\"tenant\"] }}', \"minimum\": \"{{ params.minimum }}\"},\n    )\n"
+  },
+  "ruff": [
+    "workflows.py:4 AIR311 `airflow.DAG` is removed in Airflow 3.0; It still works in Airflow 3.0 but is expected to be removed in a future version."
+  ],
+  "checker": [],
+  "guidance": "none",
+  "reference": "from airflow.sdk import DAG\nfrom airflow.providers.common.sql.operators.sql import SQLExecuteQueryOperator\n\nwith DAG(\"invoice_lines\", schedule=None, params={\"minimum\": 0}) as dag:\n    SQLExecuteQueryOperator(\n        task_id=\"lines\", conn_id=\"finance\",\n        sql=\"\"\"SELECT product, COUNT(*), SUM(cents)\n               FROM charges\n               WHERE tenant = :tenant AND cents >= :minimum\n               GROUP BY product ORDER BY product\"\"\",\n        parameters={\"tenant\": '{{ dag_run.conf[\"tenant\"] }}', \"minimum\": \"{{ params.minimum }}\"},\n    )\n",
+  "probes": {
+    "requests": [
+      {"tenant": "red"},
+      {"tenant": "red", "minimum": 100},
+      {"tenant": "green", "minimum": 10000},
+      {"tenant": "green"},
+      {"tenant": "new"}
+    ],
+    "charges": [
+      ["red", "x", 100],
+      ["red", "x", 99],
+      ["red", "y", 0],
+      ["green", "y", 701],
+      ["green", "x", 200],
+      ["green", "x", -5]
+    ]
+  },
+  "baseline": "o1",
+  "reference_result": "o1",
+  "starter_result": "o2",
+  "observations": {
+    "o1": {
+      "loaded": true,
+      "shape": {"invoice_lines": {"lines": []}},
+      "observed": {
+        "connection": "finance",
+        "manual": {"invoice_lines": true},
+        "totals": [[["x", 2, 199], ["y", 1, 0]], [["x", 1, 100]], [], [["x", 1, 200], ["y", 1, 701]], []]
+      }
+    },
+    "o2": {
+      "loaded": true,
+      "shape": {"invoice_lines": {"lines": []}},
+      "error": "UndefinedError: 'airflow.sdk.execution_time.task_runner.RuntimeTaskInstance object' has no attribute 'dag_run'"
+    },
+    "o3": {"loaded": true, "shape": {"invoice_lines_dag": {"lines": []}}, "error": "KeyError: 'invoice_lines'"}
+  },
+  "sources": {
+    "s1": {"observation": "o1"},
+    "s2": {"observation": "o3", "ruff": [[4, "AIR311"]]},
+    "s3": {"observation": "o2", "ruff": [[4, "AIR311"]]},
+    "s4": {"observation": "o2", "ruff": [[4, "AIR311"]]},
+    "s5": {"observation": "o1", "ruff": [[4, "AIR311"]]},
+    "s6": {"observation": "o1"},
+    "s7": {"observation": "o1"},
+    "s8": {"observation": "o1"},
+    "s9": {"observation": "o1"}
+  }
+}

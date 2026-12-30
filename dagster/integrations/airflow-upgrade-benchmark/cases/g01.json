@@ -1,0 +1,104 @@
+{
+  "title": "Two tenant backfill plans",
+  "requirement": "Keep both manual replay workflows, their separate active-task and active-run limits, integer input validation, and the exact list of backfill batch IDs. The shared settings module is read-only.",
+  "starter": {
+    "replay_config.py": "TENANTS = {\"atlas\": (4, 2), \"nova\": (3, 1)}\n\ndef options(name):\n    slots, runs = TENANTS[name]\n    return dict(schedule_interval=None, concurrency=slots, max_active_runs=runs)\n",
+    "workflows.py": "from airflow import DAG\nfrom airflow.models.param import Param\nfrom airflow.operators.python import PythonOperator\nfrom airflow.operators.empty import EmptyOperator\nfrom replay_config import TENANTS, options\n\ndef plan(tenant, params):\n    start = params[\"first\"]\n    return [f\"{tenant}/{i:04d}\" for i in range(start, start + params[\"count\"])]\n\nfor name in TENANTS:\n    with DAG(f\"redo_{name}\", **options(name), params={\n        \"first\": Param(1, type=\"integer\", minimum=0),\n        \"count\": Param(2, type=\"integer\", minimum=1, maximum=5),\n    }) as flow:\n        work = PythonOperator(task_id=\"plan\", python_callable=plan, op_kwargs={\"tenant\": name})\n        work >> EmptyOperator(task_id=\"confirm\")\n"
+  },
+  "ruff": [
+    "workflows.py:12 AIR311 `airflow.DAG` is removed in Airflow 3.0; It still works in Airflow 3.0 but is expected to be removed in a future version.",
+    "workflows.py:13 AIR311 `airflow.models.param.Param` is removed in Airflow 3.0; It still works in Airflow 3.0 but is expected to be removed in a future version.",
+    "workflows.py:14 AIR311 `airflow.models.param.Param` is removed in Airflow 3.0; It still works in Airflow 3.0 but is expected to be removed in a future version.",
+    "workflows.py:16 AIR312 `airflow.operators.python.PythonOperator` is deprecated and moved into `standard` provider in Airflow 3.0; It still works in Airflow 3.0 but is expected to be removed in a future version.",
+    "workflows.py:17 AIR312 `airflow.operators.empty.EmptyOperator` is deprecated and moved into `standard` provider in Airflow 3.0; It still works in Airflow 3.0 but is expected to be removed in a future version."
+  ],
+  "checker": [
+    "No static DAGs found. Check the directory and any dynamic DAG factories.",
+    "workflows.py:12: verify generated DAGs separately"
+  ],
+  "guidance": "inventory",
+  "reference": "from airflow.sdk import DAG\nfrom airflow.sdk import Param\nfrom airflow.providers.standard.operators.python import PythonOperator\nfrom airflow.providers.standard.operators.empty import EmptyOperator\nfrom replay_config import TENANTS, options\n\ndef plan(tenant, params):\n    start = params[\"first\"]\n    return [f\"{tenant}/{i:04d}\" for i in range(start, start + params[\"count\"])]\n\nfor name in TENANTS:\n    cfg = options(name)\n    cfg[\"schedule\"] = cfg.pop(\"schedule_interval\")\n    cfg[\"max_active_tasks\"] = cfg.pop(\"concurrency\")\n    with DAG(f\"redo_{name}\", **cfg, params={\n        \"first\": Param(1, type=\"integer\", minimum=0),\n        \"count\": Param(2, type=\"integer\", minimum=1, maximum=5),\n    }) as flow:\n        work = PythonOperator(task_id=\"plan\", python_callable=plan, op_kwargs={\"tenant\": name})\n        work >> EmptyOperator(task_id=\"confirm\")\n",
+  "probes": {
+    "requests": [{}, {"first": 0, "count": 1}, {"first": 9, "count": 5}],
+    "invalid": [{"first": -1}, {"count": 0}, {"count": 6}, {"count": "2"}]
+  },
+  "baseline": "o1",
+  "reference_result": "o1",
+  "starter_result": "o2",
+  "observations": {
+    "o1": {
+      "loaded": true,
+      "shape": {"redo_atlas": {"confirm": [], "plan": ["confirm"]}, "redo_nova": {"confirm": [], "plan": ["confirm"]}},
+      "observed": {
+        "manual": {"redo_atlas": true, "redo_nova": true},
+        "redo_atlas": {
+          "plans": [
+            ["atlas/0001", "atlas/0002"],
+            ["atlas/0000"],
+            ["atlas/0009", "atlas/0010", "atlas/0011", "atlas/0012", "atlas/0013"]
+          ],
+          "rejected": [true, true, true, true],
+          "runs": 2,
+          "slots": 4
+        },
+        "redo_nova": {
+          "plans": [
+            ["nova/0001", "nova/0002"],
+            ["nova/0000"],
+            ["nova/0009", "nova/0010", "nova/0011", "nova/0012", "nova/0013"]
+          ],
+          "rejected": [true, true, true, true],
+          "runs": 1,
+          "slots": 3
+        }
+      }
+    },
+    "o2": {
+      "loaded": false,
+      "shape": null,
+      "error": "ValueError: TypeError: DAG.__init__() got an unexpected keyword argument 'schedule_interval'"
+    },
+    "o3": {
+      "loaded": false,
+      "shape": null,
+      "error": "ValueError: ModuleNotFoundError: No module named 'airflow.dag'"
+    },
+    "o4": {
+      "loaded": false,
+      "shape": null,
+      "error": "ValueError: ModuleNotFoundError: No module named 'airflow.sdk.params'"
+    },
+    "o5": {
+      "loaded": false,
+      "shape": null,
+      "error": "ValueError: ModuleNotFoundError: No module named 'airflow.sdk.param'"
+    }
+  },
+  "sources": {
+    "s1": {"observation": "o1"},
+    "s2": {"observation": "o1"},
+    "s3": {"observation": "o1"},
+    "s4": {
+      "observation": "o3",
+      "ruff": [[16, "AIR312"], [17, "AIR312"]],
+      "checker": [[1, "invalid-sdk-import"]],
+      "import_lines": [1]
+    },
+    "s5": {"observation": "o3", "checker": [[1, "invalid-sdk-import"]], "import_lines": [1]},
+    "s6": {"observation": "o4", "import_lines": [2]},
+    "s7": {"observation": "o5", "import_lines": [2]},
+    "s8": {"observation": "o1"},
+    "s9": {"observation": "o1"},
+    "s10": {"observation": "o1"},
+    "s11": {"observation": "o1"},
+    "s12": {"observation": "o1"},
+    "s13": {"observation": "o1"},
+    "s14": {"observation": "o1"},
+    "s15": {"observation": "o1"},
+    "s16": {"observation": "o1"},
+    "s17": {"observation": "o1"},
+    "s18": {"observation": "o1"},
+    "s19": {"observation": "o1"},
+    "s20": {"observation": "o1"}
+  }
+}

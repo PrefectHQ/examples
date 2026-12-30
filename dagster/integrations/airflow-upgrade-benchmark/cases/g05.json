@@ -1,0 +1,70 @@
+{
+  "title": "Conditional data arrival gate",
+  "requirement": "The reconciliation workflow needs a fresh ledger AND either a fresh settlement feed or a fresh adjustment feed. Preserve all three source URIs, the boolean trigger and the ordered checks.",
+  "starter": {
+    "locations.py": "FEEDS = (\"s3://accounting/ledger\", \"s3://accounting/settlement\", \"s3://accounting/adjustments\")\n",
+    "workflows.py": "from airflow import DAG\nfrom datetime import datetime, timezone\nfrom airflow.operators.empty import EmptyOperator\nfrom locations import FEEDS\nfrom airflow.sdk import Asset\n\nledger, settlement, adjustments = (Asset(uri) for uri in FEEDS)\nwith DAG(\"reconcile\", start_date=datetime(2025, 1, 1, tzinfo=timezone.utc),\n         schedule=ledger & (settlement | adjustments)) as dag:\n    EmptyOperator(task_id=\"check\") >> EmptyOperator(task_id=\"commit\")\n"
+  },
+  "ruff": [
+    "workflows.py:8 AIR311 `airflow.DAG` is removed in Airflow 3.0; It still works in Airflow 3.0 but is expected to be removed in a future version.",
+    "workflows.py:10 AIR312 `airflow.operators.empty.EmptyOperator` is deprecated and moved into `standard` provider in Airflow 3.0; It still works in Airflow 3.0 but is expected to be removed in a future version.",
+    "workflows.py:10 AIR312 `airflow.operators.empty.EmptyOperator` is deprecated and moved into `standard` provider in Airflow 3.0; It still works in Airflow 3.0 but is expected to be removed in a future version."
+  ],
+  "checker": [],
+  "guidance": "none",
+  "reference": "from airflow.sdk import DAG\nfrom datetime import datetime, timezone\nfrom airflow.sdk import Asset\nfrom airflow.providers.standard.operators.empty import EmptyOperator\nfrom locations import FEEDS\n\nledger, settlement, adjustments = (Asset(uri=uri) for uri in FEEDS)\nwith DAG(\"reconcile\", start_date=datetime(2025, 1, 1, tzinfo=timezone.utc),\n         schedule=ledger & (settlement | adjustments)) as dag:\n    EmptyOperator(task_id=\"check\") >> EmptyOperator(task_id=\"commit\")\n",
+  "before_ruff": {
+    "workflows.py": "from airflow import DAG\nfrom datetime import datetime, timezone\nfrom airflow.datasets import Dataset\nfrom airflow.operators.empty import EmptyOperator\nfrom locations import FEEDS\n\nledger, settlement, adjustments = (Dataset(uri) for uri in FEEDS)\nwith DAG(\"reconcile\", start_date=datetime(2025, 1, 1, tzinfo=timezone.utc),\n         schedule=ledger & (settlement | adjustments)) as dag:\n    EmptyOperator(task_id=\"check\") >> EmptyOperator(task_id=\"commit\")\n"
+  },
+  "probes": {
+    "statuses": [
+      [false, false, false],
+      [false, false, true],
+      [false, true, false],
+      [false, true, true],
+      [true, false, false],
+      [true, false, true],
+      [true, true, false],
+      [true, true, true]
+    ]
+  },
+  "baseline": "o1",
+  "reference_result": "o1",
+  "starter_result": "o1",
+  "observations": {
+    "o1": {
+      "loaded": true,
+      "shape": {"reconcile": {"check": ["commit"], "commit": []}},
+      "observed": {
+        "results": [false, false, false, false, false, true, true, true],
+        "uris": ["s3://accounting/adjustments", "s3://accounting/ledger", "s3://accounting/settlement"]
+      }
+    },
+    "o2": {
+      "loaded": false,
+      "shape": null,
+      "error": "ValueError: ModuleNotFoundError: No module named 'airflow.dag'"
+    }
+  },
+  "sources": {
+    "s1": {"observation": "o1"},
+    "s2": {"observation": "o1"},
+    "s3": {"observation": "o1"},
+    "s4": {"observation": "o1"},
+    "s5": {"observation": "o1", "ruff": [[8, "AIR311"], [10, "AIR312"], [10, "AIR312"]]},
+    "s6": {
+      "observation": "o2",
+      "ruff": [[10, "AIR312"], [10, "AIR312"]],
+      "checker": [[1, "invalid-sdk-import"]],
+      "import_lines": [1]
+    },
+    "s7": {"observation": "o2", "checker": [[1, "invalid-sdk-import"]], "import_lines": [1]},
+    "s8": {"observation": "o1"},
+    "s9": {"observation": "o1"},
+    "s10": {"observation": "o1"},
+    "s11": {"observation": "o1"},
+    "s12": {"observation": "o1"},
+    "s13": {"observation": "o1"},
+    "s14": {"observation": "o1"}
+  }
+}
