@@ -21,6 +21,26 @@ examples:
   - migration
   - partitions
   - time-zones
+- slug: airflow-migration-replay
+  path: dagster/integrations/airflow-migration-replay
+  kind: folder
+  title: Replay an Airflow to Dagster migration after downtime
+  description: Compare the batch windows selected at restart and check 30 saved migrations against Airflow behavior offline.
+  product:
+  - dagster
+  status: maintained
+  test: run
+  owner: '@PrefectHQ/devrel'
+  targets:
+    dagster: ==1.13.35
+    apache-airflow: ==2.11.0
+  requires_secrets: []
+  timeout: 600
+  tags:
+  - airflow
+  - migration
+  - scheduling
+  - testing
 - slug: airflow-readiness
   path: dagster/integrations/airflow-readiness
   kind: folder

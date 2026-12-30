@@ -1,0 +1,282 @@
+{
+  "airflow": {
+    "jobs": ["refunds"],
+    "manual": {
+      "refunds": true
+    },
+    "totals": [
+      {
+        "cents": 900,
+        "count": 2
+      },
+      {
+        "cents": 1450,
+        "count": 3
+      },
+      {
+        "cents": 0,
+        "count": 0
+      },
+      {
+        "cents": 60,
+        "count": 1
+      },
+      {
+        "cents": 0,
+        "count": 0
+      }
+    ]
+  },
+  "observations": {
+    "g02-codex-1": {
+      "load": true,
+      "jobs": ["refunds"],
+      "triggers": [],
+      "execution_error": false,
+      "run_success": [true, true, true, true, true],
+      "outputs": {
+        "totals": [
+          {
+            "count": 2,
+            "cents": 900
+          },
+          {
+            "count": 3,
+            "cents": 1450
+          },
+          {
+            "count": 0,
+            "cents": 0
+          },
+          {
+            "count": 1,
+            "cents": 60
+          },
+          {
+            "count": 0,
+            "cents": 0
+          }
+        ]
+      }
+    },
+    "g02-claude-1": {
+      "load": true,
+      "jobs": ["refunds"],
+      "triggers": [],
+      "execution_error": false,
+      "run_success": [true, true, true, true, true],
+      "outputs": {
+        "totals": [
+          {
+            "count": 2,
+            "cents": 900
+          },
+          {
+            "count": 3,
+            "cents": 1450
+          },
+          {
+            "count": 0,
+            "cents": 0
+          },
+          {
+            "count": 1,
+            "cents": 60
+          },
+          {
+            "count": 0,
+            "cents": 0
+          }
+        ]
+      }
+    },
+    "g02-codex-2": {
+      "load": true,
+      "jobs": ["refunds"],
+      "triggers": [],
+      "execution_error": false,
+      "run_success": [true, true, true, true, true],
+      "outputs": {
+        "totals": [
+          {
+            "count": 2,
+            "cents": 900
+          },
+          {
+            "count": 3,
+            "cents": 1450
+          },
+          {
+            "count": 0,
+            "cents": 0
+          },
+          {
+            "count": 1,
+            "cents": 60
+          },
+          {
+            "count": 0,
+            "cents": 0
+          }
+        ]
+      }
+    },
+    "g02-claude-2": {
+      "load": true,
+      "jobs": ["refunds"],
+      "triggers": [],
+      "execution_error": false,
+      "run_success": [true, true, true, true, true],
+      "outputs": {
+        "totals": [
+          {
+            "count": 2,
+            "cents": 900
+          },
+          {
+            "count": 3,
+            "cents": 1450
+          },
+          {
+            "count": 0,
+            "cents": 0
+          },
+          {
+            "count": 1,
+            "cents": 60
+          },
+          {
+            "count": 0,
+            "cents": 0
+          }
+        ]
+      }
+    },
+    "g02-codex-3": {
+      "load": true,
+      "jobs": ["refunds"],
+      "triggers": [],
+      "execution_error": false,
+      "run_success": [true, true, true, true, true],
+      "outputs": {
+        "totals": [
+          {
+            "count": 2,
+            "cents": 900
+          },
+          {
+            "count": 3,
+            "cents": 1450
+          },
+          {
+            "count": 0,
+            "cents": 0
+          },
+          {
+            "count": 1,
+            "cents": 60
+          },
+          {
+            "count": 0,
+            "cents": 0
+          }
+        ]
+      }
+    },
+    "g02-claude-3": {
+      "load": true,
+      "jobs": ["refunds"],
+      "triggers": [],
+      "execution_error": false,
+      "run_success": [true, true, true, true, true],
+      "outputs": {
+        "totals": [
+          {
+            "count": 2,
+            "cents": 900
+          },
+          {
+            "count": 3,
+            "cents": 1450
+          },
+          {
+            "count": 0,
+            "cents": 0
+          },
+          {
+            "count": 1,
+            "cents": 60
+          },
+          {
+            "count": 0,
+            "cents": 0
+          }
+        ]
+      }
+    }
+  },
+  "controls": {
+    "good": {
+      "load": true,
+      "jobs": ["refunds"],
+      "triggers": [],
+      "execution_error": false,
+      "run_success": [true, true, true, true, true],
+      "outputs": {
+        "totals": [
+          {
+            "count": 2,
+            "cents": 900
+          },
+          {
+            "count": 3,
+            "cents": 1450
+          },
+          {
+            "count": 0,
+            "cents": 0
+          },
+          {
+            "count": 1,
+            "cents": 60
+          },
+          {
+            "count": 0,
+            "cents": 0
+          }
+        ]
+      }
+    },
+    "bad": {
+      "load": true,
+      "jobs": ["refunds"],
+      "triggers": [],
+      "execution_error": false,
+      "run_success": [true, true, true, true, true],
+      "outputs": {
+        "totals": [
+          {
+            "count": 2,
+            "cents": 900
+          },
+          {
+            "count": 2,
+            "cents": 900
+          },
+          {
+            "count": 0,
+            "cents": 0
+          },
+          {
+            "count": 0,
+            "cents": 0
+          },
+          {
+            "count": 0,
+            "cents": 0
+          }
+        ]
+      }
+    }
+  }
+}

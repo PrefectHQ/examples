@@ -1,0 +1,8 @@
+title: Replay an Airflow to Dagster migration after downtime
+description: Compare the batch windows selected at restart and check 30 saved migrations against Airflow behavior offline.
+owner: "@PrefectHQ/devrel"
+targets:
+  dagster: "==1.13.35"
+  apache-airflow: "==2.11.0"
+tags: [airflow, migration, scheduling, testing]
+dg_exempt: This offline replay checks saved observations with the Python standard library and has no definitions to load.
