@@ -7,6 +7,7 @@ from collections import defaultdict
 from legacy_checks import LEGACY_RULES, dotted, imported_calls, legacy_hits
 from orm_checks import ORM_RULES, orm_hits
 from runtime_checks import RUNTIME_RULES, runtime_hits
+from workflow_inventory import dagster_assets
 
 # One weight per distinct rule per DAG. A review needs runtime or configuration evidence.
 RULES = {
@@ -534,6 +535,9 @@ def python_hits(tree):
     yield from legacy_hits(tree)
     yield from runtime_hits(tree)
     yield from orm_hits(tree)
+    # Converted assets render their own templates. Keep checking real Airflow
+    # API calls, but don't attribute Dagster context reads to a nearby DAG.
+    converted = {node for asset in dagster_assets(tree) for node in ast.walk(asset)}
     strings = [
         n
         for n in ast.walk(tree)
@@ -541,7 +545,8 @@ def python_hits(tree):
     ]
     has_dags_path = any("/dags/" in n.value for n in strings)
     for node in strings:
-        yield from template_hits(node.value, node.lineno)
+        if node not in converted:
+            yield from template_hits(node.value, node.lineno)
         if "/api/v1/dags" in node.value or (
             has_dags_path and node.value.rstrip("/").endswith("/api/v1")
         ):
@@ -579,6 +584,8 @@ def python_hits(tree):
             for arg in node.args.args + node.args.kwonlyargs:
                 for code in context_rules({arg.arg}):
                     yield arg.lineno, code
+        if node in converted:
+            continue
         key = context_key(node)
         if key in REMOVED or key in DATES:
             for code in context_rules({key}):
