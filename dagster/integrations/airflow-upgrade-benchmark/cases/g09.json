@@ -1,0 +1,68 @@
+{
+  "title": "Channel-specific retention floors",
+  "requirement": "The workflow defines a non-overridable minimum retention per channel. Clamp a requested retention to that floor, even when a manual run also supplies a lower floor. Preserve the owning workflow ID and request ID in the audit result.",
+  "starter": {
+    "retention_policy.py": "FLOORS = {\"payments\": 45, \"traces\": 3}\n",
+    "workflows.py": "from airflow import DAG\nfrom airflow.operators.python import PythonOperator, get_current_context\nfrom retention_policy import FLOORS\n\ndef receipt():\n    ctx = get_current_context()\n    owner = ctx[\"dag_run\"].dag\n    days = max(ctx[\"params\"][\"requested\"], owner.params[\"floor\"])\n    return [owner.dag_id, ctx[\"run_id\"], days]\n\nfor channel, floor in FLOORS.items():\n    with DAG(f\"keep_{channel}\", schedule=None,\n             params={\"floor\": floor, \"requested\": 7}) as dag:\n        PythonOperator(task_id=\"receipt\", python_callable=receipt)\n"
+  },
+  "ruff": [
+    "workflows.py:6 AIR301 `airflow.operators.python.get_current_context` is removed in Airflow 3.0",
+    "workflows.py:12 AIR311 `airflow.DAG` is removed in Airflow 3.0; It still works in Airflow 3.0 but is expected to be removed in a future version.",
+    "workflows.py:14 AIR312 `airflow.operators.python.PythonOperator` is deprecated and moved into `standard` provider in Airflow 3.0; It still works in Airflow 3.0 but is expected to be removed in a future version."
+  ],
+  "checker": [
+    "No static DAGs found. Check the directory and any dynamic DAG factories.",
+    "workflows.py:12: verify generated DAGs separately"
+  ],
+  "guidance": "inventory",
+  "reference": "from airflow.sdk import DAG\nfrom airflow.providers.standard.operators.python import PythonOperator\nfrom airflow.sdk import get_current_context\nfrom retention_policy import FLOORS\n\ndef receipt():\n    ctx = get_current_context()\n    owner = ctx[\"dag\"]\n    days = max(ctx[\"params\"][\"requested\"], owner.params[\"floor\"])\n    return [owner.dag_id, ctx[\"run_id\"], days]\n\nfor channel, floor in FLOORS.items():\n    with DAG(f\"keep_{channel}\", schedule=None,\n             params={\"floor\": floor, \"requested\": 7}) as dag:\n        PythonOperator(task_id=\"receipt\", python_callable=receipt)\n",
+  "probes": {"requests": [{}, {"requested": 60}, {"requested": 0, "floor": 0}, {"requested": 1, "floor": 1000}]},
+  "baseline": "o1",
+  "reference_result": "o1",
+  "starter_result": "o2",
+  "observations": {
+    "o1": {
+      "loaded": true,
+      "shape": {"keep_payments": {"receipt": []}, "keep_traces": {"receipt": []}},
+      "observed": {
+        "keep_payments": [
+          ["keep_payments", "manual__support_672", 45],
+          ["keep_payments", "manual__support_672", 60],
+          ["keep_payments", "manual__support_672", 45],
+          ["keep_payments", "manual__support_672", 45]
+        ],
+        "keep_traces": [
+          ["keep_traces", "manual__support_672", 7],
+          ["keep_traces", "manual__support_672", 60],
+          ["keep_traces", "manual__support_672", 3],
+          ["keep_traces", "manual__support_672", 3]
+        ],
+        "manual": {"keep_payments": true, "keep_traces": true}
+      }
+    },
+    "o2": {
+      "loaded": true,
+      "shape": {"keep_payments": {"receipt": []}, "keep_traces": {"receipt": []}},
+      "error": "AttributeError: 'DagRun' object has no attribute 'dag'"
+    }
+  },
+  "sources": {
+    "s1": {"observation": "o1"},
+    "s2": {"observation": "o1"},
+    "s3": {"observation": "o1"},
+    "s4": {"observation": "o2", "ruff": [[7, "AIR301"], [13, "AIR311"], [15, "AIR312"]]},
+    "s5": {"observation": "o1", "ruff": [[12, "AIR311"]]},
+    "s6": {"observation": "o1", "ruff": [[13, "AIR311"]]},
+    "s7": {"observation": "o2", "ruff": [[14, "AIR311"]]},
+    "s8": {"observation": "o1", "ruff": [[12, "AIR311"]]},
+    "s9": {"observation": "o1"},
+    "s10": {"observation": "o1"},
+    "s11": {"observation": "o1"},
+    "s12": {"observation": "o1"},
+    "s13": {"observation": "o1"},
+    "s14": {"observation": "o1"},
+    "s15": {"observation": "o1"},
+    "s16": {"observation": "o1"},
+    "s17": {"observation": "o1"}
+  }
+}

@@ -1,0 +1,100 @@
+{
+  "title": "Two policies on one payroll clock",
+  "requirement": "Keep payroll on full pay periods and fraud alerts on a short rolling window. They use the same wall clock but have different first runs and coverage.",
+  "starter": {
+    "pay_calendar.py": "CLOCK = \"30 5 * * MON\"\nLOOKBACK = 90\n",
+    "workflows.py": "from datetime import datetime, timedelta, timezone\nfrom airflow import DAG\nfrom airflow.decorators import task\nfrom airflow.timetables.trigger import CronTriggerTimetable\nfrom pay_calendar import CLOCK, LOOKBACK\n\n@task\ndef span(data_interval_start=None, data_interval_end=None):\n    return [data_interval_start.isoformat(), int((data_interval_end - data_interval_start).total_seconds())]\n\noptions = dict(start_date=datetime(2024, 12, 13, tzinfo=timezone.utc), catchup=True)\nwith DAG(\"payroll\", schedule=CLOCK, **options) as payroll:\n    span()\nalert = CronTriggerTimetable(CLOCK, timezone=\"UTC\", interval=timedelta(minutes=LOOKBACK))\nwith DAG(\"fraud\", schedule=alert, **options) as alerts:\n    span()\n"
+  },
+  "ruff": [
+    "workflows.py:7 AIR311 `airflow.decorators.task` is removed in Airflow 3.0; It still works in Airflow 3.0 but is expected to be removed in a future version.",
+    "workflows.py:12 AIR311 `airflow.DAG` is removed in Airflow 3.0; It still works in Airflow 3.0 but is expected to be removed in a future version.",
+    "workflows.py:15 AIR311 `airflow.DAG` is removed in Airflow 3.0; It still works in Airflow 3.0 but is expected to be removed in a future version."
+  ],
+  "checker": [],
+  "guidance": "none",
+  "reference": "from airflow.timetables.interval import CronDataIntervalTimetable\nfrom datetime import datetime, timedelta, timezone\nfrom airflow.sdk import DAG\nfrom airflow.sdk import task\nfrom airflow.timetables.trigger import CronTriggerTimetable\nfrom pay_calendar import CLOCK, LOOKBACK\n\n@task\ndef span(data_interval_start=None, data_interval_end=None):\n    return [data_interval_start.isoformat(), int((data_interval_end - data_interval_start).total_seconds())]\n\noptions = dict(start_date=datetime(2024, 12, 13, tzinfo=timezone.utc), catchup=True)\nwith DAG(\"payroll\", schedule=CronDataIntervalTimetable(CLOCK, timezone=\"UTC\"), **options) as payroll:\n    span()\nalert = CronTriggerTimetable(CLOCK, timezone=\"UTC\", interval=timedelta(minutes=LOOKBACK))\nwith DAG(\"fraud\", schedule=alert, **options) as alerts:\n    span()\n",
+  "probes": {"max_runs": 4},
+  "baseline": "o1",
+  "reference_result": "o1",
+  "starter_result": "o2",
+  "observations": {
+    "o1": {
+      "loaded": true,
+      "shape": {"fraud": {"span": []}, "payroll": {"span": []}},
+      "observed": {
+        "fraud": {
+          "catchup": true,
+          "end": null,
+          "records": [
+            ["2024-12-16T05:30:00+00:00", ["2024-12-16T04:00:00+00:00", 5400]],
+            ["2024-12-23T05:30:00+00:00", ["2024-12-23T04:00:00+00:00", 5400]],
+            ["2024-12-30T05:30:00+00:00", ["2024-12-30T04:00:00+00:00", 5400]],
+            ["2025-01-06T05:30:00+00:00", ["2025-01-06T04:00:00+00:00", 5400]]
+          ],
+          "scheduled": true,
+          "start": "2024-12-13T00:00:00+00:00"
+        },
+        "payroll": {
+          "catchup": true,
+          "end": null,
+          "records": [
+            ["2024-12-23T05:30:00+00:00", ["2024-12-16T05:30:00+00:00", 604800]],
+            ["2024-12-30T05:30:00+00:00", ["2024-12-23T05:30:00+00:00", 604800]],
+            ["2025-01-06T05:30:00+00:00", ["2024-12-30T05:30:00+00:00", 604800]],
+            ["2025-01-13T05:30:00+00:00", ["2025-01-06T05:30:00+00:00", 604800]]
+          ],
+          "scheduled": true,
+          "start": "2024-12-13T00:00:00+00:00"
+        }
+      }
+    },
+    "o2": {
+      "loaded": true,
+      "shape": {"fraud": {"span": []}, "payroll": {"span": []}},
+      "observed": {
+        "fraud": {
+          "catchup": true,
+          "end": null,
+          "records": [
+            ["2024-12-16T05:30:00+00:00", ["2024-12-16T04:00:00+00:00", 5400]],
+            ["2024-12-23T05:30:00+00:00", ["2024-12-23T04:00:00+00:00", 5400]],
+            ["2024-12-30T05:30:00+00:00", ["2024-12-30T04:00:00+00:00", 5400]],
+            ["2025-01-06T05:30:00+00:00", ["2025-01-06T04:00:00+00:00", 5400]]
+          ],
+          "scheduled": true,
+          "start": "2024-12-13T00:00:00+00:00"
+        },
+        "payroll": {
+          "catchup": true,
+          "end": null,
+          "records": [
+            ["2024-12-16T05:30:00+00:00", ["2024-12-16T05:30:00+00:00", 0]],
+            ["2024-12-23T05:30:00+00:00", ["2024-12-23T05:30:00+00:00", 0]],
+            ["2024-12-30T05:30:00+00:00", ["2024-12-30T05:30:00+00:00", 0]],
+            ["2025-01-06T05:30:00+00:00", ["2025-01-06T05:30:00+00:00", 0]]
+          ],
+          "scheduled": true,
+          "start": "2024-12-13T00:00:00+00:00"
+        }
+      }
+    },
+    "o3": {
+      "loaded": false,
+      "shape": null,
+      "error": "ValueError: ImportError: cannot import name 'task_decorator' from 'airflow.decorators'"
+    }
+  },
+  "sources": {
+    "s1": {"observation": "o1"},
+    "s2": {"observation": "o3", "checker": [[2, "invalid-sdk-import"]], "import_lines": [2]},
+    "s3": {
+      "observation": "o3",
+      "ruff": [[12, "AIR311"], [15, "AIR311"]],
+      "checker": [[2, "invalid-sdk-import"]],
+      "import_lines": [2]
+    },
+    "s4": {"observation": "o2", "ruff": [[7, "AIR311"]]},
+    "s5": {"observation": "o2", "ruff": [[6, "AIR311"], [12, "AIR311"], [20, "AIR311"]]},
+    "s6": {"observation": "o1"}
+  }
+}

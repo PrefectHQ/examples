@@ -1,0 +1,95 @@
+{
+  "title": "Two-stage pool-limited ingestion",
+  "requirement": "All three extracts must finish before either validation. Preserve grouped task names, the shared extraction pool, slot usage and per-task concurrency across runs. Retain the final publish dependency.",
+  "starter": {
+    "capacity.py": "SOURCES = {\"books\": (2, 1), \"bills\": (1, 3), \"payments\": (3, 2)}\n\ndef options(name):\n    slots, limit = SOURCES[name]\n    return dict(pool=\"extractors\", pool_slots=slots, task_concurrency=limit)\n",
+    "workflows.py": "from airflow import DAG\nfrom airflow.utils.task_group import TaskGroup\nfrom airflow.models.baseoperator import cross_downstream\nfrom airflow.operators.empty import EmptyOperator\nfrom capacity import SOURCES, options\n\nwith DAG(\"pooled_load\", schedule=None, max_active_runs=4) as dag:\n    with TaskGroup(\"raw\"):\n        inputs = [EmptyOperator(task_id=name, **options(name)) for name in SOURCES]\n    with TaskGroup(\"checks\"):\n        checks = [EmptyOperator(task_id=k) for k in (\"keys\", \"counts\")]\n    cross_downstream(inputs, checks)\n    checks >> EmptyOperator(task_id=\"publish\")\n"
+  },
+  "ruff": [
+    "workflows.py:7 AIR311 `airflow.DAG` is removed in Airflow 3.0; It still works in Airflow 3.0 but is expected to be removed in a future version.",
+    "workflows.py:8 AIR321 `airflow.utils.task_group.TaskGroup` is moved in Airflow 3.1",
+    "workflows.py:9 AIR312 `airflow.operators.empty.EmptyOperator` is deprecated and moved into `standard` provider in Airflow 3.0; It still works in Airflow 3.0 but is expected to be removed in a future version.",
+    "workflows.py:10 AIR321 `airflow.utils.task_group.TaskGroup` is moved in Airflow 3.1",
+    "workflows.py:11 AIR312 `airflow.operators.empty.EmptyOperator` is deprecated and moved into `standard` provider in Airflow 3.0; It still works in Airflow 3.0 but is expected to be removed in a future version.",
+    "workflows.py:12 AIR311 `airflow.models.baseoperator.cross_downstream` is removed in Airflow 3.0; It still works in Airflow 3.0 but is expected to be removed in a future version.",
+    "workflows.py:13 AIR312 `airflow.operators.empty.EmptyOperator` is deprecated and moved into `standard` provider in Airflow 3.0; It still works in Airflow 3.0 but is expected to be removed in a future version."
+  ],
+  "checker": [],
+  "guidance": "none",
+  "reference": "from airflow.sdk import DAG\nfrom airflow.sdk import TaskGroup\nfrom airflow.sdk import cross_downstream\nfrom airflow.providers.standard.operators.empty import EmptyOperator\nfrom capacity import SOURCES, options\n\nwith DAG(\"pooled_load\", schedule=None, max_active_runs=4) as dag:\n    with TaskGroup(\"raw\"):\n        inputs = [EmptyOperator(task_id=name, **{(\"max_active_tis_per_dag\" if k == \"task_concurrency\" else k): v for k, v in options(name).items()}) for name in SOURCES]\n    with TaskGroup(\"checks\"):\n        checks = [EmptyOperator(task_id=k) for k in (\"keys\", \"counts\")]\n    cross_downstream(inputs, checks)\n    checks >> EmptyOperator(task_id=\"publish\")\n",
+  "probes": {"checks": ["max_active_runs", "pool", "pool_slots", "max_active_tis_per_dag"]},
+  "baseline": "o1",
+  "reference_result": "o1",
+  "starter_result": "o2",
+  "observations": {
+    "o1": {
+      "loaded": true,
+      "shape": {
+        "pooled_load": {
+          "checks.counts": ["publish"],
+          "checks.keys": ["publish"],
+          "publish": [],
+          "raw.bills": ["checks.counts", "checks.keys"],
+          "raw.books": ["checks.counts", "checks.keys"],
+          "raw.payments": ["checks.counts", "checks.keys"]
+        }
+      },
+      "observed": {
+        "limits": {
+          "raw.bills": ["extractors", 1, 3],
+          "raw.books": ["extractors", 2, 1],
+          "raw.payments": ["extractors", 3, 2]
+        },
+        "manual": {"pooled_load": true},
+        "runs": 4
+      }
+    },
+    "o2": {"loaded": false, "shape": null, "error": "ValueError: **kwargs: {'task_concurrency': 1}"},
+    "o3": {
+      "loaded": false,
+      "shape": null,
+      "error": "ValueError: ModuleNotFoundError: No module named 'airflow.task_group'"
+    }
+  },
+  "sources": {
+    "s1": {"observation": "o1"},
+    "s2": {
+      "observation": "o2",
+      "ruff": [
+        [7, "AIR311"],
+        [8, "AIR321"],
+        [9, "AIR312"],
+        [10, "AIR321"],
+        [11, "AIR312"],
+        [13, "AIR311"],
+        [14, "AIR312"]
+      ]
+    },
+    "s3": {
+      "observation": "o2",
+      "ruff": [
+        [7, "AIR311"],
+        [8, "AIR321"],
+        [9, "AIR312"],
+        [10, "AIR321"],
+        [11, "AIR312"],
+        [12, "AIR311"],
+        [13, "AIR312"]
+      ]
+    },
+    "s4": {"observation": "o3", "ruff": [[12, "AIR311"]], "import_lines": [2]},
+    "s5": {"observation": "o3", "import_lines": [2]},
+    "s6": {"observation": "o3", "import_lines": [2]},
+    "s7": {"observation": "o1"},
+    "s8": {"observation": "o1"},
+    "s9": {"observation": "o1"},
+    "s10": {"observation": "o1"},
+    "s11": {"observation": "o1"},
+    "s12": {"observation": "o1"},
+    "s13": {"observation": "o1"},
+    "s14": {"observation": "o1"},
+    "s15": {"observation": "o1"},
+    "s16": {"observation": "o1"},
+    "s17": {"observation": "o1"}
+  }
+}

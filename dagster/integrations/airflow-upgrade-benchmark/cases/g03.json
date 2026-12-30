@@ -1,0 +1,120 @@
+{
+  "title": "Replay fan-out to two child workflows",
+  "requirement": "Keep both child workflow targets, region-specific run IDs, explicitly supplied replay instants and payloads. Duplicate requests must be skipped. Wait for both children before finishing.",
+  "starter": {
+    "child_config.py": "ROUTES = {\"eu\": \"rebuild_eu\", \"ap\": \"rebuild_ap\"}\n\ndef replay_options():\n    return {\"execution_date\": \"{{ dag_run.conf['as_of'] }}\"}\n",
+    "workflows.py": "from airflow import DAG\nfrom airflow.operators.trigger_dagrun import TriggerDagRunOperator\nfrom airflow.operators.empty import EmptyOperator\nfrom child_config import ROUTES, replay_options\n\nwith DAG(\"replay_orders\", schedule=None) as dag:\n    close = EmptyOperator(task_id=\"close\")\n    for region, target in ROUTES.items():\n        TriggerDagRunOperator(\n            task_id=f\"send_{region}\", trigger_dag_id=target,\n            trigger_run_id=region + \"__{{ dag_run.conf['ticket'] }}\",\n            **replay_options(),\n            conf={\"region\": region, \"batch\": \"{{ dag_run.conf['batch'] }}\"},\n            wait_for_completion=True, skip_when_already_exists=True,\n        ) >> close\n"
+  },
+  "ruff": [
+    "workflows.py:6 AIR311 `airflow.DAG` is removed in Airflow 3.0; It still works in Airflow 3.0 but is expected to be removed in a future version.",
+    "workflows.py:7 AIR312 `airflow.operators.empty.EmptyOperator` is deprecated and moved into `standard` provider in Airflow 3.0; It still works in Airflow 3.0 but is expected to be removed in a future version.",
+    "workflows.py:9 AIR312 `airflow.operators.trigger_dagrun.TriggerDagRunOperator` is deprecated and moved into `standard` provider in Airflow 3.0; It still works in Airflow 3.0 but is expected to be removed in a future version."
+  ],
+  "checker": [],
+  "guidance": "none",
+  "reference": "from airflow.sdk import DAG\nfrom airflow.providers.standard.operators.trigger_dagrun import TriggerDagRunOperator\nfrom airflow.providers.standard.operators.empty import EmptyOperator\nfrom child_config import ROUTES, replay_options\n\nwith DAG(\"replay_orders\", schedule=None) as dag:\n    close = EmptyOperator(task_id=\"close\")\n    for region, target in ROUTES.items():\n        TriggerDagRunOperator(\n            task_id=f\"send_{region}\", trigger_dag_id=target,\n            trigger_run_id=region + \"__{{ dag_run.conf['ticket'] }}\",\n            logical_date=replay_options()[\"execution_date\"],\n            conf={\"region\": region, \"batch\": \"{{ dag_run.conf['batch'] }}\"},\n            wait_for_completion=True, skip_when_already_exists=True,\n        ) >> close\n",
+  "probes": {
+    "requests": [
+      {"ticket": "r31", "as_of": "2026-05-01T00:00:00Z", "batch": "shard4"},
+      {"ticket": "r32", "as_of": "2025-04-30T14:05:00Z", "batch": "shard9"}
+    ]
+  },
+  "baseline": "o1",
+  "reference_result": "o1",
+  "starter_result": "o2",
+  "observations": {
+    "o1": {
+      "loaded": true,
+      "shape": {"replay_orders": {"close": [], "send_ap": ["close"], "send_eu": ["close"]}},
+      "observed": {
+        "ap": {
+          "requests": [
+            ["rebuild_ap", "ap__r31", "2026-05-01T00:00:00Z", {"batch": "shard4", "region": "ap"}],
+            ["rebuild_ap", "ap__r32", "2025-04-30T14:05:00Z", {"batch": "shard9", "region": "ap"}]
+          ],
+          "reset": false,
+          "skip": true,
+          "wait": true
+        },
+        "eu": {
+          "requests": [
+            ["rebuild_eu", "eu__r31", "2026-05-01T00:00:00Z", {"batch": "shard4", "region": "eu"}],
+            ["rebuild_eu", "eu__r32", "2025-04-30T14:05:00Z", {"batch": "shard9", "region": "eu"}]
+          ],
+          "reset": false,
+          "skip": true,
+          "wait": true
+        },
+        "finish": "all_success",
+        "manual": {"replay_orders": true}
+      }
+    },
+    "o2": {
+      "loaded": false,
+      "shape": null,
+      "error": "ValueError: **kwargs: {'execution_date': \"{{ dag_run.conf['as_of'] }}\"}"
+    },
+    "o3": {
+      "loaded": false,
+      "shape": null,
+      "error": "ValueError: ModuleNotFoundError: No module named 'airflow.dag'"
+    },
+    "o4": {
+      "loaded": false,
+      "shape": null,
+      "error": "ValueError: ModuleNotFoundError: No module named 'airflow.providers.standard.operators.dag'"
+    },
+    "o5": {
+      "loaded": true,
+      "shape": {"replay_orders": {"close": [], "send_ap": ["close"], "send_eu": ["close"]}},
+      "observed": {
+        "ap": {
+          "requests": [
+            ["rebuild_ap", "ap__r31", "2026-05-01T00:00:00Z", {"batch": "shard4", "region": "ap"}],
+            ["rebuild_ap", "ap__r32", "2025-04-30T14:05:00Z", {"batch": "shard9", "region": "ap"}]
+          ],
+          "reset": false,
+          "skip": true,
+          "wait": true
+        },
+        "eu": {
+          "requests": [
+            ["rebuild_eu", "eu__r31", "2026-05-01T00:00:00Z", {"batch": "shard4", "region": "eu"}],
+            ["rebuild_eu", "eu__r32", "2025-04-30T14:05:00Z", {"batch": "shard9", "region": "eu"}]
+          ],
+          "reset": false,
+          "skip": true,
+          "wait": true
+        },
+        "finish": "none_failed",
+        "manual": {"replay_orders": true}
+      }
+    }
+  },
+  "sources": {
+    "s1": {"observation": "o1"},
+    "s2": {"observation": "o2", "ruff": [[6, "AIR311"], [7, "AIR312"], [9, "AIR312"]]},
+    "s3": {
+      "observation": "o3",
+      "ruff": [[7, "AIR312"], [9, "AIR312"]],
+      "checker": [[3, "invalid-sdk-import"]],
+      "import_lines": [3]
+    },
+    "s4": {
+      "observation": "o3",
+      "ruff": [[7, "AIR312"], [9, "AIR312"]],
+      "checker": [[3, "invalid-sdk-import"]],
+      "import_lines": [3]
+    },
+    "s5": {"observation": "o3", "checker": [[1, "invalid-sdk-import"]], "import_lines": [1]},
+    "s6": {"observation": "o2"},
+    "s7": {"observation": "o4", "import_lines": [1]},
+    "s8": {"observation": "o1"},
+    "s9": {"observation": "o1"},
+    "s10": {"observation": "o1"},
+    "s11": {"observation": "o1"},
+    "s12": {"observation": "o1"},
+    "s13": {"observation": "o5"},
+    "s14": {"observation": "o1"}
+  }
+}

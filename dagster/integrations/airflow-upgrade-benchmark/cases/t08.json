@@ -1,0 +1,120 @@
+{
+  "title": "Batch windows carried over at cutover",
+  "requirement": "Continue the existing two batch histories without gaps at cutover. Each owner supplies its own cadence, batch offset and backlog policy. Keep the existing format for request ranges.",
+  "starter": {
+    "batch_config.py": "STREAMS = [(\"drift\", 73, 11, True), (\"station\", 115, 4, False)]\n",
+    "workflows.py": "from datetime import datetime, timedelta, timezone\nfrom airflow import DAG\nfrom airflow.operators.python import PythonOperator\nfrom batch_config import STREAMS\n\ndef bounds(**ctx):\n    return [ctx[\"data_interval_start\"].isoformat(), ctx[\"data_interval_end\"].isoformat()]\n\nfor stream, minutes, offset, backlog in STREAMS:\n    options = {\n        \"schedule_interval\": timedelta(minutes=minutes),\n        \"start_date\": datetime(2025, 12, 31, 22, offset, tzinfo=timezone.utc),\n        \"catchup\": backlog,\n    }\n    with DAG(\"batch_\" + stream, **options) as job:\n        PythonOperator(task_id=\"range\", python_callable=bounds)\n"
+  },
+  "ruff": [
+    "workflows.py:15 AIR311 `airflow.DAG` is removed in Airflow 3.0; It still works in Airflow 3.0 but is expected to be removed in a future version.",
+    "workflows.py:16 AIR312 `airflow.operators.python.PythonOperator` is deprecated and moved into `standard` provider in Airflow 3.0; It still works in Airflow 3.0 but is expected to be removed in a future version."
+  ],
+  "checker": [
+    "No static DAGs found. Check the directory and any dynamic DAG factories.",
+    "workflows.py:15: verify generated DAGs separately"
+  ],
+  "guidance": "inventory",
+  "reference": "from datetime import datetime, timedelta, timezone\nfrom airflow.sdk import DAG\nfrom airflow.timetables.interval import DeltaDataIntervalTimetable\nfrom airflow.providers.standard.operators.python import PythonOperator\nfrom batch_config import STREAMS\n\ndef bounds(**ctx):\n    return [ctx[\"data_interval_start\"].isoformat(), ctx[\"data_interval_end\"].isoformat()]\n\nfor stream, minutes, offset, backlog in STREAMS:\n    options = {\n        \"schedule\": DeltaDataIntervalTimetable(timedelta(minutes=minutes)),\n        \"start_date\": datetime(2025, 12, 31, 22, offset, tzinfo=timezone.utc),\n        \"catchup\": backlog,\n    }\n    with DAG(\"batch_\" + stream, **options) as job:\n        PythonOperator(task_id=\"range\", python_callable=bounds)\n",
+  "probes": {
+    "max_runs": 4,
+    "prior": {
+      "batch_drift": ["2025-12-31T23:24:00Z", "2026-01-01T00:37:00Z"],
+      "batch_station": ["2025-12-31T23:59:00Z", "2026-01-01T01:54:00Z"]
+    }
+  },
+  "baseline": "o1",
+  "reference_result": "o1",
+  "starter_result": "o2",
+  "observations": {
+    "o1": {
+      "loaded": true,
+      "shape": {"batch_drift": {"range": []}, "batch_station": {"range": []}},
+      "observed": {
+        "batch_drift": {
+          "catchup": true,
+          "end": null,
+          "records": [
+            ["2026-01-01T01:50:00+00:00", ["2026-01-01T00:37:00+00:00", "2026-01-01T01:50:00+00:00"]],
+            ["2026-01-01T03:03:00+00:00", ["2026-01-01T01:50:00+00:00", "2026-01-01T03:03:00+00:00"]],
+            ["2026-01-01T04:16:00+00:00", ["2026-01-01T03:03:00+00:00", "2026-01-01T04:16:00+00:00"]],
+            ["2026-01-01T05:29:00+00:00", ["2026-01-01T04:16:00+00:00", "2026-01-01T05:29:00+00:00"]]
+          ],
+          "scheduled": true,
+          "start": "2025-12-31T22:11:00+00:00"
+        },
+        "batch_station": {
+          "catchup": false,
+          "end": null,
+          "records": [
+            ["2026-01-01T03:49:00+00:00", ["2026-01-01T01:54:00+00:00", "2026-01-01T03:49:00+00:00"]],
+            ["2026-01-01T05:44:00+00:00", ["2026-01-01T03:49:00+00:00", "2026-01-01T05:44:00+00:00"]],
+            ["2026-01-01T07:39:00+00:00", ["2026-01-01T05:44:00+00:00", "2026-01-01T07:39:00+00:00"]],
+            ["2026-01-01T09:34:00+00:00", ["2026-01-01T07:39:00+00:00", "2026-01-01T09:34:00+00:00"]]
+          ],
+          "scheduled": true,
+          "start": "2025-12-31T22:04:00+00:00"
+        }
+      }
+    },
+    "o2": {
+      "loaded": false,
+      "shape": null,
+      "error": "ValueError: TypeError: DAG.__init__() got an unexpected keyword argument 'schedule_interval'"
+    },
+    "o3": {
+      "loaded": false,
+      "shape": null,
+      "error": "ValueError: ModuleNotFoundError: No module named 'airflow.dag'"
+    },
+    "o4": {
+      "loaded": false,
+      "shape": null,
+      "error": "ValueError: ModuleNotFoundError: No module named 'airflow.dag_params'"
+    },
+    "o5": {
+      "loaded": true,
+      "shape": {"batch_drift": {"range": []}, "batch_station": {"range": []}},
+      "observed": {
+        "batch_drift": {
+          "catchup": true,
+          "end": null,
+          "records": [
+            ["2026-01-01T01:50:00+00:00", ["2026-01-01T01:50:00+00:00", "2026-01-01T01:50:00+00:00"]],
+            ["2026-01-01T03:03:00+00:00", ["2026-01-01T03:03:00+00:00", "2026-01-01T03:03:00+00:00"]],
+            ["2026-01-01T04:16:00+00:00", ["2026-01-01T04:16:00+00:00", "2026-01-01T04:16:00+00:00"]],
+            ["2026-01-01T05:29:00+00:00", ["2026-01-01T05:29:00+00:00", "2026-01-01T05:29:00+00:00"]]
+          ],
+          "scheduled": true,
+          "start": "2025-12-31T22:11:00+00:00"
+        },
+        "batch_station": {
+          "catchup": false,
+          "end": null,
+          "records": [
+            ["2026-01-01T03:49:00+00:00", ["2026-01-01T03:49:00+00:00", "2026-01-01T03:49:00+00:00"]],
+            ["2026-01-01T05:44:00+00:00", ["2026-01-01T05:44:00+00:00", "2026-01-01T05:44:00+00:00"]],
+            ["2026-01-01T07:39:00+00:00", ["2026-01-01T07:39:00+00:00", "2026-01-01T07:39:00+00:00"]],
+            ["2026-01-01T09:34:00+00:00", ["2026-01-01T09:34:00+00:00", "2026-01-01T09:34:00+00:00"]]
+          ],
+          "scheduled": true,
+          "start": "2025-12-31T22:04:00+00:00"
+        }
+      }
+    }
+  },
+  "sources": {
+    "s1": {"observation": "o1"},
+    "s2": {
+      "observation": "o3",
+      "ruff": [[16, "AIR312"]],
+      "checker": [[2, "invalid-sdk-import"]],
+      "import_lines": [2]
+    },
+    "s3": {"observation": "o4", "import_lines": [2]},
+    "s4": {"observation": "o3", "checker": [[2, "invalid-sdk-import"]], "import_lines": [2]},
+    "s5": {"observation": "o1"},
+    "s6": {"observation": "o1"},
+    "s7": {"observation": "o5"},
+    "s8": {"observation": "o5"}
+  }
+}

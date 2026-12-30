@@ -1,0 +1,8 @@
+title: Can checker feedback help AI models upgrade Airflow?
+description: Regrade 720 first attempts to upgrade synthetic Airflow workflows and compare paired results with and without readiness checker feedback.
+owner: "@PrefectHQ/devrel"
+targets:
+  python: ">=3.12"
+  apache-airflow: "==3.4.0"
+tags: [airflow, migration, upgrade, benchmark]
+dg_exempt: This offline analysis of the Airflow readiness example has no Dagster definitions.
