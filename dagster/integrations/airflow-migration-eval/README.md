@@ -49,7 +49,9 @@ the missing feed and a delivered one.
 [`eval/run_eval.sh`](eval/run_eval.sh) builds the estate's Airflow 2.11.0 image, runs the skill's
 inventory, extraction and converter into a new Dagster project, runs the skill's gates and generated
 tests, then runs every DAG on both sides for the 2026-12-01 logical date and diffs the outputs. It
-took 68 seconds on a laptop once the Docker image and packages were cached.
+took 68 seconds on a laptop once the Docker image and packages were cached. The Airflow container
+runs as your user (`--user $(id -u):0`, as Airflow's docs recommend), so on Linux it can write its
+output to the work folder. Set `AIRFLOW_UID` to override.
 
 ```sh
 git clone --depth 1 -b release-stable https://github.com/dagster-io/skills.git /tmp/skills
