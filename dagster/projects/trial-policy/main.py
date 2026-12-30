@@ -6,6 +6,7 @@ from pathlib import Path
 from tempfile import TemporaryDirectory
 
 from trial_policy.experiment import compare_guards, run, verify
+from trial_policy.markdown import compare_policies, read_policy
 from trial_policy.policy import HANDOFF, format_days
 
 
@@ -20,6 +21,23 @@ def show_comparison():
     print(f"{'Step':<17}{'Question':<17}{'Whole index':<16}Per page")
     for stage, topic, whole, scoped in rows:
         print(f"{stage:<17}{topic:<17}{display(whole):<16}{display(scoped)}")
+
+
+def show_policies(indexed, current):
+    with TemporaryDirectory(prefix="trial-policy-") as work:
+        rows = compare_policies(Path(work), indexed, current)
+    print("How long is the free trial?")
+    print(f"{'Step':<18}{'In index':<15}{'App answer':<15}Dagster check")
+    for step, published, answer, check in rows:
+        value = format_days(published) if published is not None else "No index"
+        reply = format_days(answer) if answer is not None else "Ask support"
+        print(f"{step:<18}{value:<15}{reply:<15}{check}")
+    if rows[0][-1] == "Old copy blocked":
+        print("The old copy had no clear trial length, so the initial index was empty.")
+    if rows[-1][-1] == "Blocked":
+        print(
+            "Publication blocked. Put one trial length on its own line, like 'Free trial: N days'."
+        )
 
 
 def main():
@@ -38,7 +56,22 @@ def main():
         action="store_true",
         help="Print the original Claude exchange from disk",
     )
+    mode.add_argument(
+        "--compare-policies",
+        metavar=("INDEXED.md", "CURRENT.md"),
+        nargs=2,
+        type=Path,
+        help="Compare a previously indexed trial policy with the current Markdown file",
+    )
     args = parser.parse_args()
+
+    if args.compare_policies:
+        try:
+            indexed, current = map(read_policy, args.compare_policies)
+        except ValueError as exc:
+            parser.error(str(exc))
+        show_policies(indexed, current)
+        return
 
     if args.compare_guards:
         show_comparison()

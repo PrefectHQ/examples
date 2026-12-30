@@ -34,6 +34,35 @@ uv run --locked --python 3.12 python main.py --days 7
 
 The command exits successfully only if all five stages behave as expected.
 
+## Try two versions of your own trial policy
+
+Can the app answer while its search index is out of date? Give it the Markdown that originally went into the index first, then the current version. From this folder, try the [old policy](policies/indexed.md) and [updated policy](policies/current.md).
+
+```sh
+uv run --locked python main.py --compare-policies policies/indexed.md policies/current.md
+```
+
+```text
+How long is the free trial?
+Step              In index       App answer     Dagster check
+Before refresh    30 days        Ask support    Pending
+After refresh     14 days        14 days        Passed
+```
+
+The app compares the current page with the fingerprint published alongside the index. Even if the number stays the same, a text edit makes the app withhold its answer until Dagster validates and publishes the new copy. Identical inputs give one `Unchanged` row.
+
+Now try a [policy with two different answers](policies/conflicting.md).
+
+```sh
+uv run --locked python main.py --compare-policies policies/indexed.md policies/conflicting.md
+```
+
+Dagster blocks the update. The index still contains 30 days, but the app keeps saying `Ask support`. If the old policy also fails validation, the example starts with an empty index.
+
+**Using your own files.** Replace both paths with local UTF-8 `.md` or `.markdown` files. Put one plain sentence such as `The free trial lasts 14 days.` or `Free trial: 1 day` on its own line. Use a positive whole number of up to four digits. Keep other time periods, extra trial rules, fenced code and HTML comments out of the file. This small parser checks a supported format. It cannot interpret arbitrary policy language or decide whether the company chose the right terms.
+
+The command reads the files once, builds a temporary index and discards it when the command ends. It leaves both inputs unchanged. After dependency installation, it runs locally without a model, credentials or a hosted service.
+
 ## Should a refund edit block a trial answer?
 
 Kite & Key shortens the refund window from seven days to five. The free trial still lasts 14 days. Run both checks against the same index before the edit, while the index is behind, and after Dagster refreshes it.
