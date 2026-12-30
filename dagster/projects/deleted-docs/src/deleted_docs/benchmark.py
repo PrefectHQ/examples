@@ -8,30 +8,14 @@ from deleted_docs.defs.assets.index import (
     matches_snapshot,
     previous_index,
     published_index,
+    source_inventory,
 )
 from deleted_docs.questions import CURRENT, TUTORIAL, UNRELATED
 from deleted_docs.search import CHUNK_SIZE, TOP_K, Index, build, search
 
 
-def refresh(revision: str, *, reconcile: bool):
-    """Run a real blocking check and distinguish rejection from a broken job."""
-    result = dg.materialize_to_memory(
-        [
-            previous_index,
-            current_pages,
-            candidate_index,
-            matches_snapshot,
-            published_index,
-        ],
-        run_config={
-            "ops": {
-                "previous_index": {"config": {"revision": revision}},
-                "candidate_index": {"config": {"reconcile": reconcile}},
-            },
-            "loggers": {"console": {"config": {"log_level": "CRITICAL"}}},
-        },
-        raise_on_error=False,
-    )
+def publication(result: dg.ExecuteInProcessResult) -> dict:
+    """Confirm the check, run status and downstream materialization all agree."""
     checks = result.get_asset_check_evaluations()
     failures = result.get_step_failure_events()
     if not result.success and not (
@@ -48,14 +32,37 @@ def refresh(revision: str, *, reconcile: bool):
     published = bool(result.asset_materializations_for_node("published_index"))
     if not check.blocking or published != check.passed or published != result.success:
         raise RuntimeError("Publication disagreed with the blocking check")
-    # A rejected candidate cannot replace the previous index. Readers still see it.
-    served = result.output_for_node(
-        "published_index" if published else "previous_index"
-    )
-    audit = {
+    return {
         "published": published,
         **{name: value.value for name, value in check.metadata.items()},
     }
+
+
+def refresh(revision: str, *, reconcile: bool):
+    """Run a real blocking check and distinguish rejection from a broken job."""
+    result = dg.materialize_to_memory(
+        [
+            previous_index,
+            current_pages,
+            candidate_index,
+            matches_snapshot,
+            published_index,
+            source_inventory,
+        ],
+        run_config={
+            "ops": {
+                "previous_index": {"config": {"revision": revision}},
+                "candidate_index": {"config": {"reconcile": reconcile}},
+            },
+            "loggers": {"console": {"config": {"log_level": "CRITICAL"}}},
+        },
+        raise_on_error=False,
+    )
+    audit = publication(result)
+    # A rejected candidate cannot replace the previous index. Readers still see it.
+    served = result.output_for_node(
+        "published_index" if audit["published"] else "previous_index"
+    )
     return result.output_for_node("candidate_index"), served, audit
 
 

@@ -1,6 +1,7 @@
 import unittest
 
 from deleted_docs.benchmark import measure, run
+from deleted_docs.corpus import blob_id
 from deleted_docs.defs.assets.index import matches_snapshot
 from deleted_docs.search import CHUNK_SIZE, build, search, update_only
 
@@ -11,7 +12,7 @@ class IndexTests(unittest.TestCase):
         self.assertIn(("a", 1), original)
         self.assertEqual(
             update_only(original, {"a": "current"}),
-            {("a", 0): ["current"], ("b", 0): ["unrelated"]},
+            {("a", 0): "current", ("b", 0): "unrelated"},
         )
         self.assertIn(("a", 1), original)
 
@@ -19,11 +20,15 @@ class IndexTests(unittest.TestCase):
         pages = {"a": "current"}
         for candidate, mismatch in (
             ({}, "missing_chunks"),
-            ({("a", 0): ["old"]}, "changed_chunks"),
-            ({("a", 0): ["current"], ("a", 1): ["leftover"]}, "extra_chunks"),
+            ({("a", 0): "old"}, "changed_chunks"),
+            ({("a", 0): "current", ("a", 1): "leftover"}, "extra_chunks"),
         ):
             with self.subTest(mismatch=mismatch):
-                check = matches_snapshot(candidate_index=candidate, current_pages=pages)
+                check = matches_snapshot(
+                    candidate_index=candidate,
+                    current_pages=pages,
+                    source_inventory={"a": blob_id("current")},
+                )
                 self.assertFalse(check.passed)
                 self.assertEqual(check.metadata[mismatch].value, 1)
 
