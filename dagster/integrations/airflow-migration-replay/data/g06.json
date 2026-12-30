@@ -1,0 +1,462 @@
+{
+  "airflow": {
+    "jobs": ["dispatch"],
+    "branch": true,
+    "join": "none_failed_min_one_success",
+    "manual": {
+      "dispatch": true
+    },
+    "routes": ["no_data", "hold", "ship", "hold", "no_data"],
+    "runs": [
+      {
+        "request": {},
+        "injected_failure": null,
+        "selected": "no_data",
+        "run_state": "success",
+        "states": {
+          "archive": "success",
+          "choose": "success",
+          "hold": "skipped",
+          "no_data": "success",
+          "ship": "skipped"
+        }
+      },
+      {
+        "request": {
+          "approved": false,
+          "items": [1]
+        },
+        "injected_failure": null,
+        "selected": "hold",
+        "run_state": "success",
+        "states": {
+          "archive": "success",
+          "choose": "success",
+          "hold": "success",
+          "no_data": "skipped",
+          "ship": "skipped"
+        }
+      },
+      {
+        "request": {
+          "approved": true,
+          "items": [200, 300]
+        },
+        "injected_failure": null,
+        "selected": "ship",
+        "run_state": "success",
+        "states": {
+          "archive": "success",
+          "choose": "success",
+          "hold": "skipped",
+          "no_data": "skipped",
+          "ship": "success"
+        }
+      },
+      {
+        "request": {
+          "approved": true,
+          "items": [501]
+        },
+        "injected_failure": null,
+        "selected": "hold",
+        "run_state": "success",
+        "states": {
+          "archive": "success",
+          "choose": "success",
+          "hold": "success",
+          "no_data": "skipped",
+          "ship": "skipped"
+        }
+      },
+      {
+        "request": {
+          "approved": true,
+          "items": []
+        },
+        "injected_failure": null,
+        "selected": "no_data",
+        "run_state": "success",
+        "states": {
+          "archive": "success",
+          "choose": "success",
+          "hold": "skipped",
+          "no_data": "success",
+          "ship": "skipped"
+        }
+      },
+      {
+        "request": {
+          "approved": true,
+          "items": [200, 300]
+        },
+        "injected_failure": "ship",
+        "selected": "ship",
+        "run_state": "failed",
+        "states": {
+          "archive": "upstream_failed",
+          "choose": "success",
+          "hold": "skipped",
+          "no_data": "skipped",
+          "ship": "failed"
+        }
+      }
+    ]
+  },
+  "observations": {
+    "g06-codex-1": {
+      "load": true,
+      "jobs": ["dispatch"],
+      "triggers": [],
+      "execution_error": false,
+      "runs": [
+        {
+          "success": true,
+          "started": ["choose", "no_data", "archive_no_data"],
+          "skipped": ["hold", "ship", "archive_hold", "archive_ship"],
+          "failed": []
+        },
+        {
+          "success": true,
+          "started": ["choose", "hold", "archive_hold"],
+          "skipped": ["no_data", "ship", "archive_no_data", "archive_ship"],
+          "failed": []
+        },
+        {
+          "success": true,
+          "started": ["choose", "ship", "archive_ship"],
+          "skipped": ["hold", "no_data", "archive_hold", "archive_no_data"],
+          "failed": []
+        },
+        {
+          "success": true,
+          "started": ["choose", "hold", "archive_hold"],
+          "skipped": ["no_data", "ship", "archive_no_data", "archive_ship"],
+          "failed": []
+        },
+        {
+          "success": true,
+          "started": ["choose", "no_data", "archive_no_data"],
+          "skipped": ["hold", "ship", "archive_hold", "archive_ship"],
+          "failed": []
+        },
+        {
+          "success": false,
+          "started": ["choose", "ship"],
+          "skipped": ["hold", "no_data", "archive_hold", "archive_no_data"],
+          "failed": ["ship"]
+        }
+      ]
+    },
+    "g06-claude-1": {
+      "load": true,
+      "jobs": ["dispatch"],
+      "triggers": [],
+      "execution_error": false,
+      "runs": [
+        {
+          "success": true,
+          "started": ["choose", "no_data", "archive"],
+          "skipped": ["hold", "ship"],
+          "failed": []
+        },
+        {
+          "success": true,
+          "started": ["choose", "hold", "archive"],
+          "skipped": ["no_data", "ship"],
+          "failed": []
+        },
+        {
+          "success": true,
+          "started": ["choose", "ship", "archive"],
+          "skipped": ["hold", "no_data"],
+          "failed": []
+        },
+        {
+          "success": true,
+          "started": ["choose", "hold", "archive"],
+          "skipped": ["no_data", "ship"],
+          "failed": []
+        },
+        {
+          "success": true,
+          "started": ["choose", "no_data", "archive"],
+          "skipped": ["hold", "ship"],
+          "failed": []
+        },
+        {
+          "success": false,
+          "started": ["choose", "ship"],
+          "skipped": ["hold", "no_data"],
+          "failed": ["ship"]
+        }
+      ]
+    },
+    "g06-codex-2": {
+      "load": true,
+      "jobs": ["dispatch"],
+      "triggers": [],
+      "execution_error": false,
+      "runs": [
+        {
+          "success": true,
+          "started": ["choose", "no_data", "archive_no_data"],
+          "skipped": ["hold", "ship", "archive_hold", "archive_ship"],
+          "failed": []
+        },
+        {
+          "success": true,
+          "started": ["choose", "hold", "archive_hold"],
+          "skipped": ["no_data", "ship", "archive_no_data", "archive_ship"],
+          "failed": []
+        },
+        {
+          "success": true,
+          "started": ["choose", "ship", "archive_ship"],
+          "skipped": ["hold", "no_data", "archive_hold", "archive_no_data"],
+          "failed": []
+        },
+        {
+          "success": true,
+          "started": ["choose", "hold", "archive_hold"],
+          "skipped": ["no_data", "ship", "archive_no_data", "archive_ship"],
+          "failed": []
+        },
+        {
+          "success": true,
+          "started": ["choose", "no_data", "archive_no_data"],
+          "skipped": ["hold", "ship", "archive_hold", "archive_ship"],
+          "failed": []
+        },
+        {
+          "success": false,
+          "started": ["choose", "ship"],
+          "skipped": ["hold", "no_data", "archive_hold", "archive_no_data"],
+          "failed": ["ship"]
+        }
+      ]
+    },
+    "g06-claude-2": {
+      "load": true,
+      "jobs": ["dispatch"],
+      "triggers": [],
+      "execution_error": false,
+      "runs": [
+        {
+          "success": true,
+          "started": ["choose", "no_data", "archive"],
+          "skipped": ["hold", "ship"],
+          "failed": []
+        },
+        {
+          "success": true,
+          "started": ["choose", "hold", "archive"],
+          "skipped": ["no_data", "ship"],
+          "failed": []
+        },
+        {
+          "success": true,
+          "started": ["choose", "ship", "archive"],
+          "skipped": ["hold", "no_data"],
+          "failed": []
+        },
+        {
+          "success": true,
+          "started": ["choose", "hold", "archive"],
+          "skipped": ["no_data", "ship"],
+          "failed": []
+        },
+        {
+          "success": true,
+          "started": ["choose", "no_data", "archive"],
+          "skipped": ["hold", "ship"],
+          "failed": []
+        },
+        {
+          "success": false,
+          "started": ["choose", "ship"],
+          "skipped": ["hold", "no_data"],
+          "failed": ["ship"]
+        }
+      ]
+    },
+    "g06-codex-3": {
+      "load": true,
+      "jobs": ["dispatch"],
+      "triggers": [],
+      "execution_error": false,
+      "runs": [
+        {
+          "success": true,
+          "started": ["choose", "no_data", "archive_no_data"],
+          "skipped": ["hold", "ship", "archive_hold", "archive_ship"],
+          "failed": []
+        },
+        {
+          "success": true,
+          "started": ["choose", "hold", "archive_hold"],
+          "skipped": ["no_data", "ship", "archive_no_data", "archive_ship"],
+          "failed": []
+        },
+        {
+          "success": true,
+          "started": ["choose", "ship", "archive_ship"],
+          "skipped": ["hold", "no_data", "archive_hold", "archive_no_data"],
+          "failed": []
+        },
+        {
+          "success": true,
+          "started": ["choose", "hold", "archive_hold"],
+          "skipped": ["no_data", "ship", "archive_no_data", "archive_ship"],
+          "failed": []
+        },
+        {
+          "success": true,
+          "started": ["choose", "no_data", "archive_no_data"],
+          "skipped": ["hold", "ship", "archive_hold", "archive_ship"],
+          "failed": []
+        },
+        {
+          "success": false,
+          "started": ["choose", "ship"],
+          "skipped": ["hold", "no_data", "archive_hold", "archive_no_data"],
+          "failed": ["ship"]
+        }
+      ]
+    },
+    "g06-claude-3": {
+      "load": true,
+      "jobs": ["dispatch"],
+      "triggers": [],
+      "execution_error": false,
+      "runs": [
+        {
+          "success": true,
+          "started": ["choose", "no_data", "archive"],
+          "skipped": ["hold", "ship"],
+          "failed": []
+        },
+        {
+          "success": true,
+          "started": ["choose", "hold", "archive"],
+          "skipped": ["no_data", "ship"],
+          "failed": []
+        },
+        {
+          "success": true,
+          "started": ["choose", "ship", "archive"],
+          "skipped": ["hold", "no_data"],
+          "failed": []
+        },
+        {
+          "success": true,
+          "started": ["choose", "hold", "archive"],
+          "skipped": ["no_data", "ship"],
+          "failed": []
+        },
+        {
+          "success": true,
+          "started": ["choose", "no_data", "archive"],
+          "skipped": ["hold", "ship"],
+          "failed": []
+        },
+        {
+          "success": false,
+          "started": ["choose", "ship"],
+          "skipped": ["hold", "no_data"],
+          "failed": ["ship"]
+        }
+      ]
+    }
+  },
+  "controls": {
+    "good": {
+      "load": true,
+      "jobs": ["dispatch"],
+      "triggers": [],
+      "execution_error": false,
+      "runs": [
+        {
+          "success": true,
+          "started": ["choose", "no_data", "archive_no_data"],
+          "skipped": ["hold", "ship", "archive_hold", "archive_ship"],
+          "failed": []
+        },
+        {
+          "success": true,
+          "started": ["choose", "hold", "archive_hold"],
+          "skipped": ["no_data", "ship", "archive_no_data", "archive_ship"],
+          "failed": []
+        },
+        {
+          "success": true,
+          "started": ["choose", "ship", "archive_ship"],
+          "skipped": ["hold", "no_data", "archive_hold", "archive_no_data"],
+          "failed": []
+        },
+        {
+          "success": true,
+          "started": ["choose", "hold", "archive_hold"],
+          "skipped": ["no_data", "ship", "archive_no_data", "archive_ship"],
+          "failed": []
+        },
+        {
+          "success": true,
+          "started": ["choose", "no_data", "archive_no_data"],
+          "skipped": ["hold", "ship", "archive_hold", "archive_ship"],
+          "failed": []
+        },
+        {
+          "success": false,
+          "started": ["choose", "ship"],
+          "skipped": ["hold", "no_data", "archive_hold", "archive_no_data"],
+          "failed": ["ship"]
+        }
+      ]
+    },
+    "bad": {
+      "load": true,
+      "jobs": ["dispatch"],
+      "triggers": [],
+      "execution_error": false,
+      "runs": [
+        {
+          "success": true,
+          "started": ["choose", "no_data", "archive_no_data"],
+          "skipped": ["hold", "ship", "archive_hold", "archive_ship"],
+          "failed": []
+        },
+        {
+          "success": true,
+          "started": ["choose", "hold", "archive_hold"],
+          "skipped": ["no_data", "ship", "archive_no_data", "archive_ship"],
+          "failed": []
+        },
+        {
+          "success": true,
+          "started": ["choose", "ship", "archive_ship"],
+          "skipped": ["hold", "no_data", "archive_hold", "archive_no_data"],
+          "failed": []
+        },
+        {
+          "success": true,
+          "started": ["choose", "hold", "archive_hold"],
+          "skipped": ["no_data", "ship", "archive_no_data", "archive_ship"],
+          "failed": []
+        },
+        {
+          "success": true,
+          "started": ["choose", "no_data", "archive_no_data"],
+          "skipped": ["hold", "ship", "archive_hold", "archive_ship"],
+          "failed": []
+        },
+        {
+          "success": true,
+          "started": ["choose", "ship", "archive_ship"],
+          "skipped": ["hold", "no_data", "archive_hold", "archive_no_data"],
+          "failed": []
+        }
+      ]
+    }
+  }
+}

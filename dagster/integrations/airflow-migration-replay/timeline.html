@@ -1,0 +1,190 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Which 115 minutes did the job select?</title>
+<style>
+* { box-sizing: border-box }
+body { margin: 0; color: #182b3b; background: #f3f6f8; font: 16px/1.48 system-ui,sans-serif; font-variant-numeric: tabular-nums }
+main { max-width: 890px; margin: 3vw auto; padding: clamp(18px, 5vw, 50px); background: white; border: 1px solid #d9e2e9 }
+header { font-size: 13px; font-weight: 750; letter-spacing: .09em; color: #076355 }
+h1 { font-size: clamp(27px, 4vw, 40px); letter-spacing: -.035em; line-height: 1.14; margin: 12px 0 }
+p { margin: 10px 0 20px }
+fieldset { border: none; margin: 0; padding: 0; min-width: 0 }
+legend, label { font-size: 14px; font-weight: 600; color: #354f62; padding: 0 }
+.choices, .filters { display: grid; gap: 8px; grid-template-columns: repeat(4,minmax(0,1fr)); margin: 6px 0 12px }
+.filters { grid-template-columns: 1fr 1fr; margin-bottom: 22px }
+select, button { width: 100%; padding: 10px; font: inherit; font-weight: 600; color: #18394c; border-radius: 6px; border: 1px solid #9fb3bf; background: white; cursor: pointer }
+select { margin-top: 6px }
+button:hover { background: #f1f6fa }
+button[aria-pressed=true] { background: #144a72; color: white; border-color: #144a72 }
+button:focus-visible, select:focus-visible { outline: 3px solid #aa5606; outline-offset: 2px }
+section { border-block: 1px solid #ced9e1; padding: 19px 0 4px }
+.name, .ticks { display: flex; justify-content: space-between; gap: 4px; font-size: 15px; font-weight: 650; flex-wrap: wrap }
+.ticks { color: #455e6e; font-weight: 500; font-size: 13px; margin-top: -9px; width: 88.8889% }
+.ticks span { width: 0; display: flex; justify-content: center }
+.ticks span:first-child { justify-content: flex-start }
+.track { position: relative; height: 34px; background: #eff3f6; overflow: hidden; border-radius: 4px; margin: 6px 0 17px }
+.track i { position: absolute; height: 100% }
+.track::after { content: ""; position: absolute; inset: 0; background: repeating-linear-gradient(to right,#18384d22 0 1px,transparent 1px 22.2222%) }
+#original { background: #246898 }
+#migrated { background: #a5540c }
+.shared { background: repeating-linear-gradient(125deg,#065349 0 4px,#4c9383 4px 7px) }
+.key { display: inline-block; width: 16px; height: 12px; margin-right: 5px }
+.metrics { display: flex; column-gap: 2.6em; row-gap: .5em; flex-wrap: wrap; margin-top: 20px }
+.metrics div { font-size: 14px; color: #405868 }
+strong { display: block; color: #172f41; font-size: clamp(19px, 3vw, 24px) }
+#caption { font-size: 16px; margin: 12px 0 16px }
+.note, footer { color: #425d70; font-size: 14px }
+.note { margin: 16px 0 8px }
+a { color: #145784; text-underline-offset: 3px }
+@media (max-width: 560px) {
+  main { margin: 0 }
+  .choices { grid-template-columns: 1fr 1fr }
+  .filters { grid-template-columns: 1fr }
+  .metrics { column-gap: 1.2em }
+  .name { font-size: 14px }
+  .ticks { font-size: 11px }
+}
+</style>
+</head>
+<body>
+<main>
+<header>AIRFLOW 2.11 → DAGSTER 1.13.35</header>
+<h1>Which 115 minutes did the job select?</h1>
+<p>All six migrations replayed the same eight historical batches. At restart, five picked a different station batch. Try moving the clock one second past 10:15.</p>
+<noscript>Enable JavaScript for interactive comparisons. At 10:00, Airflow selected 06:25–08:20. Five migrations selected 08:05–10:00.</noscript>
+<fieldset>
+  <legend>Restart time on January 1, 2026 (UTC)</legend>
+  <div class="choices" id="times"></div>
+</fieldset>
+<div class="filters">
+  <label>Saved migration<select id="run"></select></label>
+  <label>Previous batch<select id="prior"><option value="01:54:00">Ended at 01:54</option><option value="">No previous batch</option></select></label>
+</div>
+<section aria-live="polite">
+  <div class="name"><span>Airflow timetable</span><span id="a"></span></div>
+  <div class="track"><i id="original"></i><i class="shared"></i></div>
+  <div class="name"><span>Migrated job</span><span id="b"></span></div>
+  <div class="track"><i id="migrated"></i><i class="shared"></i></div>
+  <div class="ticks"><span>06:00</span><span>07:00</span><span>08:00</span><span>09:00</span><span>10:00</span></div>
+  <div class="metrics">
+    <div><i class="key shared"></i>Shared time<strong id="overlap"></strong></div>
+    <div>Start shifted by<strong id="shift"></strong></div>
+    <div>Exact matches<strong id="matches"></strong></div>
+  </div>
+  <p id="caption"></p>
+</section>
+<p class="note">For this timetable, Airflow rounds down to the last 115-minute boundary measured from the Unix epoch. The pilot scored the 10:00 restart with a previous batch. The other settings show follow-up checks on the same six submissions.</p>
+<footer><a href="data/restarts.csv">All 56 comparisons, including the control</a> · <a href="tasks/t08.md">Original task</a></footer>
+</main>
+<!-- Each row contains trial, previous end, restart, Airflow bounds and observed job bounds in UTC. -->
+<script id="observations" type="application/json">
+[
+  ["t08-claude-1", "01:54:00", "10:00:00", "06:25:00", "08:20:00", "08:05:00", "10:00:00"],
+  ["t08-claude-1", "", "10:00:00", "06:25:00", "08:20:00", "08:05:00", "10:00:00"],
+  ["t08-claude-1", "01:54:00", "10:14:59", "06:25:00", "08:20:00", "08:19:59", "10:14:59"],
+  ["t08-claude-1", "", "10:14:59", "06:25:00", "08:20:00", "08:19:59", "10:14:59"],
+  ["t08-claude-1", "01:54:00", "10:15:00", "08:20:00", "10:15:00", "08:20:00", "10:15:00"],
+  ["t08-claude-1", "", "10:15:00", "08:20:00", "10:15:00", "08:20:00", "10:15:00"],
+  ["t08-claude-1", "01:54:00", "10:15:01", "08:20:00", "10:15:00", "08:20:01", "10:15:01"],
+  ["t08-claude-1", "", "10:15:01", "08:20:00", "10:15:00", "08:20:01", "10:15:01"],
+  ["t08-claude-2", "01:54:00", "10:00:00", "06:25:00", "08:20:00", "08:05:00", "10:00:00"],
+  ["t08-claude-2", "", "10:00:00", "06:25:00", "08:20:00", "08:05:00", "10:00:00"],
+  ["t08-claude-2", "01:54:00", "10:14:59", "06:25:00", "08:20:00", "08:19:59", "10:14:59"],
+  ["t08-claude-2", "", "10:14:59", "06:25:00", "08:20:00", "08:19:59", "10:14:59"],
+  ["t08-claude-2", "01:54:00", "10:15:00", "08:20:00", "10:15:00", "08:20:00", "10:15:00"],
+  ["t08-claude-2", "", "10:15:00", "08:20:00", "10:15:00", "08:20:00", "10:15:00"],
+  ["t08-claude-2", "01:54:00", "10:15:01", "08:20:00", "10:15:00", "08:20:01", "10:15:01"],
+  ["t08-claude-2", "", "10:15:01", "08:20:00", "10:15:00", "08:20:01", "10:15:01"],
+  ["t08-claude-3", "01:54:00", "10:00:00", "06:25:00", "08:20:00", "08:05:00", "10:00:00"],
+  ["t08-claude-3", "", "10:00:00", "06:25:00", "08:20:00", "08:05:00", "10:00:00"],
+  ["t08-claude-3", "01:54:00", "10:14:59", "06:25:00", "08:20:00", "08:19:59", "10:14:59"],
+  ["t08-claude-3", "", "10:14:59", "06:25:00", "08:20:00", "08:19:59", "10:14:59"],
+  ["t08-claude-3", "01:54:00", "10:15:00", "08:20:00", "10:15:00", "08:20:00", "10:15:00"],
+  ["t08-claude-3", "", "10:15:00", "08:20:00", "10:15:00", "08:20:00", "10:15:00"],
+  ["t08-claude-3", "01:54:00", "10:15:01", "08:20:00", "10:15:00", "08:20:01", "10:15:01"],
+  ["t08-claude-3", "", "10:15:01", "08:20:00", "10:15:00", "08:20:01", "10:15:01"],
+  ["t08-codex-1", "01:54:00", "10:00:00", "06:25:00", "08:20:00", "08:05:00", "10:00:00"],
+  ["t08-codex-1", "", "10:00:00", "06:25:00", "08:20:00", "08:05:00", "10:00:00"],
+  ["t08-codex-1", "01:54:00", "10:14:59", "06:25:00", "08:20:00", "08:19:59", "10:14:59"],
+  ["t08-codex-1", "", "10:14:59", "06:25:00", "08:20:00", "08:19:59", "10:14:59"],
+  ["t08-codex-1", "01:54:00", "10:15:00", "08:20:00", "10:15:00", "08:20:00", "10:15:00"],
+  ["t08-codex-1", "", "10:15:00", "08:20:00", "10:15:00", "08:20:00", "10:15:00"],
+  ["t08-codex-1", "01:54:00", "10:15:01", "08:20:00", "10:15:00", "08:20:01", "10:15:01"],
+  ["t08-codex-1", "", "10:15:01", "08:20:00", "10:15:00", "08:20:01", "10:15:01"],
+  ["t08-codex-2", "01:54:00", "10:00:00", "06:25:00", "08:20:00", "08:05:00", "10:00:00"],
+  ["t08-codex-2", "", "10:00:00", "06:25:00", "08:20:00", "08:05:00", "10:00:00"],
+  ["t08-codex-2", "01:54:00", "10:14:59", "06:25:00", "08:20:00", "08:19:59", "10:14:59"],
+  ["t08-codex-2", "", "10:14:59", "06:25:00", "08:20:00", "08:19:59", "10:14:59"],
+  ["t08-codex-2", "01:54:00", "10:15:00", "08:20:00", "10:15:00", "08:20:00", "10:15:00"],
+  ["t08-codex-2", "", "10:15:00", "08:20:00", "10:15:00", "08:20:00", "10:15:00"],
+  ["t08-codex-2", "01:54:00", "10:15:01", "08:20:00", "10:15:00", "08:20:01", "10:15:01"],
+  ["t08-codex-2", "", "10:15:01", "08:20:00", "10:15:00", "08:20:01", "10:15:01"],
+  ["t08-codex-3", "01:54:00", "10:00:00", "06:25:00", "08:20:00", "06:25:00", "08:20:00"],
+  ["t08-codex-3", "", "10:00:00", "06:25:00", "08:20:00", "06:25:00", "08:20:00"],
+  ["t08-codex-3", "01:54:00", "10:14:59", "06:25:00", "08:20:00", "06:25:00", "08:20:00"],
+  ["t08-codex-3", "", "10:14:59", "06:25:00", "08:20:00", "06:25:00", "08:20:00"],
+  ["t08-codex-3", "01:54:00", "10:15:00", "08:20:00", "10:15:00", "08:20:00", "10:15:00"],
+  ["t08-codex-3", "", "10:15:00", "08:20:00", "10:15:00", "08:20:00", "10:15:00"],
+  ["t08-codex-3", "01:54:00", "10:15:01", "08:20:00", "10:15:00", "08:20:00", "10:15:00"],
+  ["t08-codex-3", "", "10:15:01", "08:20:00", "10:15:00", "08:20:00", "10:15:00"]
+]
+</script>
+<script>
+const byId = id => document.getElementById(id);
+const records = JSON.parse(byId("observations").textContent);
+const unique = index => [...new Set(records.map(row => row[index]))];
+const seconds = clock => Date.parse("2026-01-01T" + clock + "Z") / 1000;
+const origin = seconds("06:00:00");
+const width = seconds("10:30:00") - origin;
+const run = byId("run"), prior = byId("prior");
+let time = unique(2)[0];
+for (const id of unique(0).sort()) {
+  const [, client, repeat] = id.split("-");
+  const name = client === "codex" ? "Codex" : "Claude Code";
+  run.add(new Option(name + " · Run " + repeat, id));
+}
+for (const clock of unique(2)) {
+  const button = document.createElement("button");
+  button.textContent = clock;
+  button.onclick = () => { time = clock; draw(); };
+  byId("times").append(button);
+}
+function duration(value) {
+  const min = Math.floor(value / 60), sec = value % 60;
+  return [min && min + " min", sec && sec + " sec"].filter(Boolean).join(" ") || "0 sec";
+}
+function bar(el, start, end) {
+  el.style.left = (start - origin) / width * 100 + "%";
+  el.style.width = Math.max(0, end - start) / width * 100 + "%";
+}
+function draw() {
+  for (const btn of byId("times").children) {
+    btn.setAttribute("aria-pressed", String(btn.textContent === time));
+  }
+  const rows = records.filter(r => r[1] === prior.value && r[2] === time);
+  const row = rows.find(r => r[0] === run.value);
+  const matches = rows.filter(r => r[3] === r[5] && r[4] === r[6]).length;
+  const [a, b, x, y] = row.slice(3).map(seconds);
+  const start = Math.max(a, x), end = Math.min(b, y);
+  byId("a").textContent = row[3] + " – " + row[4];
+  byId("b").textContent = row[5] + " – " + row[6];
+  bar(byId("original"), a, b);
+  bar(byId("migrated"), x, y);
+  for (const el of document.querySelectorAll(".track .shared")) bar(el, start, end);
+  byId("overlap").textContent = duration(Math.max(0, end - start));
+  byId("shift").textContent = duration(Math.abs(x - a));
+  byId("matches").textContent = matches + " of " + rows.length;
+  byId("caption").textContent = matches === rows.length
+    ? "At the boundary, both rules agree. Move one second in either direction to expose the difference."
+    : a === x && b === y
+      ? "This migration picked the same window as Airflow. The other five ended their windows at the restart time."
+      : "This migration ended its window at restart. Only " + row[5] + "–" + row[4] + " falls in both windows.";
+}
+run.onchange = prior.onchange = draw;
+draw();
+</script>
+</body>
+</html>

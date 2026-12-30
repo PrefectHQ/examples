@@ -1,0 +1,128 @@
+{
+  "airflow": {
+    "jobs": ["index_seed"],
+    "index_seed": {
+      "catchup": false,
+      "end": null,
+      "records": [["2024-02-29T23:59:00+00:00", "index/20240229T2359.sha256"]],
+      "scheduled": true,
+      "start": "2024-02-29T23:59:00+00:00"
+    }
+  },
+  "observations": {
+    "t10-codex-1": {
+      "load": true,
+      "jobs": ["index_seed"],
+      "triggers": [],
+      "execution_error": false,
+      "run_success": [true, true],
+      "outputs": {
+        "predecessors": ["bootstrap"],
+        "early": [],
+        "launch": [["2024-02-29T23:59:00+00:00", "index/20240229T2359.sha256"]],
+        "repeat": [],
+        "history": [["2024-02-29T23:59:00+00:00", "index/20240229T2359.sha256"]]
+      }
+    },
+    "t10-claude-1": {
+      "load": true,
+      "jobs": ["index_seed"],
+      "triggers": [],
+      "execution_error": false,
+      "run_success": [true, true],
+      "outputs": {
+        "predecessors": ["bootstrap"],
+        "early": [],
+        "launch": [["2024-02-29T23:59:00+00:00", "index/20240229T2359.sha256"]],
+        "repeat": [],
+        "history": [["2024-02-29T23:59:00+00:00", "index/20240229T2359.sha256"]]
+      }
+    },
+    "t10-codex-2": {
+      "load": true,
+      "jobs": ["index_seed"],
+      "triggers": [],
+      "execution_error": false,
+      "run_success": [true, true],
+      "outputs": {
+        "predecessors": ["bootstrap"],
+        "early": [],
+        "launch": [["2024-02-29T23:59:00+00:00", "index/20240229T2359.sha256"]],
+        "repeat": [],
+        "history": [["2024-02-29T23:59:00+00:00", "index/20240229T2359.sha256"]]
+      }
+    },
+    "t10-claude-2": {
+      "load": true,
+      "jobs": ["index_seed"],
+      "triggers": [],
+      "execution_error": false,
+      "run_success": [true, true],
+      "outputs": {
+        "predecessors": ["bootstrap"],
+        "early": [],
+        "launch": [["2024-02-29T23:59:00+00:00", "index/20240229T2359.sha256"]],
+        "repeat": [],
+        "history": [["2024-02-29T23:59:00+00:00", "index/20240229T2359.sha256"]]
+      }
+    },
+    "t10-codex-3": {
+      "load": true,
+      "jobs": ["index_seed"],
+      "triggers": [],
+      "execution_error": false,
+      "run_success": [true, true],
+      "outputs": {
+        "predecessors": ["bootstrap"],
+        "early": [],
+        "launch": [["2024-02-29T23:59:00+00:00", "index/20240229T2359.sha256"]],
+        "repeat": [],
+        "history": [["2024-02-29T23:59:00+00:00", "index/20240229T2359.sha256"]]
+      }
+    },
+    "t10-claude-3": {
+      "load": true,
+      "jobs": ["index_seed"],
+      "triggers": [],
+      "execution_error": false,
+      "run_success": [true, true],
+      "outputs": {
+        "predecessors": ["bootstrap"],
+        "early": [],
+        "launch": [["2024-02-29T23:59:00+00:00", "index/20240229T2359.sha256"]],
+        "repeat": [],
+        "history": [["2024-02-29T23:59:00+00:00", "index/20240229T2359.sha256"]]
+      }
+    }
+  },
+  "controls": {
+    "good": {
+      "load": true,
+      "jobs": ["index_seed"],
+      "triggers": [],
+      "execution_error": false,
+      "run_success": [true, true],
+      "outputs": {
+        "predecessors": ["bootstrap"],
+        "early": [],
+        "launch": [["2024-02-29T23:59:00+00:00", "index/20240229T2359.sha256"]],
+        "repeat": [],
+        "history": [["2024-02-29T23:59:00+00:00", "index/20240229T2359.sha256"]]
+      }
+    },
+    "bad": {
+      "load": true,
+      "jobs": ["index_seed"],
+      "triggers": [],
+      "execution_error": false,
+      "run_success": [true, true, true],
+      "outputs": {
+        "predecessors": ["bootstrap"],
+        "early": [],
+        "launch": [["2024-02-29T23:59:00+00:00", "index/20240229T2359.sha256"]],
+        "repeat": [["2024-02-29T23:59:00+00:00", "index/20240229T2359.sha256"]],
+        "history": [["2024-02-29T23:59:00+00:00", "index/20240229T2359.sha256"]]
+      }
+    }
+  }
+}
