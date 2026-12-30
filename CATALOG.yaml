@@ -213,7 +213,7 @@ examples:
   product:
   - fastmcp
   status: maintained
-  test: skip
+  test: run
   owner: '@PrefectHQ/devrel'
   targets:
     fastmcp: ==4.2.11
