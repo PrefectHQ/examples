@@ -33,8 +33,10 @@ partner_feed_delivered check: FAILED
 
 The converter keeps both Airflow behaviors: the audit publishes and the callback writes its alert. To
 do that, it catches the probe's error and passes a "failed" value to the next task, which applies the
-trigger rule itself. So Dagster sees a step that succeeded and a run that succeeded. A run failure
-sensor, an op failure hook or an alert on failed steps would stay quiet.
+trigger rule itself. The run succeeds, as the Airflow DAG run does, because both decide a run's state
+from its last task. But Dagster also records the probe as a step that succeeded, where Airflow marks the
+task failed ([`airflow-warehouse-audit-states.txt`](eval/results/airflow-warehouse-audit-states.txt)).
+An op failure hook or an alert on failed steps would stay quiet.
 
 [`warehouse_audit_checks.py`](src/shop_dagster/defs/warehouse_audit_checks.py) is the fix. The
 converted step records `airflow/state: failed` in its output metadata, and an asset check on
