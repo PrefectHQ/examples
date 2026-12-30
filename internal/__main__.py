@@ -1,4 +1,3 @@
-#!/usr/bin/env python3
 """
 Main entry point for running the internal tools.
 """
@@ -20,10 +19,12 @@ def main():
     run_parser = subparsers.add_parser("run-example", help="Run an example")
     run_group = run_parser.add_mutually_exclusive_group(required=True)
     run_group.add_argument(
-        "-e", "--example", help="Run a specific example by stem name or path"
+        "-e",
+        "--example",
+        help="Run a project by slug or path, or a legacy script by name or path",
     )
     run_group.add_argument(
-        "-r", "--random", action="store_true", help="Run a random example"
+        "-r", "--random", action="store_true", help="Run a random legacy script"
     )
     run_group.add_argument(
         "-l", "--list", action="store_true", help="List all available examples"
@@ -74,18 +75,15 @@ def main():
         parser.print_help()
         return 1
 
+    if args.command == "list":
+        return list_examples()
     if args.command == "run-example":
         if args.list:
-            list_examples()
-            return 0
-        elif args.random:
+            return list_examples()
+        if args.random:
             return run_random_example()
-        elif args.example:
-            return run_single_example(args.example)
-    elif args.command == "list":
-        list_examples()
-        return 0
-    elif args.command == "generate-docs":
+        return run_single_example(args.example)
+    if args.command == "generate-docs":
         from .generate_docs import generate_docs
 
         return generate_docs(args.output_dir, args.extension)

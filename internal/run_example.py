@@ -1,40 +1,47 @@
+from __future__ import annotations
+
 import os
 import random
 import subprocess
 import sys
 import time
 from pathlib import Path
+from typing import TYPE_CHECKING
 
-from .utils import get_examples
+from .utils import EXAMPLES_ROOT, ExampleType, get_examples
+from .utils import Example as LegacyScript
+
+if TYPE_CHECKING:
+    from .catalog import Example
 
 MINUTES = 60
 TIMEOUT = 10 * MINUTES  # 10 minutes timeout for running examples
+MODES = {"run": "run", "import-only": "import only", "skip": "manual setup"}
 
 
-def run_script(example):
+def run_script(example: LegacyScript) -> int:
     """Run a single example script and return its exit code."""
     t0 = time.time()
 
-    print(f"Running: {example.repo_filename}")
-    print(f"CLI args: {example.cli_args}")
+    # Archived scripts still name their old folders in frontmatter. Use the
+    # discovered file for self-invocations and preserve custom commands.
+    if not example.cli_args:
+        print(f"No command configured for {example.repo_filename}", file=sys.stderr)
+        return 1
+    cli_args = list(example.cli_args)
+    if (
+        len(cli_args) >= 2
+        and cli_args[0] in ("python", "python3")
+        and Path(cli_args[1]).name == Path(example.filename).name
+    ):
+        cli_args[:2] = [sys.executable, example.filename]
 
-    # Ensure path correctness for file-based commands
-    cli_args = [str(x) for x in example.cli_args]
-
-    # Heuristic: if the second arg looks like a .py file path but does not exist,
-    # try prefixing it with "examples/" (repo-relative path used elsewhere).
-    if len(cli_args) >= 2 and cli_args[1].endswith(".py"):
-        candidate_path = Path(cli_args[1])
-        if not candidate_path.exists():
-            prefixed_path = Path("examples") / candidate_path
-            if prefixed_path.exists():
-                cli_args[1] = str(prefixed_path)
-
-    print(f"Resolved CLI args: {cli_args}")
+    print(f"Running: {_script_path(example)}", flush=True)
 
     try:
         process = subprocess.run(
             cli_args,
+            check=False,
             env=os.environ | (example.env or {}),
             timeout=TIMEOUT,
         )
@@ -51,58 +58,117 @@ def run_script(example):
         total_time = time.time() - t0
         print(f"Timed out after {total_time:.2f}s ⏱️")
         return 1
-    except Exception as e:
+    except OSError as e:
         total_time = time.time() - t0
         print(f"Failed after {total_time:.2f}s with exception: {e} ❌")
         return 1
 
 
-def list_examples():
-    """List all examples in the repository."""
-    examples = list(get_examples())
+def _projects() -> list[Example] | None:
+    # Import lazily: internal.__init__ also exposes these helpers when
+    # running python -m internal.catalog or python -m internal.runner.
+    from .catalog import discover
+    from .runner import select
 
-    if not examples:
-        print("No examples found.")
-        return
+    found = discover()
+    if found.errors:
+        print(
+            "Invalid example metadata. Run `python -m internal.catalog --check`.",
+            file=sys.stderr,
+        )
+        for error in found.errors:
+            print(f"  - {error}", file=sys.stderr)
+        return None
+    projects, _ = select(found.examples, run_all=True)
+    return projects
 
-    print(f"Found {len(examples)} examples:")
-    for example in sorted(examples, key=lambda e: e.repo_filename):
-        print(example.repo_filename)
+
+def _legacy_scripts() -> list[LegacyScript]:
+    return [e for e in get_examples() if e.type == ExampleType.MODULE and e.cli_args]
 
 
-def run_single_example(example_name_or_path):
-    """Run a single example by name or path."""
-    examples = list(get_examples())
+def _script_path(example: LegacyScript) -> str:
+    return Path(example.filename).relative_to(EXAMPLES_ROOT).as_posix()
 
-    # First try exact path match
-    matching_examples = [e for e in examples if e.repo_filename == example_name_or_path]
 
-    # If no exact match, try stem match
-    if not matching_examples:
-        matching_examples = [e for e in examples if e.stem == example_name_or_path]
+def list_examples() -> int:
+    """List maintained projects and the paths of older Python scripts."""
+    projects = _projects()
+    if projects is None:
+        return 2
 
-    # If still no match, try partial path match
-    if not matching_examples:
-        matching_examples = [
-            e for e in examples if example_name_or_path in e.repo_filename
-        ]
+    print(f"Maintained projects ({len(projects)}) · Use uv to run these projects")
+    for project in projects:
+        meta = project.meta
+        mode = MODES[meta.test]
+        if meta.requires_secrets:
+            mode += f", requires {', '.join(meta.requires_secrets)}"
+        print(f"{project.slug} [{mode}]  {project.path}")
+        print(f"  {meta.description}")
 
-    if not matching_examples:
-        print(f"No examples found matching '{example_name_or_path}'")
+    scripts = _legacy_scripts()
+    if scripts:
+        print("\nLegacy scripts:")
+        for script in scripts:
+            print(_script_path(script))
+    return 0
+
+
+def run_single_example(example_name_or_path: str) -> int:
+    """Resolve maintained projects first, then legacy script paths and names."""
+    from .runner import run_example
+
+    name = example_name_or_path.removeprefix("./").rstrip("/")
+    projects = _projects()
+    if projects is None:
+        return 2
+    for project in projects:
+        if name in (project.slug, project.path):
+            setup = (
+                f"{project.path}/README.md"
+                if project.kind == "folder"
+                else project.path
+            )
+            print(f"Requires uv. Check {setup} for project prerequisites.", flush=True)
+            result = run_example(project)
+            if result.outcome == "skipped":
+                print(
+                    f"{name} skipped ({result.reason}). See {setup} for manual setup.",
+                    file=sys.stderr,
+                )
+                return 1
+            return 0 if result.ok else 1
+
+    scripts = _legacy_scripts()
+    matches = [e for e in scripts if name in (e.repo_filename, _script_path(e))]
+    if not matches:
+        matches = [e for e in scripts if name == e.stem]
+    if not matches and name and "/" not in name:
+        matches = [e for e in scripts if name in e.repo_filename]
+
+    if not matches:
+        print(
+            f"No example found for {example_name_or_path!r}. It may have moved or been retired. "
+            "Run `python -m internal run-example -l` for current names and paths.",
+            file=sys.stderr,
+        )
         return 1
 
-    if len(matching_examples) > 1:
-        print(f"Multiple examples found matching '{example_name_or_path}':")
-        for e in matching_examples:
-            print(f"- {e.repo_filename}")
+    if len(matches) > 1:
+        print(
+            f"Multiple examples found matching {name!r}. Choose a path:",
+            file=sys.stderr,
+        )
+        for script in matches:
+            print(f"- {_script_path(script)}", file=sys.stderr)
         return 1
 
-    return run_script(matching_examples[0])
+    return run_script(matches[0])
 
 
 def run_random_example():
-    """Run a random example from the repository."""
-    examples = list(get_examples())
+    """Preserve the legacy random-script command."""
+    examples = _legacy_scripts()
 
     if not examples:
         print("No examples found.")
