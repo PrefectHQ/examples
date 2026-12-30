@@ -53,7 +53,7 @@ This process preserves both the narrative explanations and executable code, maki
 ### Prerequisites
 
 - Python 3.12+
-- [Prefect](https://docs.prefect.io/) 3.9.5+
+- [uv](https://docs.astral.sh/uv/getting-started/installation/)
 
 ### Installation
 
@@ -62,30 +62,36 @@ This process preserves both the narrative explanations and executable code, maki
 git clone https://github.com/PrefectHQ/examples.git
 cd examples
 
-# Create (or re-use) a local virtual environment with uv
-uv venv               # creates .venv in the current directory
+# Install the repository tools and activate the environment
+uv sync --locked
 source .venv/bin/activate  # On Windows: .venv\Scripts\activate
-
-# Install dependencies using UV
-uv pip install -e .
 ```
 
 ### Running Examples
 
-You can run examples directly:
+From the repository root, list the projects and run one by its short name.
+The Airflow cutover example checks for gaps and overlaps between Airflow and
+Dagster without starting either scheduler.
 
 ```bash
-python examples/01_getting_started/01_hello_world.py
+python -m internal run-example -l
+python -m internal run-example -e airflow-cutover
 ```
 
-Or use the included utility script:
+The first run installs the project's locked dependencies. When the checks pass,
+the last line reads `airflow-cutover: passed`.
+
+The list shows each project's path and what it does. Check its README for
+prerequisites. For example, `airflow-shop-migration` needs Docker and Compose v2.
+
+- `run` executes the project's configured command.
+- `import only` loads the code without starting the app.
+- `manual setup` points you to instructions and skips execution.
+
+You can also run a legacy Prefect script by its path.
 
 ```bash
-# List all available examples
-python -m internal run-example -l
-
-# Run a specific example by repository path
-python -m internal run-example -e 01_getting_started/01_hello_world.py
+python -m internal run-example -e examples/01_getting_started/01_hello_world.py
 ```
 
 ## Example Format

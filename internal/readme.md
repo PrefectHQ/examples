@@ -61,15 +61,19 @@ The preferred entry-point for all internal utilities is the `internal` module. U
 # List all available examples
 python -m internal run-example -l
 
-# Run a specific example by repository path
+# Run a maintained project by its catalog slug
+python -m internal run-example -e airflow-cutover
+
+# Run a legacy script by path or filename stem
 python -m internal run-example -e 01_getting_started/01_hello_world.py
+python -m internal run-example -e 01_hello_world
 
-# Run a specific example by stem name (filename without extension)
-python -m internal run-example -e hello_world
-
-# Run a random example
+# Run a random legacy script
 python -m internal run-example -r
 ```
+
+An explicit request for a skipped project exits with a nonzero status and
+points to the setup instructions. The CI runner still treats skips as expected.
 
 You can also list examples without the `run-example` command:
 
