@@ -26,7 +26,7 @@ def _named_cron(tree, node, root, path, sources):
         for kw in calls[0].keywords
         if kw.arg in {"schedule", "schedule_interval"}
     ]
-    if len(fields) != 1 or not isinstance(fields[0], (ast.Name, ast.Attribute)):
+    if len(fields) != 1 or not isinstance(fields[0], ast.Name | ast.Attribute):
         return False
     value = _string(fields[0], _values(tree, root, path, sources, node.lineno))
     if not value:

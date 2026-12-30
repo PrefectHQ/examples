@@ -260,11 +260,11 @@ class SilentDataTests(unittest.TestCase):
         """
         for code in (source, nested):
             with self.subTest(source=code):
-                (hit,) = [
+                (hit,) = (
                     h
                     for h in self.scan(code)["findings"]
                     if h["code"] == "empty-window"
-                ]
+                )
                 self.assertEqual(hit["dags"], ["export"])
         for code in (
             source.replace("dag=export", "dag=manual"),

@@ -57,7 +57,7 @@ def _queries(fn):
     origins = {k: k for k in _BOUNDS & (params - writes)}
     context = fn.args.kwarg and fn.args.kwarg.arg
     if context in writes or any(
-        isinstance(n, (ast.Attribute, ast.Subscript))
+        isinstance(n, ast.Attribute | ast.Subscript)
         and isinstance(n.value, ast.Name)
         and n.value.id == context
         and (isinstance(n, ast.Attribute) or not isinstance(n.ctx, ast.Load))
@@ -115,7 +115,7 @@ def task_windows(tree, ranges, owners):
         for alias in s.names
         if alias.name == "task"
     } & single
-    top = [n.value for n in tree.body if isinstance(n, (ast.Assign, ast.Expr))]
+    top = [n.value for n in tree.body if isinstance(n, ast.Assign | ast.Expr)]
     for _, node, dag in ranges:
         constructor = _dag_call(node)
         if imports.get(constructor) not in DAG_IMPORTS:
@@ -138,9 +138,7 @@ def task_windows(tree, ranges, owners):
             candidates = top
         else:
             assigned = None
-            candidates = [
-                s.value for s in body if isinstance(s, (ast.Assign, ast.Expr))
-            ]
+            candidates = [s.value for s in body if isinstance(s, ast.Assign | ast.Expr)]
         for call in candidates:
             if not isinstance(call, ast.Call):
                 continue
