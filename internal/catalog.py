@@ -13,6 +13,7 @@ from __future__ import annotations
 import argparse
 import re
 import sys
+import tomllib
 from dataclasses import dataclass, field
 from pathlib import Path
 from typing import Any, Literal
@@ -32,6 +33,7 @@ FOLDER_REQUIRED_FILES = ("pyproject.toml", "uv.lock", "README.md")
 RUNNER_FIELDS = ("cmd", "args", "env", "dependencies", "icon", "draft")
 DEFAULT_ENTRYPOINT = "main.py"
 SKIP_DIRS = {"__pycache__", ".venv", "node_modules"}
+DG_CLI = re.compile(r"dagster-dg-cli(?![\w-])")
 EXACT_PIN = re.compile(r"===?\s*[0-9][0-9A-Za-z.+!-]*")
 
 CATALOG_HEADER = """\
@@ -62,6 +64,9 @@ class ExampleMeta(BaseModel):
     # Folder examples only: the file the runner executes, relative to the folder.
     entrypoint: str | None = None
 
+    # Folder examples only: why a Dagster example isn't a dg project.
+    dg_exempt: str | None = Field(default=None, min_length=1)
+
     # Runner fields used by the existing single-file tooling.
     cmd: list[str] | None = None
     args: list[str] | None = None
@@ -74,6 +79,15 @@ class ExampleMeta(BaseModel):
     @classmethod
     def _product_as_list(cls, value: Any) -> Any:
         return [value] if isinstance(value, str) else value
+
+    @property
+    def uses_dg(self) -> bool:
+        """Whether the example must be a dg project. The runner checks those with dg."""
+        return (
+            ("dagster" in self.product or "dagster" in self.targets)
+            and self.status == "maintained"
+            and self.dg_exempt is None
+        )
 
 
 @dataclass
@@ -200,6 +214,9 @@ def _load_example(
             "a single-file example is its own entrypoint"
         )
         return None
+    elif "dg_exempt" in raw:
+        errors.append(f"{rel}: dg_exempt only applies to folder examples")
+        return None
 
     data = _apply_location_rules(raw, top, rel, errors)
     if data is None:
@@ -235,6 +252,28 @@ def _entrypoint_ok(folder: Path, entrypoint: str | None) -> bool:
     return target.is_file() and target.is_relative_to(folder.resolve())
 
 
+def _dg_errors(folder: Path) -> list[str]:
+    """What stops a folder from being a dg project that installs the dg CLI."""
+    try:
+        project = tomllib.loads((folder / "pyproject.toml").read_text(encoding="utf-8"))
+    except tomllib.TOMLDecodeError as exc:
+        return [f"invalid pyproject.toml: {exc}"]
+
+    errors = []
+    has_config = "dg" in project.get("tool", {}) or (folder / "dg.toml").is_file()
+    if not has_config:
+        errors.append("add [tool.dg] to pyproject.toml, or a dg.toml")
+
+    # Only what a plain `uv run` installs: dependencies and the dev group.
+    requirements = [
+        *project.get("project", {}).get("dependencies", []),
+        *project.get("dependency-groups", {}).get("dev", []),
+    ]
+    if not any(isinstance(r, str) and DG_CLI.match(r) for r in requirements):
+        errors.append("add dagster-dg-cli to the dev dependency group")
+    return errors
+
+
 def _load_folder(folder: Path, *, top: str, root: Path, result: Discovery) -> None:
     rel = _rel(folder, root)
     errors = result.errors
@@ -266,6 +305,14 @@ def _load_folder(folder: Path, *, top: str, root: Path, result: Discovery) -> No
             f"{rel}: entrypoint {meta.entrypoint!r} is not a file inside the folder"
         )
         meta = None
+    if meta is not None and not missing and meta.uses_dg:
+        problems = _dg_errors(folder)
+        if problems:
+            errors.append(
+                f"{rel}: Dagster examples must be dg projects: {'; '.join(problems)}. "
+                "If it can't be one, set dg_exempt in example.yaml to the reason"
+            )
+            meta = None
     if meta is not None and not missing:
         result.examples.append(Example(folder.name, rel, "folder", meta))
 

@@ -2,6 +2,84 @@
 # Change an example's frontmatter or example.yaml, then regenerate.
 # See internal/example-contract.md.
 examples:
+- slug: airflow-cutover
+  path: dagster/integrations/airflow-cutover
+  kind: folder
+  title: Check for gaps and overlaps when switching from Airflow to Dagster
+  description: Compare the last Airflow data interval with the first Dagster partition in UTC, including days when the clocks change.
+  product:
+  - dagster
+  status: maintained
+  test: run
+  owner: '@PrefectHQ/devrel'
+  targets:
+    dagster: ==1.13.34
+  requires_secrets: []
+  timeout: 600
+  tags:
+  - airflow
+  - migration
+  - partitions
+  - time-zones
+- slug: airflow-readiness
+  path: dagster/integrations/airflow-readiness
+  kind: folder
+  title: Check Airflow 3 upgrade risks and estimate a Dagster migration
+  description: Scan local DAGs for import failures and runtime risks, then compare upgrade work with per-DAG estimates from the Dagster migration skill.
+  product:
+  - dagster
+  status: maintained
+  test: run
+  owner: '@PrefectHQ/devrel'
+  targets:
+    dagster: '>=1.13'
+  requires_secrets: []
+  timeout: 600
+  tags:
+  - airflow
+  - migration
+  - upgrade
+  - cli
+- slug: azure-revenue
+  path: dagster/projects/azure-revenue
+  kind: folder
+  title: Check revenue files after an Azure Data Factory copy
+  description: Use a Dagster sensor and a blocking asset check to catch missing or repeated payment providers before publishing a daily total.
+  product:
+  - dagster
+  status: maintained
+  test: run
+  owner: '@PrefectHQ/devrel'
+  targets:
+    dagster: ==1.13.34
+    dagster-azure: ==0.29.34
+  requires_secrets: []
+  timeout: 600
+  tags:
+  - azure
+  - data-factory
+  - blob-storage
+  - asset-checks
+  - sensors
+- slug: kayak-inventory
+  path: dagster/projects/kayak-inventory
+  kind: folder
+  title: Is the last kayak still in stock?
+  description: Trace a stale stock claim through a Dagster inventory table and search index, then withhold the answer until the store sends a new count.
+  product:
+  - dagster
+  status: maintained
+  test: run
+  owner: '@PrefectHQ/devrel'
+  targets:
+    dagster: ==1.13.34
+  requires_secrets: []
+  timeout: 600
+  tags:
+  - freshness
+  - asset-checks
+  - lineage
+  - context-engineering
 - slug: nyc-311-lineage
   path: dagster/projects/nyc-311-lineage
   kind: folder
@@ -89,6 +167,25 @@ examples:
   - oauth
   - keycloak
   - cimd
+- slug: vacation-balance
+  path: fastmcp/servers/vacation-balance
+  kind: folder
+  title: Check your own vacation balance with FastMCP
+  description: Let a trip planner discover a Python tool and read the signed-in employee's vacation balance while rejecting requests for a coworker's data.
+  product:
+  - fastmcp
+  status: maintained
+  test: run
+  owner: '@PrefectHQ/devrel'
+  targets:
+    fastmcp: ==4.2.12
+  requires_secrets: []
+  timeout: 600
+  tags:
+  - auth
+  - tools
+  - client
+  - permissions
 - slug: recover_inventory_run
   path: prefect/integrations/primitive/recover_inventory_run.py
   kind: file
@@ -148,6 +245,30 @@ examples:
   - deployments
   - artifacts
   - ml
+- slug: context-engineering
+  path: stacks/context-engineering
+  kind: folder
+  title: Build and serve SEC filing context with Dagster and FastMCP
+  description: Turn 10-Qs into a searchable DuckDB index with Dagster, then serve it to an agent with its age and a data guide attached to every answer.
+  product:
+  - dagster
+  - fastmcp
+  status: maintained
+  test: run
+  owner: '@PrefectHQ/devrel'
+  targets:
+    dagster: ==1.13.35
+    fastmcp: ==4.2.11
+  requires_secrets: []
+  timeout: 600
+  tags:
+  - context-engineering
+  - asset-checks
+  - duckdb
+  - full-text-search
+  - skills
+  - mcp
+  - public-data
 - slug: scheduled-workflows
   path: stacks/scheduled-workflows
   kind: folder

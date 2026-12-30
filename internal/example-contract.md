@@ -42,14 +42,30 @@ Any other `.py` file under the product folders must have a frontmatter block, so
 | `timeout` | no | Seconds | `600` |
 | `tags` | no | List of strings | `[]` |
 | `entrypoint` | no, folder examples only | File the runner executes, relative to the folder | `main.py` |
+| `dg_exempt` | no, folder examples only | Why a Dagster example isn't a `dg` project | |
 
 Single-file examples may also set the runner fields `cmd`, `args`, `env`, `dependencies`, `icon` and `draft` used by the existing tooling. Any other field is an error, so typos fail CI instead of being ignored.
+
+## Dagster examples
+
+A maintained folder example that lists `dagster` under `product` or `targets` must be a [`dg`](https://docs.dagster.io/api/clis/dg-cli/dg-cli-configuration) project. That covers `stacks/` and `learn/` too.
+
+- **`dg` configuration:** a `[tool.dg]` table in `pyproject.toml`, or a `dg.toml`.
+- **The CLI:** `dagster-dg-cli` in `dependencies` or the `dev` dependency group.
+
+`uvx create-dagster@latest project <name>` creates both. Before the entrypoint, CI runs these in the example's own environment:
+
+1. `dg check toml`, `dg check yaml` and `dg check defs`
+2. The tests in `tests/`, if there are any. It uses pytest when `pyproject.toml` mentions it, and unittest otherwise.
+
+If an example uses Dagster as a library and has no definitions to load, set `dg_exempt` to the reason. That turns off all of these checks.
 
 ## How examples run
 
 `python -m internal.runner` runs examples in CI. Each one gets its own environment:
 
 - **Folder example:** `uv run --project <folder> --locked python <entrypoint>`, from inside the folder, so it uses its own `uv.lock`.
+- **Dagster folder example:** `dg check` and the example's tests run first. See [Dagster examples](#dagster-examples).
 - **Single-file example:** a throwaway environment with its `targets` and `dependencies`, then `python <file>` (or `cmd` and `args` if set).
 - **`test: import-only`** imports the entrypoint without running its `if __name__ == "__main__"` block. Use it for servers and anything that doesn't exit on its own.
 - **`test: skip`** never runs.

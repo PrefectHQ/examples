@@ -15,6 +15,8 @@ How each example runs:
 
 - A folder example runs ``uv run --project <folder> --locked python <entrypoint>``
   from inside the folder, so it uses its own ``uv.lock``.
+- A Dagster folder example first runs ``dg check`` and its own tests, in the
+  same environment, unless it sets ``dg_exempt``.
 - A single-file example runs in a throwaway environment built from its
   ``targets`` and ``dependencies``:
   ``uv run --isolated --no-project --with <target> ... python <file>``.
@@ -130,6 +132,46 @@ def select(
 # Commands ------------------------------------------------------------------
 
 
+def _folder_uv(example: Example, upgrade: Sequence[str], prerelease: bool) -> list[str]:
+    """``uv run`` for a folder example, in the environment its lockfile describes."""
+    flags: list[str] = []
+    if prerelease:
+        flags = ["--prerelease", "allow"]
+        # A lockfile can't be used as-is with a different pre-release policy,
+        # so re-resolve what the example targets when nothing else is named.
+        upgrade = upgrade or list(example.meta.targets)
+    if upgrade:
+        # Re-resolve the named packages instead of trusting the lockfile.
+        lock = [f for pkg in upgrade for f in ("--upgrade-package", pkg)]
+    else:
+        lock = ["--locked"]
+    return ["uv", "run", "--project", ".", *lock, *flags]
+
+
+def build_checks(
+    example: Example,
+    root: Path = REPO_ROOT,
+    *,
+    upgrade: Sequence[str] = (),
+    prerelease: bool = False,
+) -> list[list[str]]:
+    """Commands a Dagster folder example must pass before its entrypoint runs."""
+    if example.kind != "folder" or not example.meta.uses_dg:
+        return []
+    uv = _folder_uv(example, upgrade, prerelease)
+    checks = [[*uv, "dg", "check", what] for what in ("toml", "yaml", "defs")]
+
+    folder = root / example.path
+    if any((folder / "tests").rglob("test_*.py")):
+        if "pytest" in (folder / "pyproject.toml").read_text(encoding="utf-8"):
+            checks.append([*uv, "python", "-m", "pytest", "-q", "tests"])
+        else:
+            checks.append(
+                [*uv, "python", "-m", "unittest", "discover", "-s", "tests", "-t", "."]
+            )
+    return checks
+
+
 def build_command(
     example: Example,
     *,
@@ -138,27 +180,18 @@ def build_command(
 ) -> tuple[list[str], str]:
     """Return (argv, working directory relative to the repo root)."""
     meta = example.meta
-    uv_flags: list[str] = []
-    if prerelease:
-        uv_flags += ["--prerelease", "allow"]
-        # A lockfile can't be used as-is with a different pre-release policy,
-        # so re-resolve what the example targets when nothing else is named.
-        upgrade = upgrade or list(meta.targets)
-
     if example.kind == "folder":
         entry = meta.entrypoint or "main.py"
-        if upgrade:
-            # Re-resolve the named packages instead of trusting the lockfile.
-            lock = [f for pkg in upgrade for f in ("--upgrade-package", pkg)]
-        else:
-            lock = ["--locked"]
-        uv = ["uv", "run", "--project", ".", *lock, *uv_flags]
+        uv = _folder_uv(example, upgrade, prerelease)
         if meta.test == "import-only":
             return [*uv, "python", "-c", IMPORT_ONLY, entry], example.path
         return [*uv, "python", entry], example.path
 
     packages = [f"{pkg}{spec}" for pkg, spec in meta.targets.items()]
     packages += list(meta.dependencies or [])
+    if prerelease:
+        upgrade = upgrade or list(meta.targets)
+    uv_flags = ["--prerelease", "allow"] if prerelease else []
     refresh = [f for pkg in upgrade for f in ("--refresh-package", pkg)]
     uv = [
         "uv",
@@ -218,6 +251,12 @@ def _end_group(proc: subprocess.Popen) -> None:
     proc.wait()
 
 
+def _short(argv: Sequence[str]) -> str:
+    """The command without its ``uv run`` prefix, such as ``dg check defs``."""
+    start = next((i for i, a in enumerate(argv) if a in ("dg", "python")), 0)
+    return " ".join(argv[start:])
+
+
 def run_example(
     example: Example,
     root: Path = REPO_ROOT,
@@ -238,29 +277,37 @@ def run_example(
         result.reason = f"missing secrets: {', '.join(missing)}"
         return result
 
-    argv, cwd = command or build_command(
-        example, upgrade=upgrade, prerelease=prerelease
-    )
-    result.command = " ".join(argv)
+    if command:
+        argv, cwd = command
+        steps = [argv]
+    else:
+        argv, cwd = build_command(example, upgrade=upgrade, prerelease=prerelease)
+        checks = build_checks(example, root, upgrade=upgrade, prerelease=prerelease)
+        steps = [*checks, argv]
     env = os.environ | (meta.env or {})
 
     print(f"::group::{example.slug}" if _in_actions() else f"== {example.slug}")
-    print(f"$ (cd {cwd} && {result.command})", flush=True)
     start = time.monotonic()
-    try:
-        returncode = run(argv, cwd=root / cwd, env=env, timeout=meta.timeout)
-    except subprocess.TimeoutExpired:
-        result.outcome = "timed out"
-        result.reason = f"no exit after {meta.timeout}s"
-    except OSError as exc:
-        result.outcome = "failed"
-        result.reason = str(exc)
-    else:
-        if returncode == 0:
-            result.outcome = "passed"
-        else:
+    # Stop at the first step that fails, and report that step's command. Each
+    # step gets the full timeout, so the checks don't use up the example's own.
+    for argv in steps:
+        result.command = " ".join(argv)
+        print(f"$ (cd {cwd} && {result.command})", flush=True)
+        try:
+            returncode = run(argv, cwd=root / cwd, env=env, timeout=meta.timeout)
+        except subprocess.TimeoutExpired:
+            result.outcome = "timed out"
+            result.reason = f"no exit after {meta.timeout}s"
+        except OSError as exc:
             result.outcome = "failed"
-            result.reason = f"exit code {returncode}"
+            result.reason = str(exc)
+        else:
+            result.outcome = "passed" if returncode == 0 else "failed"
+            result.reason = "" if returncode == 0 else f"exit code {returncode}"
+        if not result.ok:
+            if len(steps) > 1:
+                result.reason += f" from `{_short(argv)}`"
+            break
     result.seconds = round(time.monotonic() - start, 1)
     if _in_actions():
         print("::endgroup::")

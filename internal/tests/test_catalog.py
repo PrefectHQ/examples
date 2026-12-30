@@ -313,3 +313,108 @@ def test_last_verified_is_kept(tmp_path):
     data = yaml.safe_load(catalog_path.read_text())
     assert str(data["examples"][0]["last_verified"]) == "2026-11-20"
     assert main(["--check"], root=tmp_path) == 0
+
+
+# Dagster examples ------------------------------------------------------------
+
+DAGSTER_MANIFEST = """\
+title: Orders
+description: Build an orders table.
+owner: "@PrefectHQ/devrel"
+targets:
+  dagster: "==1.13.34"
+"""
+
+DG_PYPROJECT = """\
+[project]
+name = "orders"
+version = "0.1.0"
+dependencies = ["dagster==1.13.34"]
+
+[dependency-groups]
+dev = ["dagster-dg-cli"]
+
+[tool.dg]
+directory_type = "project"
+"""
+
+
+def dagster_example(
+    root: Path,
+    rel: str = "dagster/projects/orders",
+    *,
+    pyproject: str = DG_PYPROJECT,
+    manifest: str = DAGSTER_MANIFEST,
+) -> None:
+    folder_example(root, rel, manifest)
+    write(root, f"{rel}/pyproject.toml", pyproject)
+
+
+def test_dagster_example_is_a_dg_project(tmp_path):
+    dagster_example(tmp_path)
+    found = discover(tmp_path)
+    assert found.errors == []
+    assert found.examples[0].meta.uses_dg
+
+
+def test_dg_toml_counts_as_dg_config(tmp_path):
+    dagster_example(tmp_path, pyproject=DG_PYPROJECT.split("[tool.dg]")[0])
+    write(tmp_path, "dagster/projects/orders/dg.toml", 'directory_type = "project"\n')
+    assert discover(tmp_path).errors == []
+
+
+@pytest.mark.parametrize(
+    ("pyproject", "expected"),
+    [
+        (DG_PYPROJECT.split("[tool.dg]")[0], "[tool.dg]"),
+        (DG_PYPROJECT.replace("dagster-dg-cli", "ruff"), "dagster-dg-cli"),
+        # A group that a plain `uv run` doesn't install.
+        (DG_PYPROJECT.replace("dev =", "docs ="), "dagster-dg-cli"),
+        (DG_PYPROJECT.replace("dg-cli", "dg-cli-extras"), "dagster-dg-cli"),
+        ("[project", "invalid pyproject.toml"),
+    ],
+)
+def test_dagster_example_without_dg_is_an_error(tmp_path, pyproject, expected):
+    dagster_example(tmp_path, pyproject=pyproject)
+    found = discover(tmp_path)
+    (error,) = found.errors
+    assert error.startswith("dagster/projects/orders: ")
+    assert expected in error
+    assert "dg_exempt" in error
+    assert found.examples == []
+
+
+def test_stack_that_targets_dagster_must_use_dg(tmp_path):
+    dagster_example(
+        tmp_path,
+        "stacks/orders",
+        pyproject="",
+        manifest=DAGSTER_MANIFEST + "product: prefect\n",
+    )
+    (error,) = discover(tmp_path).errors
+    assert "must be dg projects" in error
+
+
+def test_dg_exempt_needs_a_reason(tmp_path):
+    dagster_example(
+        tmp_path, pyproject="", manifest=DAGSTER_MANIFEST + "dg_exempt: A CLI.\n"
+    )
+    found = discover(tmp_path)
+    assert found.errors == []
+    assert not found.examples[0].meta.uses_dg
+
+    dagster_example(
+        tmp_path, pyproject="", manifest=DAGSTER_MANIFEST + 'dg_exempt: ""\n'
+    )
+    (error,) = discover(tmp_path).errors
+    assert "dg_exempt" in error
+
+
+def test_dg_exempt_on_a_single_file_is_an_error(tmp_path):
+    write(
+        tmp_path,
+        "prefect/hello.py",
+        FILE_EXAMPLE.replace("# tags:", "# dg_exempt: No.\n# tags:"),
+    )
+    (error,) = discover(tmp_path).errors
+    assert "dg_exempt only applies to folder examples" in error
