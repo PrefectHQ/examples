@@ -1,0 +1,7 @@
+title: Check what an AI conversion from Airflow to Dagster kept
+description: Convert nine Airflow 2.11 DAGs with the Dagster migration skill, diff both runs and catch a failure that Dagster records as a success.
+owner: "@PrefectHQ/devrel"
+targets:
+  dagster: "==1.13.35"
+tags: [airflow, migration, evals, asset-checks]
+entrypoint: main.py

@@ -1,0 +1,4 @@
+duckdb
+pandas
+# DAGs defined in YAML (dags/factory/)
+dag-factory==1.1.0

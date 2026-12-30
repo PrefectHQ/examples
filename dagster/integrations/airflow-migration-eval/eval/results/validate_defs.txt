@@ -1,0 +1,2 @@
+gate 1 pass; gate 2: 41 units match, 0 problem(s), 0 unplanned
+advanced 14 MECH unit(s)
