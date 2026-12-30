@@ -60,6 +60,25 @@ examples:
   - migration
   - upgrade
   - benchmark
+- slug: airflow-shop-migration
+  path: dagster/projects/airflow-shop-migration
+  kind: folder
+  title: Test an Airflow 2 migration to Dagster
+  description: Convert four shop DAGs, test a late delivery and compare all 250 orders in DuckDB, including a refund that row counts miss.
+  product:
+  - dagster
+  status: maintained
+  test: run
+  owner: '@PrefectHQ/devrel'
+  targets:
+    dagster: ==1.13.33
+  requires_secrets: []
+  timeout: 900
+  tags:
+  - airflow
+  - migration
+  - duckdb
+  - data-quality
 - slug: azure-revenue
   path: dagster/projects/azure-revenue
   kind: folder
@@ -81,6 +100,25 @@ examples:
   - blob-storage
   - asset-checks
   - sensors
+- slug: first-context-pipeline
+  path: dagster/projects/first-context-pipeline
+  kind: folder
+  title: Build your first Dagster context pipeline with a coding agent
+  description: Build a support prompt from published FAQs. Block incomplete answers and incorrect shipping prices, and flag articles due for review.
+  product:
+  - dagster
+  status: maintained
+  test: run
+  owner: '@PrefectHQ/devrel'
+  targets:
+    dagster: ==1.13.34
+  requires_secrets: []
+  timeout: 600
+  tags:
+  - getting-started
+  - context-engineering
+  - asset-checks
+  - coding-agents
 - slug: kayak-inventory
   path: dagster/projects/kayak-inventory
   kind: folder

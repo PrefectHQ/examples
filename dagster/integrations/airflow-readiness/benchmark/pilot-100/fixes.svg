@@ -1,0 +1,42 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="920" height="553" viewBox="0 0 920 553" role="img" aria-labelledby="title desc">
+<title id="title">What remained after automatic edits?</title>
+<desc id="desc">Unused obsolete import findings fell from 155 to 2. Blocker warnings fell from 764 to 612. Projects with at least one blocker went from 59 to 51.</desc>
+<rect x="0" y="0" width="920" height="553" fill="#fff" rx="0"/>
+<g font-family="-apple-system, BlinkMacSystemFont, Segoe UI, Arial, sans-serif">
+<text x="30" y="38" fill="#077767" font-size="15" font-weight="700" text-anchor="start">PUBLIC PROJECTS    /    100 PINNED SNAPSHOTS</text>
+<text x="30" y="81" fill="#142F4A" font-size="31" font-weight="700" text-anchor="start">What remained after automatic edits?</text>
+<text x="30" y="113" fill="#475E73" font-size="18" font-weight="400" text-anchor="start">Both scans used the checker with Ruff on the same copies after the initial AIR3 pass.</text>
+<text x="30" y="159" fill="#142F4A" font-size="19" font-weight="620" text-anchor="start">Obsolete imports flagged by Ruff F401</text>
+<text x="886" y="159" fill="#077767" font-size="17" font-weight="650" text-anchor="end">−153 unused names</text>
+<text x="30" y="188" fill="#475E73" font-size="16" font-weight="400" text-anchor="start">Before</text>
+<rect x="169" y="174" width="612" height="15" fill="#edf1f5" rx="3"/>
+<rect x="169" y="174" width="612.0" height="15" fill="#73899f" rx="3"/>
+<text x="886" y="189" fill="#142F4A" font-size="20" font-weight="660" text-anchor="end">155</text>
+<text x="30" y="217" fill="#475E73" font-size="16" font-weight="400" text-anchor="start">After --fix</text>
+<rect x="169" y="203" width="612" height="15" fill="#edf1f5" rx="3"/>
+<rect x="169" y="203" width="7.9" height="15" fill="#077767" rx="3"/>
+<text x="886" y="218" fill="#142F4A" font-size="20" font-weight="660" text-anchor="end">2</text>
+<text x="30" y="265" fill="#142F4A" font-size="19" font-weight="620" text-anchor="start">Blocker warnings across all files</text>
+<text x="886" y="265" fill="#077767" font-size="17" font-weight="650" text-anchor="end">−152 locations</text>
+<text x="30" y="294" fill="#475E73" font-size="16" font-weight="400" text-anchor="start">Before</text>
+<rect x="169" y="280" width="612" height="15" fill="#edf1f5" rx="3"/>
+<rect x="169" y="280" width="612.0" height="15" fill="#73899f" rx="3"/>
+<text x="886" y="295" fill="#142F4A" font-size="20" font-weight="660" text-anchor="end">764</text>
+<text x="30" y="323" fill="#475E73" font-size="16" font-weight="400" text-anchor="start">After --fix</text>
+<rect x="169" y="309" width="612" height="15" fill="#edf1f5" rx="3"/>
+<rect x="169" y="309" width="490.24" height="15" fill="#077767" rx="3"/>
+<text x="886" y="324" fill="#142F4A" font-size="20" font-weight="660" text-anchor="end">612</text>
+<text x="30" y="371" fill="#142F4A" font-size="19" font-weight="620" text-anchor="start">Projects with at least one blocker warning</text>
+<text x="886" y="371" fill="#077767" font-size="17" font-weight="650" text-anchor="end">−8 projects</text>
+<text x="30" y="400" fill="#475E73" font-size="16" font-weight="400" text-anchor="start">Before</text>
+<rect x="169" y="386" width="612" height="15" fill="#edf1f5" rx="3"/>
+<rect x="169" y="386" width="612.0" height="15" fill="#73899f" rx="3"/>
+<text x="886" y="401" fill="#142F4A" font-size="20" font-weight="660" text-anchor="end">59</text>
+<text x="30" y="429" fill="#475E73" font-size="16" font-weight="400" text-anchor="start">After --fix</text>
+<rect x="169" y="415" width="612" height="15" fill="#edf1f5" rx="3"/>
+<rect x="169" y="415" width="529.02" height="15" fill="#077767" rx="3"/>
+<text x="886" y="430" fill="#142F4A" font-size="20" font-weight="660" text-anchor="end">51</text>
+<rect x="30" y="466" width="857" height="1" fill="#dbe4eb" rx="0"/>
+<text x="30" y="501" fill="#142F4A" font-size="18" font-weight="650" text-anchor="start">21 projects changed. 73 had no edits. 6 stopped before writing files.</text>
+<text x="30" y="530" fill="#475E73" font-size="16" font-weight="400" text-anchor="start">Each pair is scaled to its starting value. The six stopped projects count as unchanged.</text>
+</g></svg>

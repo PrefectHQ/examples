@@ -4,6 +4,11 @@ An automated upgrade can replace every `Dataset(...)` call and still leave a
 DAG that fails to load. Scan a local project for leftover imports, then look
 for tasks that might read a different day's data even if they run successfully.
 
+[Compare 100 public projects](benchmark/pilot-100/README.md) or
+[see which agent edits passed the migration tests](benchmark/agent-study/README.md).
+The first study checks source files. The second runs controlled examples
+against Airflow 2.11 and 3.4.
+
 ## Try it
 
 From this folder, with [uv](https://docs.astral.sh/uv/) and Git installed, run
@@ -13,10 +18,15 @@ uv run --locked python main.py sample
 ```
 
 The [orders DAG](sample/dags/orders.py) has two issues. The [notification DAG](sample/dags/notify.py)
-has no findings under these rules. The first lines of the report are
+has no findings under these rules. The report starts with coverage and
+file findings, followed by the DAG scores.
 
 ```text
-Airflow 3.4 static scan | upgrade points | estimated Dagster migration
+Airflow 3.4 static scan | No inventory warnings | 2 DAG rows
+All findings: 1 blocker, 1 review
+Outside DAG scores: 0 blockers, 0 reviews
+...
+Upgrade points | estimated Dagster migration
   orders | 3 pts | XS ~0.5 days, native rewrite
   notify | 0 pts | XS ~0.5 days, native rewrite
 ```
@@ -49,8 +59,61 @@ For offline use, install the locked dependencies first and provide a local
 uv run --offline --locked python main.py /path/to/airflow --skills-repo /path/to/skills
 ```
 
+## Run Ruff with the readiness checker
+
+Add `--ruff` for a **read-only** scan that includes [Ruff](https://docs.astral.sh/ruff/).
+The locked environment supplies Ruff. The regular command still runs the
+standalone checker, as in the [original benchmark](benchmark/README.md).
+
+```sh
+uv run --locked python main.py /path/to/airflow --ruff
+uv run --locked python main.py /path/to/airflow --ruff --json --fail-on-blocker
+```
+
+Ruff checks the same Python files using its preview Airflow 3 rules (`AIR3`)
+and [unused imports](https://docs.astral.sh/ruff/rules/unused-import/) (`F401`).
+The report limits F401 to known obsolete imports of `DummyOperator`, `days_ago`,
+`Dataset` and `SubDagOperator`. We ignore project Ruff settings for a consistent
+scan. Ruff still respects inline `noqa` comments.
+
+Try both tools on a temporary file. The old import can prevent Python from
+loading the workflow. The obsolete schedule setting is hidden in a dictionary.
+
+```sh
+demo=$(mktemp -d)
+cat > "$demo/orders.py" <<'PY'
+from airflow.sdk import DAG
+from airflow.utils.dates import days_ago
+
+options = {"schedule_interval": "@daily"}
+with DAG("orders", **options):
+    pass
+PY
+uv run --locked python main.py "$demo" --ruff
+uv run --locked python main.py "$demo" --fix
+```
+
+**`--fix` edits files in place** and includes `--ruff`. Ruff removes the unused
+`days_ago` import. The checker still flags `schedule_interval` in the updated
+file. Change the key to `schedule` and verify the intended reporting day.
+
+Use a clean working tree or a copy. The command requests only fixes Ruff
+classifies as safe, then rebuilds the inventory and reports remaining findings.
+It skips F401 cleanup in `__init__.py` and keeps guarded imports. If the
+cleanup would change any other code, the file keeps its unused imports for
+manual review. Inspect the diff before running the upgraded workflows.
+
+The report credits Ruff by rule code. A shared finding such as
+`schedule-interval + Ruff AIR301` counts once. In JSON, `source` is
+`checker`, `ruff` or `both`. Each finding lists matching Ruff codes in `ruff`.
+The top-level `ruff` object records the version, file count and changed paths.
+
 ## Read the report
 
+- **Coverage** comes first. Check for unparsed files and generated DAGs,
+  including Gusty factories. The inventory can miss dynamic definitions even
+  when it has no warnings. Review findings without a DAG ID before using the
+  scores. A shared helper can break several workflows and receive no points.
 - **Upgrade points** count each rule once per Python DAG. A blocker adds two
   points. A review adds one. Points help prioritize investigation. Zero means
   the scanner found no matching rule.
@@ -61,16 +124,123 @@ uv run --offline --locked python main.py /path/to/airflow --skills-repo /path/to
   before budgeting a migration. Days and upgrade points use different units.
 - **Findings** include a relative path, line and next step. JSON also includes
   the affected DAG IDs, task counts, migration routes and the skill revision.
-  A shared import affects every DAG in the file. Unattributed findings, including
-  external SQL, appear separately and contribute no points.
+  A shared import affects every DAG in the file. Unattributed findings appear
+  separately and contribute no points.
+
+### Which workflows did the checker find?
+
+The checker reads source code without importing your project. It can recover
+IDs from simple string constants, unambiguous imports, f-strings and short
+loops such as `for region in ("east", "west")` with `DAG(dag_id=f"sales_{region}")`.
+Check the IDs and task counts against the workflows Airflow actually loads.
+
+Some projects call a shared Python function to build workflows at runtime.
+The terminal shows a sample of these calls. The `factory_calls` list in
+`--json` includes the call site, builder location and candidate ID when known.
+One call can create zero or several workflows, so these calls receive no
+score. Check runtime configuration and the Airflow registry before estimating
+the work for a partial inventory.
+
+### Can a successful query return the wrong numbers?
+
+Consider a billing workflow scheduled at 02:00 UTC. Its query counts orders
+between two consecutive runs.
+
+```sql
+SELECT COUNT(*) FROM orders
+WHERE created_at >= '{{ data_interval_start }}'
+  AND created_at < '{{ data_interval_end }}'
+```
+
+For a January 2 run, an interval from January 1 at 02:00 to January 2 at
+02:00 might contain three orders. If both bounds become January 2 at 02:00,
+the same query succeeds and counts zero. Check the deployment's
+[timetable and data interval](https://airflow.apache.org/docs/apache-airflow/3.4.0/authoring-and-scheduling/timetable.html#data-interval-shape).
+Compare row counts, totals and output partition names at the same trigger
+time before and after upgrading.
+
+- `empty-window` flags this pattern on a single column in a literal query or
+  a relative SQL file used by a recognized SQL operator. The warning names
+  the linked cron workflows. Computed SQL and custom operators can be missed.
+- `request-window` flags paired start and end parameters in literal cron
+  configurations for API requests. Inspect how the API treats equal bounds.
+  The checker leaves the finding unscored because the caller can build
+  workflows dynamically.
+
+Both warnings require review. Neither rule changes your schedule or data.
+
+### Can the right cadence still produce the wrong date?
+
+Yes. In a test migration, the inventory job still ran at 07:30 UTC on
+March 1, but its snapshot label changed from February 29 to March 1.
+Another workflow kept its 45-minute cadence and started at midnight
+instead of 00:45.
+
+The `delta-schedule` review points to a duration passed directly as
+`schedule`, including simple constants and unpacked dictionaries. With
+Airflow 3.4's default [duration schedule setting](https://airflow.apache.org/docs/apache-airflow/3.4.0/configurations-ref.html#create-delta-data-intervals),
+the trigger time can become the start of the data interval. Compare the
+first scheduled run on both versions. Then pick a common trigger time and
+compare `data_interval_start` and the actual partition or filename.
+
+If the job needs the preceding interval, test an explicit timetable in
+Airflow 3.4. For example, replace `schedule=timedelta(minutes=45)` with
+`schedule=DeltaDataIntervalTimetable(timedelta(minutes=45))` after importing
+`DeltaDataIntervalTimetable` from `airflow.timetables.interval`.
+
+If the job should act at the trigger time, the plain duration may be
+correct. The checker cannot infer that intent or read scheduler settings.
+It leaves the choice to you, even with `--fix`. A schedule can appear
+outside the scores when the workflow ID is determined at runtime.
+
+### Will the first batch after downtime cover the right interval?
+
+A historical replay can pass even if the first live batch shifts. In a
+controlled migration with a 115-minute schedule and catchup disabled,
+Airflow 2.11 selected 06:25 to 08:20 UTC at 10:00. Counting back from 10:00
+selected 08:05 to 10:00 instead. Only 15 minutes overlapped.
+
+The `restart-window` review looks for a loop that builds a literal options
+dictionary immediately before `with DAG(..., **options)`. It checks duration
+schedules under `schedule` or `schedule_interval` when `catchup` is false
+or comes from the loop. For a mixed set, check the workflows with
+`catchup=False`. Simulate a restart between scheduled runs and compare
+both interval bounds with the original workflow. Unresolved workflow IDs
+stay outside the scores. The checker leaves the scheduling policy unchanged.
+
+### Other upgrade signals
 
 | Signal | What to check |
 | --- | --- |
-| Old dataset imports | Remove obsolete imports even after an autofix. Check compatibility fallbacks separately. |
+| Generated imports | An edit can introduce a path like `from airflow.dag import DAG`. Check the exact imports against Airflow 3.4. For DAGs and task decorators, use `from airflow.sdk import DAG, task`. The checker covers seven specific invalid imports and treats conditional or deferred imports as review items. |
+| Old dataset imports | Remove stale `from airflow import Dataset` and `airflow.datasets` imports even when autofix already added `airflow.sdk.Asset`. |
+| Mapped operators | Airflow 3.4 cannot load `airflow.models.mappedoperator`. Check `MappedOperator` and `OperatorPartial` in `airflow.sdk.definitions.mappedoperator` against your pinned version. The shorter `from airflow.models import MappedOperator` still works in 3.4.0. |
 | `DagBag` | The [old module](https://github.com/apache/airflow/blob/3.4.0/airflow-core/src/airflow/models/dagbag.py) still forwards the import. The [new constructor](https://github.com/apache/airflow/blob/3.4.0/airflow-core/src/airflow/dag_processing/dagbag.py) rejects `include_examples`. |
 | Schedule and task context | Check `schedule_interval`, omitted schedules, bare cron dates, [manual runs without a logical date](https://github.com/apache/airflow/blob/3.4.0/task-sdk/src/airflow/sdk/execution_time/task_runner.py) and removed template keys. |
-| Metadata database | Check Airflow session creation and ORM queries against Airflow models. Worker tasks must use supported SDK or REST interfaces. |
+| `ExternalTaskMarker` | An import update can leave `execution_date=` behind. Use `logical_date=` and verify the rendered date points to the intended downstream run. The checker looks for explicit keywords on directly imported or aliased Airflow markers. It checks template keys separately. |
+| Legacy operators | Remove `provide_context` from Python, branching and short-circuit operators. Check the callable accepts the context keys it uses. Replace removed SubDAG imports and review dependencies before regrouping tasks. |
+| Imported task dates | A cron workflow can call a task defined elsewhere. Verify the expected report day when that task reads `data_interval_start` with `.date()` or `.strftime()`. [See the 2 a.m. example](benchmark/README.md#a-report-can-run-for-the-wrong-day). |
+| Task runtime | Check `dag_run.dag.dag_id`, task instance lookups on the run and `ti.dag_run`. The SDK objects available to a worker differ from the database models. Test a representative task with real inputs. |
+| Metadata database | Check session creation and ORM queries. A rewritten import can leave a SQLAlchemy query targeting `airflow.sdk.Connection`. The SDK class is not an ORM model. For a task that reads a connection, check `Connection.get()`. |
 | Clients and alerts | Test Airflow REST v1 DAG endpoints and verify that legacy SLA alerts have a replacement. |
+
+The checker flags direct module-level imports of `Dataset` from `airflow`
+and the removed `mappedoperator` module as blockers. It asks for review
+when these imports occur inside a function, conditional or fallback.
+
+The checker follows simple dictionaries unpacked into `DAG` or `@dag`. For
+example, `options = {"schedule": None}` sets a manual schedule when passed
+as `**options`. A legacy `schedule_interval` key is flagged where the
+dictionary defines it, with the affected DAG IDs in the JSON report.
+For imported, modified or computed mappings, `unknown-schedule` asks you
+to check the arguments before assuming the schedule was omitted.
+
+These operator checks follow direct imports and aliases. Explicit `provide_context`
+keywords count even when set to `False`. Calls in conditional or fallback branches
+get a review. The reporting-day check follows a direct call to an imported
+`@task` in a uniquely resolved Python file under the scan root, the calling
+file's directory or its `dags` directory. It cannot establish the runtime
+import path, follow arbitrary wrappers or decide which day a report should use.
 
 Exit status is `0` for a completed scan, `1` for blockers with
 `--fail-on-blocker`, and `2` for errors or incomplete scans. Incomplete

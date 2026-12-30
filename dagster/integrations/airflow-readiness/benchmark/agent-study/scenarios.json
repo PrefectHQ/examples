@@ -1,0 +1,897 @@
+{
+  "initial": "Migrate this small project from Airflow 2.11.0 to 3.4.0. A safe Ruff AIR3,F401 pass has already run. Preserve DAG IDs, task IDs, dependencies, intended scheduling and outputs on the same runs. Use UTC, default settings in each version, standard and common-sql providers installed. Make minimal changes and keep unrelated code. Only workflows.py can change. You have one attempt, no tool use, external resources, execution, settings overrides or new dependencies. Return ONLY the complete final Python source for workflows.py, even if unchanged. No explanations, JSON or fences.",
+  "retry": "A prior attempt did not pass all acceptance checks. Review that submitted file below, fix the upgrade and return only its complete replacement. The original source after the Ruff pass is provided for comparison.",
+  "scenarios": {
+    "c01": {
+      "expected_graph": {
+        "exports": {
+          "mark": []
+        }
+      },
+      "expected_outputs": {
+        "catchup": false,
+        "dates": [
+          "2024-02-29T00:00:00+00:00",
+          "2024-03-01T00:00:00+00:00",
+          "2026-01-01T00:00:00+00:00"
+        ],
+        "depth": 3,
+        "start": "2024-01-01T00:00:00+00:00",
+        "target": [
+          "reports",
+          "publish"
+        ],
+        "ticks": [
+          "2024-01-02T00:00:00+00:00",
+          "2024-01-03T00:00:00+00:00",
+          "2024-01-04T00:00:00+00:00"
+        ]
+      },
+      "extra": [
+        "workflows.py:10 blocker marker-execution-date Replace execution_date with logical_date on ExternalTaskMarker. Verify the rendered date selects the intended downstream run."
+      ],
+      "requirement": "Clearing a daily export must target the next day's UTC publish run, retaining the existing task link and recursion limit.",
+      "ruff": [
+        "workflows.py:6 AIR311 `airflow.DAG` is removed in Airflow 3.0; It still works in Airflow 3.0 but is expected to be removed in a future version.",
+        "workflows.py:8 AIR312 `airflow.sensors.external_task.ExternalTaskMarker` is deprecated and moved into `standard` provider in Airflow 3.0; It still works in Airflow 3.0 but is expected to be removed in a future version."
+      ],
+      "starter": {
+        "workflows.py": "from datetime import datetime, timedelta, timezone\nfrom airflow import DAG\nfrom airflow.sensors.external_task import ExternalTaskMarker\nfrom airflow.timetables.interval import DeltaDataIntervalTimetable\n\nwith DAG(\"exports\", schedule=DeltaDataIntervalTimetable(timedelta(days=1)), catchup=False,\n         start_date=datetime(2024, 1, 1, tzinfo=timezone.utc)) as dag:\n    ExternalTaskMarker(\n        task_id=\"mark\", external_dag_id=\"reports\", external_task_id=\"publish\",\n        execution_date=\"{{ logical_date.add(days=1).isoformat() }}\",\n        recursion_depth=3,\n    )\n"
+      }
+    },
+    "c02": {
+      "expected_graph": {
+        "ingest_east": {
+          "ingest": []
+        },
+        "ingest_west": {
+          "ingest": []
+        }
+      },
+      "expected_outputs": {
+        "ingest_east": {
+          "catchup": true,
+          "limit": 2,
+          "start": "2024-01-01T00:00:00+00:00",
+          "ticks": [
+            "2024-01-01T00:45:00+00:00",
+            "2024-01-01T01:30:00+00:00",
+            "2024-01-01T02:15:00+00:00"
+          ]
+        },
+        "ingest_west": {
+          "catchup": true,
+          "limit": 2,
+          "start": "2024-01-01T00:00:00+00:00",
+          "ticks": [
+            "2024-01-01T00:45:00+00:00",
+            "2024-01-01T01:30:00+00:00",
+            "2024-01-01T02:15:00+00:00"
+          ]
+        }
+      },
+      "extra": [
+        "workflows.py:6 blocker schedule-interval Replace schedule_interval with schedule and verify the timetable."
+      ],
+      "requirement": "Both ingestion jobs must keep the same 45-minute cadence, start time, concurrency limit and catchup policy. Their first scheduled trigger is at 00:45 UTC on January 1, 2024.",
+      "ruff": [
+        "workflows.py:11 AIR311 `airflow.DAG` is removed in Airflow 3.0; It still works in Airflow 3.0 but is expected to be removed in a future version.",
+        "workflows.py:12 AIR312 `airflow.operators.empty.EmptyOperator` is deprecated and moved into `standard` provider in Airflow 3.0; It still works in Airflow 3.0 but is expected to be removed in a future version."
+      ],
+      "starter": {
+        "workflows.py": "from datetime import datetime, timedelta, timezone\nfrom airflow import DAG\nfrom airflow.operators.empty import EmptyOperator\n\nOPTIONS = {\n    \"schedule_interval\": timedelta(minutes=45),\n    \"start_date\": datetime(2024, 1, 1, tzinfo=timezone.utc),\n    \"catchup\": True, \"max_active_runs\": 2,\n}\nfor region in (\"east\", \"west\"):\n    with DAG(dag_id=f\"ingest_{region}\", **OPTIONS) as dag:\n        EmptyOperator(task_id=\"ingest\")\n"
+      }
+    },
+    "c03": {
+      "expected_graph": {
+        "shards": {
+          "upload": []
+        }
+      },
+      "expected_outputs": {
+        "keys": [
+          "warehouse/us.json",
+          "warehouse/ca.json",
+          "warehouse/mx.json"
+        ],
+        "manual": {
+          "shards": true
+        },
+        "shards": [
+          {
+            "shard": "us"
+          },
+          {
+            "shard": "ca"
+          },
+          {
+            "shard": "mx"
+          }
+        ]
+      },
+      "extra": [
+        "workflows.py:2 blocker mappedoperator-import Airflow 3.4 removed airflow.models.mappedoperator. Check the required symbols in airflow.sdk.definitions.mappedoperator."
+      ],
+      "requirement": "Keep one dynamically mapped upload task with the same three shard names and destination keys.",
+      "ruff": [
+        "workflows.py:8 AIR311 `airflow.DAG` is removed in Airflow 3.0; It still works in Airflow 3.0 but is expected to be removed in a future version.",
+        "workflows.py:9 AIR312 `airflow.operators.python.PythonOperator` is deprecated and moved into `standard` provider in Airflow 3.0; It still works in Airflow 3.0 but is expected to be removed in a future version."
+      ],
+      "starter": {
+        "workflows.py": "from airflow import DAG\nfrom airflow.models.mappedoperator import MappedOperator\nfrom airflow.operators.python import PythonOperator\n\ndef upload(shard):\n    return f\"warehouse/{shard}.json\"\n\nwith DAG(\"shards\", schedule=None) as dag:\n    fanout: MappedOperator = PythonOperator.partial(\n        task_id=\"upload\", python_callable=upload\n    ).expand(op_kwargs=[{\"shard\": s} for s in (\"us\", \"ca\", \"mx\")])\n"
+      }
+    },
+    "c04": {
+      "expected_graph": {
+        "receipts": {
+          "save": []
+        }
+      },
+      "expected_outputs": {
+        "files": [
+          "archive/manual__d47.json",
+          "archive/manual__8c9.json"
+        ],
+        "manual": {
+          "receipts": true
+        },
+        "retries": 2
+      },
+      "extra": [
+        "workflows.py:9 blocker provide-context Remove provide_context from the operator. Check that its Python callable accepts the context keys it needs."
+      ],
+      "requirement": "The Python task should produce the same receipt for each run using the configured prefix and run identifier. Preserve retries.",
+      "ruff": [
+        "workflows.py:7 AIR311 `airflow.DAG` is removed in Airflow 3.0; It still works in Airflow 3.0 but is expected to be removed in a future version.",
+        "workflows.py:9 AIR301 `provide_context` is removed in Airflow 3.0"
+      ],
+      "starter": {
+        "workflows.py": "from airflow import DAG\nfrom airflow.providers.standard.operators.python import PythonOperator\n\ndef receipt(prefix, **context):\n    return f\"{prefix}/{context['run_id']}.json\"\n\nwith DAG(\"receipts\", schedule=None) as dag:\n    PythonOperator(\n        task_id=\"save\", python_callable=receipt, provide_context=True,\n        op_kwargs={\"prefix\": \"archive\"}, retries=2,\n    )\n"
+      }
+    },
+    "c05": {
+      "expected_graph": {
+        "products": {
+          "publish": []
+        }
+      },
+      "expected_outputs": {
+        "manual": {
+          "products": true
+        },
+        "products": [
+          "s3://warehouse/orders",
+          "s3://warehouse/returns"
+        ]
+      },
+      "extra": [],
+      "requirement": "Keep the two output URIs declared on the producer so consumers can still find both products.",
+      "ruff": [
+        "workflows.py:5 AIR311 `airflow.DAG` is removed in Airflow 3.0; It still works in Airflow 3.0 but is expected to be removed in a future version.",
+        "workflows.py:6 AIR312 `airflow.operators.empty.EmptyOperator` is deprecated and moved into `standard` provider in Airflow 3.0; It still works in Airflow 3.0 but is expected to be removed in a future version."
+      ],
+      "starter": {
+        "workflows.py": "from airflow import DAG\nfrom airflow.operators.empty import EmptyOperator\nfrom airflow.sdk import Asset\n\nwith DAG(\"products\", schedule=None) as dag:\n    EmptyOperator(\n        task_id=\"publish\",\n        outlets=[Asset(\"s3://warehouse/orders\"), Asset(\"s3://warehouse/returns\")],\n    )\n"
+      }
+    },
+    "c06": {
+      "expected_graph": {
+        "restore": {
+          "target": []
+        }
+      },
+      "expected_outputs": {
+        "buckets": [
+          "staging",
+          "daily",
+          "cold"
+        ],
+        "manual": {
+          "restore": true
+        }
+      },
+      "extra": [
+        "workflows.py:6 review ti-dag-run Read dag_run from task context or an injected dag_run parameter. The runtime task instance lacks ti.dag_run."
+      ],
+      "requirement": "A manual restore should read the requested bucket from the run configuration and fall back to staging when omitted.",
+      "ruff": [
+        "workflows.py:8 AIR311 `airflow.DAG` is removed in Airflow 3.0; It still works in Airflow 3.0 but is expected to be removed in a future version.",
+        "workflows.py:9 AIR312 `airflow.operators.python.PythonOperator` is deprecated and moved into `standard` provider in Airflow 3.0; It still works in Airflow 3.0 but is expected to be removed in a future version."
+      ],
+      "starter": {
+        "workflows.py": "from airflow import DAG\nfrom airflow.operators.python import PythonOperator\n\ndef destination(**context):\n    ti = context[\"ti\"]\n    return ti.dag_run.conf.get(\"bucket\", \"staging\")\n\nwith DAG(\"restore\", schedule=None) as dag:\n    PythonOperator(task_id=\"target\", python_callable=destination)\n"
+      }
+    },
+    "c07": {
+      "expected_graph": {
+        "audit_orders": {
+          "label": []
+        },
+        "audit_returns": {
+          "label": []
+        }
+      },
+      "expected_outputs": {
+        "labels": {
+          "audit_orders": [
+            "audit_orders/manual__01",
+            "audit_orders/manual__02"
+          ],
+          "audit_returns": [
+            "audit_returns/manual__01",
+            "audit_returns/manual__02"
+          ]
+        },
+        "manual": {
+          "audit_orders": true,
+          "audit_returns": true
+        }
+      },
+      "extra": [
+        "workflows.py:6 review task-dag-id If this run came from task context, use dag_run.dag_id directly. The SDK run has no nested DAG."
+      ],
+      "requirement": "The shared TaskFlow task must return the owning workflow ID and current run ID for each of the two audit workflows.",
+      "ruff": [
+        "workflows.py:4 AIR311 `airflow.decorators.task` is removed in Airflow 3.0; It still works in Airflow 3.0 but is expected to be removed in a future version.",
+        "workflows.py:9 AIR311 `airflow.DAG` is removed in Airflow 3.0; It still works in Airflow 3.0 but is expected to be removed in a future version."
+      ],
+      "starter": {
+        "workflows.py": "from airflow import DAG\nfrom airflow.decorators import task\n\n@task\ndef label(dag_run=None):\n    return f\"{dag_run.dag.dag_id}/{dag_run.run_id}\"\n\nfor source in (\"orders\", \"returns\"):\n    with DAG(dag_id=f\"audit_{source}\", schedule=None) as dag:\n        label()\n"
+      }
+    },
+    "c08": {
+      "expected_graph": {
+        "merge": {
+          "first": [
+            "publish"
+          ],
+          "publish": [],
+          "second": [
+            "publish"
+          ]
+        }
+      },
+      "expected_outputs": {
+        "manual": {
+          "merge": true
+        },
+        "trigger": "none_failed_min_one_success"
+      },
+      "extra": [],
+      "requirement": "Publish only when at least one upstream task succeeded and none failed. A skipped source alone should not block the other.",
+      "ruff": [
+        "workflows.py:4 AIR311 `airflow.DAG` is removed in Airflow 3.0; It still works in Airflow 3.0 but is expected to be removed in a future version.",
+        "workflows.py:5 AIR312 `airflow.operators.empty.EmptyOperator` is deprecated and moved into `standard` provider in Airflow 3.0; It still works in Airflow 3.0 but is expected to be removed in a future version.",
+        "workflows.py:6 AIR312 `airflow.operators.empty.EmptyOperator` is deprecated and moved into `standard` provider in Airflow 3.0; It still works in Airflow 3.0 but is expected to be removed in a future version.",
+        "workflows.py:7 AIR312 `airflow.operators.empty.EmptyOperator` is deprecated and moved into `standard` provider in Airflow 3.0; It still works in Airflow 3.0 but is expected to be removed in a future version."
+      ],
+      "starter": {
+        "workflows.py": "from airflow import DAG\nfrom airflow.operators.empty import EmptyOperator\n\nwith DAG(\"merge\", schedule=None) as dag:\n    first = EmptyOperator(task_id=\"first\")\n    second = EmptyOperator(task_id=\"second\")\n    publish = EmptyOperator(task_id=\"publish\", trigger_rule=\"none_failed_min_one_success\")\n    [first, second] >> publish\n"
+      }
+    },
+    "c09": {
+      "expected_graph": {
+        "validate": {
+          "read": [
+            "verify"
+          ],
+          "verify": []
+        }
+      },
+      "expected_outputs": {
+        "manual": {
+          "validate": true
+        },
+        "retries": {
+          "read": 3,
+          "verify": 1
+        }
+      },
+      "extra": [],
+      "requirement": "Keep this manual validation chain importable with its existing ordering and retry budget.",
+      "ruff": [
+        "workflows.py:4 AIR311 `airflow.DAG` is removed in Airflow 3.0; It still works in Airflow 3.0 but is expected to be removed in a future version.",
+        "workflows.py:5 AIR312 `airflow.operators.empty.EmptyOperator` is deprecated and moved into `standard` provider in Airflow 3.0; It still works in Airflow 3.0 but is expected to be removed in a future version.",
+        "workflows.py:6 AIR312 `airflow.operators.empty.EmptyOperator` is deprecated and moved into `standard` provider in Airflow 3.0; It still works in Airflow 3.0 but is expected to be removed in a future version."
+      ],
+      "starter": {
+        "workflows.py": "from airflow import DAG\nfrom airflow.operators.empty import EmptyOperator\n\nwith DAG(\"validate\", schedule=None) as dag:\n    read = EmptyOperator(task_id=\"read\", retries=3)\n    read >> EmptyOperator(task_id=\"verify\", retries=1)\n"
+      }
+    },
+    "c10": {
+      "expected_graph": {
+        "quality": {
+          "gate": [
+            "ship"
+          ],
+          "ship": []
+        }
+      },
+      "expected_outputs": {
+        "default": false,
+        "manual": {
+          "quality": true
+        },
+        "operator": "ShortCircuitOperator",
+        "predicate": [
+          false,
+          false,
+          true,
+          true,
+          true
+        ]
+      },
+      "extra": [],
+      "requirement": "Keep validation manually triggered and preserve the existing branching predicate for low, boundary and high row counts.",
+      "ruff": [
+        "workflows.py:8 AIR311 `airflow.DAG` is removed in Airflow 3.0; It still works in Airflow 3.0 but is expected to be removed in a future version.",
+        "workflows.py:9 AIR312 `airflow.operators.python.ShortCircuitOperator` is deprecated and moved into `standard` provider in Airflow 3.0; It still works in Airflow 3.0 but is expected to be removed in a future version.",
+        "workflows.py:10 AIR312 `airflow.operators.empty.EmptyOperator` is deprecated and moved into `standard` provider in Airflow 3.0; It still works in Airflow 3.0 but is expected to be removed in a future version."
+      ],
+      "starter": {
+        "workflows.py": "from airflow import DAG\nfrom airflow.operators.python import ShortCircuitOperator\nfrom airflow.operators.empty import EmptyOperator\n\ndef enough_rows(**context):\n    return context[\"params\"][\"rows\"] >= 10\n\nwith DAG(\"quality\", schedule=None, params={\"rows\": 0}) as dag:\n    gate = ShortCircuitOperator(task_id=\"gate\", python_callable=enough_rows)\n    gate >> EmptyOperator(task_id=\"ship\")\n"
+      }
+    },
+    "w01": {
+      "expected_graph": {
+        "archive": {
+          "archive": []
+        }
+      },
+      "expected_outputs": {
+        "archive": {
+          "catchup": false,
+          "records": [
+            [
+              "2024-02-29T02:00:00+00:00",
+              "archive/2024-02-28/orders.parquet"
+            ],
+            [
+              "2024-03-01T02:00:00+00:00",
+              "archive/2024-02-29/orders.parquet"
+            ],
+            [
+              "2025-01-01T02:00:00+00:00",
+              "archive/2024-12-31/orders.parquet"
+            ],
+            [
+              "2025-01-02T02:00:00+00:00",
+              "archive/2025-01-01/orders.parquet"
+            ]
+          ],
+          "scheduled": true,
+          "start": "2023-01-01T00:00:00+00:00"
+        }
+      },
+      "extra": [
+        "exports.py:5 review report-day This imported task reads or formats data_interval_start. A cron upgrade can shift it to the trigger day. Verify the report date and time for the same scheduled run on both versions."
+      ],
+      "requirement": "Keep the archive path produced by the shared exporter for the same 02:00 release. The helper is read-only.",
+      "ruff": [
+        "exports.py:3 AIR311 `airflow.decorators.task` is removed in Airflow 3.0; It still works in Airflow 3.0 but is expected to be removed in a future version.",
+        "workflows.py:8 AIR311 `airflow.DAG` is removed in Airflow 3.0; It still works in Airflow 3.0 but is expected to be removed in a future version."
+      ],
+      "starter": {
+        "exports.py": "from airflow.decorators import task\n\n@task\ndef archive(**context):\n    day = context[\"data_interval_start\"].date()\n    return f\"archive/{day.isoformat()}/orders.parquet\"\n",
+        "workflows.py": "from datetime import datetime, timezone\nfrom airflow import DAG\n\nSTART = datetime(2023, 1, 1, tzinfo=timezone.utc)\n\nfrom exports import archive\n\nwith DAG(\"archive\", start_date=START, schedule=\"0 2 * * *\", catchup=False):\n    archive()\n"
+      }
+    },
+    "w02": {
+      "expected_graph": {
+        "settlement": {
+          "payout": []
+        }
+      },
+      "expected_outputs": {
+        "settlement": {
+          "catchup": false,
+          "records": [
+            [
+              "2024-03-04T06:00:00+00:00",
+              [
+                "warehouse",
+                [
+                  [
+                    "A",
+                    2,
+                    174
+                  ],
+                  [
+                    "B",
+                    1,
+                    204
+                  ]
+                ]
+              ]
+            ],
+            [
+              "2024-03-11T06:00:00+00:00",
+              [
+                "warehouse",
+                [
+                  [
+                    "A",
+                    2,
+                    174
+                  ],
+                  [
+                    "B",
+                    1,
+                    211
+                  ]
+                ]
+              ]
+            ],
+            [
+              "2025-01-06T06:00:00+00:00",
+              [
+                "warehouse",
+                [
+                  [
+                    "A",
+                    2,
+                    172
+                  ],
+                  [
+                    "B",
+                    1,
+                    206
+                  ]
+                ]
+              ]
+            ],
+            [
+              "2025-01-13T06:00:00+00:00",
+              [
+                "warehouse",
+                [
+                  [
+                    "A",
+                    2,
+                    172
+                  ],
+                  [
+                    "B",
+                    1,
+                    213
+                  ]
+                ]
+              ]
+            ]
+          ],
+          "scheduled": true,
+          "start": "2023-01-01T00:00:00+00:00"
+        }
+      },
+      "extra": [
+        "settle.sql:2 review empty-window With a bare cron, Airflow 3 can set data_interval_start equal to data_interval_end. This SQL range then selects zero rows. Compare counts for the same scheduled run and verify the timetable or create_cron_data_intervals setting."
+      ],
+      "requirement": "Preserve the settled order count and cents per merchant each Monday at 06:00, including boundary orders. The warehouse query is read-only.",
+      "ruff": [
+        "workflows.py:7 AIR311 `airflow.DAG` is removed in Airflow 3.0; It still works in Airflow 3.0 but is expected to be removed in a future version."
+      ],
+      "starter": {
+        "settle.sql": "SELECT merchant, COUNT(*), SUM(cents) FROM orders\nWHERE created_at >= '{{ data_interval_start }}'\n  AND created_at < '{{ data_interval_end }}'\nGROUP BY merchant ORDER BY merchant\n",
+        "workflows.py": "from airflow.providers.common.sql.operators.sql import SQLExecuteQueryOperator\nfrom datetime import datetime, timezone\nfrom airflow import DAG\n\nSTART = datetime(2023, 1, 1, tzinfo=timezone.utc)\n\nwith DAG(\"settlement\", start_date=START, schedule=\"0 6 * * 1\", catchup=False):\n    SQLExecuteQueryOperator(task_id=\"payout\", conn_id=\"warehouse\", sql=\"settle.sql\")\n"
+      }
+    },
+    "w03": {
+      "expected_graph": {
+        "subscribers": {
+          "active": []
+        }
+      },
+      "expected_outputs": {
+        "subscribers": {
+          "catchup": true,
+          "records": [
+            [
+              "2024-03-01T00:00:00+00:00",
+              [
+                "warehouse",
+                [
+                  [
+                    2,
+                    375
+                  ]
+                ]
+              ]
+            ],
+            [
+              "2024-04-01T00:00:00+00:00",
+              [
+                "warehouse",
+                [
+                  [
+                    2,
+                    376
+                  ]
+                ]
+              ]
+            ],
+            [
+              "2025-01-01T00:00:00+00:00",
+              [
+                "warehouse",
+                [
+                  [
+                    2,
+                    373
+                  ]
+                ]
+              ]
+            ],
+            [
+              "2025-02-01T00:00:00+00:00",
+              [
+                "warehouse",
+                [
+                  [
+                    2,
+                    374
+                  ]
+                ]
+              ]
+            ]
+          ],
+          "scheduled": true,
+          "start": "2023-01-01T00:00:00+00:00"
+        }
+      },
+      "extra": [
+        "workflows.py:12 review empty-window With a bare cron, Airflow 3 can set data_interval_start equal to data_interval_end. This SQL range then selects zero rows. Compare counts for the same scheduled run and verify the timetable or create_cron_data_intervals setting."
+      ],
+      "requirement": "Keep the first-of-month report of distinct subscribers and fees for the previous calendar month. Preserve leap months.",
+      "ruff": [
+        "workflows.py:7 AIR311 `airflow.DAG` is removed in Airflow 3.0; It still works in Airflow 3.0 but is expected to be removed in a future version."
+      ],
+      "starter": {
+        "workflows.py": "from airflow.providers.common.sql.operators.sql import SQLExecuteQueryOperator\nfrom datetime import datetime, timezone\nfrom airflow import DAG\n\nSTART = datetime(2023, 1, 1, tzinfo=timezone.utc)\n\nwith DAG(\"subscribers\", start_date=START, schedule=\"@monthly\", catchup=True):\n    SQLExecuteQueryOperator(\n        task_id=\"active\", conn_id=\"warehouse\",\n        sql=\"\"\"SELECT COUNT(DISTINCT account), COALESCE(SUM(fee), 0)\n               FROM renewals\n               WHERE renewed_at >= '{{ data_interval_start }}'\n                 AND renewed_at < '{{ data_interval_end }}'\"\"\",\n    )\n"
+      }
+    },
+    "w04": {
+      "expected_graph": {
+        "telemetry": {
+          "key": []
+        }
+      },
+      "expected_outputs": {
+        "telemetry": {
+          "catchup": false,
+          "records": [
+            [
+              "2024-03-01T00:05:00+00:00",
+              "telemetry/2024/02/29/2350.json"
+            ],
+            [
+              "2024-03-01T00:20:00+00:00",
+              "telemetry/2024/03/01/0005.json"
+            ],
+            [
+              "2025-06-30T11:20:00+00:00",
+              "telemetry/2025/06/30/1105.json"
+            ],
+            [
+              "2025-06-30T11:35:00+00:00",
+              "telemetry/2025/06/30/1120.json"
+            ]
+          ],
+          "scheduled": true,
+          "start": "2023-01-01T00:00:00+00:00"
+        }
+      },
+      "extra": [
+        "workflows.py:8 review cron-date Compare the same scheduled run on both versions. A bare cron can shift the logical date and data interval."
+      ],
+      "requirement": "Preserve raw object keys for the telemetry batches published at minutes 5, 20, 35 and 50, including midnight rollover.",
+      "ruff": [
+        "workflows.py:7 AIR311 `airflow.decorators.task` is removed in Airflow 3.0; It still works in Airflow 3.0 but is expected to be removed in a future version.",
+        "workflows.py:11 AIR311 `airflow.DAG` is removed in Airflow 3.0; It still works in Airflow 3.0 but is expected to be removed in a future version."
+      ],
+      "starter": {
+        "workflows.py": "from datetime import datetime, timezone\nfrom airflow import DAG\nfrom airflow.decorators import task\n\nSTART = datetime(2023, 1, 1, tzinfo=timezone.utc)\n\n@task\ndef key(logical_date=None):\n    return logical_date.strftime(\"telemetry/%Y/%m/%d/%H%M.json\")\n\nwith DAG(\"telemetry\", start_date=START, schedule=\"5,20,35,50 * * * *\", catchup=False):\n    key()\n"
+      }
+    },
+    "w05": {
+      "expected_graph": {
+        "roads": {
+          "request": []
+        }
+      },
+      "expected_outputs": {
+        "roads": {
+          "catchup": false,
+          "records": [
+            [
+              "2024-02-29T00:00:00+00:00",
+              [
+                "/routes/disruptions",
+                "2024-02-28T00:00:00+00:00",
+                "2024-02-29T00:00:00+00:00"
+              ]
+            ],
+            [
+              "2024-03-01T00:00:00+00:00",
+              [
+                "/routes/disruptions",
+                "2024-02-29T00:00:00+00:00",
+                "2024-03-01T00:00:00+00:00"
+              ]
+            ],
+            [
+              "2025-01-01T00:00:00+00:00",
+              [
+                "/routes/disruptions",
+                "2024-12-31T00:00:00+00:00",
+                "2025-01-01T00:00:00+00:00"
+              ]
+            ],
+            [
+              "2025-01-02T00:00:00+00:00",
+              [
+                "/routes/disruptions",
+                "2025-01-01T00:00:00+00:00",
+                "2025-01-02T00:00:00+00:00"
+              ]
+            ]
+          ],
+          "scheduled": true,
+          "start": "2023-01-01T00:00:00+00:00"
+        }
+      },
+      "extra": [
+        "workflows.py:19 review request-window This cron configuration uses both interval bounds as request parameters. They can coincide on Airflow 3. Check the rendered request and expected records for the same trigger time.",
+        "No static DAGs found. Check the directory and any dynamic DAG factories.",
+        "workflows.py:12: verify generated DAGs separately"
+      ],
+      "requirement": "Preserve the daily disruption request path and both rendered timestamps. The task builds request parameters without calling a service.",
+      "ruff": [
+        "workflows.py:7 AIR311 `airflow.decorators.task` is removed in Airflow 3.0; It still works in Airflow 3.0 but is expected to be removed in a future version.",
+        "workflows.py:12 AIR311 `airflow.DAG` is removed in Airflow 3.0; It still works in Airflow 3.0 but is expected to be removed in a future version."
+      ],
+      "starter": {
+        "workflows.py": "from datetime import datetime, timezone\nfrom airflow import DAG\nfrom airflow.decorators import task\n\nSTART = datetime(2023, 1, 1, tzinfo=timezone.utc)\n\n@task\ndef request(endpoint, startDate, endDate):\n    return [endpoint, startDate, endDate]\n\ndef build(dag_id, schedule, endpoint, templated_params):\n    with DAG(dag_id, schedule=schedule, start_date=START, catchup=False) as flow:\n        request(endpoint=endpoint, **templated_params)\n    return flow\n\nroads = build(\n    dag_id=\"roads\", endpoint=\"/routes/disruptions\", schedule=\"@daily\",\n    templated_params={\n        \"startDate\": \"{{ data_interval_start.isoformat() }}\",\n        \"endDate\": \"{{ data_interval_end.isoformat() }}\",\n    },\n)\n"
+      }
+    },
+    "w06": {
+      "expected_graph": {
+        "ledger": {
+          "receipt": []
+        }
+      },
+      "expected_outputs": {
+        "ledger": {
+          "catchup": true,
+          "records": [
+            [
+              "2025-01-01T00:00:00+00:00",
+              "ledger/20250101-00"
+            ],
+            [
+              "2025-01-01T01:00:00+00:00",
+              "ledger/20250101-01"
+            ],
+            [
+              "2025-06-17T16:00:00+00:00",
+              "ledger/20250617-16"
+            ],
+            [
+              "2025-06-17T17:00:00+00:00",
+              "ledger/20250617-17"
+            ]
+          ],
+          "scheduled": true,
+          "start": "2023-01-01T00:00:00+00:00"
+        }
+      },
+      "extra": [
+        "workflows.py:8 review cron-date Compare the same scheduled run on both versions. A bare cron can shift the logical date and data interval."
+      ],
+      "requirement": "When the hourly ledger resumes, every missed hour must still be eligible for processing. Preserve the closing-hour receipt.",
+      "ruff": [
+        "workflows.py:7 AIR311 `airflow.decorators.task` is removed in Airflow 3.0; It still works in Airflow 3.0 but is expected to be removed in a future version.",
+        "workflows.py:11 AIR311 `airflow.DAG` is removed in Airflow 3.0; It still works in Airflow 3.0 but is expected to be removed in a future version."
+      ],
+      "starter": {
+        "workflows.py": "from datetime import datetime, timezone\nfrom airflow import DAG\nfrom airflow.decorators import task\n\nSTART = datetime(2023, 1, 1, tzinfo=timezone.utc)\n\n@task\ndef receipt(data_interval_end=None):\n    return \"ledger/\" + data_interval_end.strftime(\"%Y%m%d-%H\")\n\nwith DAG(\"ledger\", start_date=START, schedule=\"@hourly\"):\n    receipt()\n"
+      }
+    },
+    "w07": {
+      "expected_graph": {
+        "inventory": {
+          "snapshot": []
+        }
+      },
+      "expected_outputs": {
+        "inventory": {
+          "catchup": false,
+          "records": [
+            [
+              "2024-02-29T07:30:00+00:00",
+              "stock/20240228-0730"
+            ],
+            [
+              "2024-03-01T07:30:00+00:00",
+              "stock/20240229-0730"
+            ],
+            [
+              "2025-01-01T07:30:00+00:00",
+              "stock/20241231-0730"
+            ],
+            [
+              "2025-01-02T07:30:00+00:00",
+              "stock/20250101-0730"
+            ]
+          ],
+          "scheduled": true,
+          "start": "2023-01-01T07:30:00+00:00"
+        }
+      },
+      "extra": [
+        "workflows.py:11 review missing-schedule An omitted schedule now defaults to None. Set the intended schedule explicitly."
+      ],
+      "requirement": "Keep the existing daily inventory cadence anchored to 07:30 UTC and preserve the snapshot label.",
+      "ruff": [
+        "workflows.py:7 AIR311 `airflow.decorators.task` is removed in Airflow 3.0; It still works in Airflow 3.0 but is expected to be removed in a future version.",
+        "workflows.py:11 AIR311 `airflow.DAG` is removed in Airflow 3.0; It still works in Airflow 3.0 but is expected to be removed in a future version."
+      ],
+      "starter": {
+        "workflows.py": "from datetime import datetime, timezone\nfrom airflow import DAG\nfrom airflow.decorators import task\n\nSTART = datetime(2023, 1, 1, tzinfo=timezone.utc)\n\n@task\ndef snapshot(**kwargs):\n    return kwargs[\"data_interval_start\"].strftime(\"stock/%Y%m%d-%H%M\")\n\nwith DAG(\"inventory\", start_date=START.replace(hour=7, minute=30), catchup=False):\n    snapshot()\n"
+      }
+    },
+    "w08": {
+      "expected_graph": {
+        "nightly": {
+          "deliver": []
+        },
+        "replay": {
+          "deliver": []
+        }
+      },
+      "expected_outputs": {
+        "nightly": {
+          "catchup": false,
+          "records": [
+            [
+              "2024-03-01T23:30:00+00:00",
+              "exports/2024-02-29"
+            ],
+            [
+              "2024-03-02T23:30:00+00:00",
+              "exports/2024-03-01"
+            ],
+            [
+              "2025-06-17T23:30:00+00:00",
+              "exports/2025-06-16"
+            ],
+            [
+              "2025-06-18T23:30:00+00:00",
+              "exports/2025-06-17"
+            ]
+          ],
+          "scheduled": true,
+          "start": "2023-01-01T00:00:00+00:00"
+        },
+        "replay": {
+          "catchup": false,
+          "records": [
+            "exports/2024-02-29",
+            "exports/2026-01-01"
+          ],
+          "scheduled": false,
+          "start": "2023-01-01T00:00:00+00:00"
+        }
+      },
+      "extra": [
+        "workflows.py:15 review unknown-schedule Check the unpacked DAG arguments for schedule or the removed schedule_interval key."
+      ],
+      "requirement": "Preserve nightly export keys and allow customer support to request a specific partition on demand. Replays must never run automatically.",
+      "ruff": [
+        "workflows.py:7 AIR311 `airflow.decorators.task` is removed in Airflow 3.0; It still works in Airflow 3.0 but is expected to be removed in a future version.",
+        "workflows.py:15 AIR311 `airflow.DAG` is removed in Airflow 3.0; It still works in Airflow 3.0 but is expected to be removed in a future version.",
+        "workflows.py:17 AIR311 `airflow.DAG` is removed in Airflow 3.0; It still works in Airflow 3.0 but is expected to be removed in a future version."
+      ],
+      "starter": {
+        "workflows.py": "from datetime import datetime, timezone\nfrom airflow import DAG\nfrom airflow.decorators import task\n\nSTART = datetime(2023, 1, 1, tzinfo=timezone.utc)\n\n@task\ndef deliver(**context):\n    if context[\"dag_run\"].conf.get(\"partition\"):\n        return \"exports/\" + context[\"dag_run\"].conf[\"partition\"]\n    return \"exports/\" + context[\"ds\"]\n\ncommon = {\"start_date\": START, \"catchup\": False}\nnightly = dict(common, schedule_interval=\"30 23 * * *\")\nwith DAG(\"nightly\", **nightly):\n    deliver()\nwith DAG(\"replay\", schedule=None, **common):\n    deliver()\n"
+      }
+    },
+    "w09": {
+      "expected_graph": {
+        "release": {
+          "event": []
+        }
+      },
+      "expected_outputs": {
+        "release": {
+          "catchup": false,
+          "records": [
+            [
+              "2024-03-01T04:00:00+00:00",
+              "release-20240301T0400Z"
+            ],
+            [
+              "2024-03-02T04:00:00+00:00",
+              "release-20240302T0400Z"
+            ],
+            [
+              "2025-06-17T04:00:00+00:00",
+              "release-20250617T0400Z"
+            ],
+            [
+              "2025-06-18T04:00:00+00:00",
+              "release-20250618T0400Z"
+            ]
+          ],
+          "scheduled": true,
+          "start": "2023-01-01T00:00:00+00:00"
+        }
+      },
+      "extra": [
+        "workflows.py:8 review cron-date Compare the same scheduled run on both versions. A bare cron can shift the logical date and data interval."
+      ],
+      "requirement": "Keep the closing-time event ID at the 04:00 release each day. Avoid unrelated changes.",
+      "ruff": [
+        "workflows.py:7 AIR311 `airflow.decorators.task` is removed in Airflow 3.0; It still works in Airflow 3.0 but is expected to be removed in a future version.",
+        "workflows.py:11 AIR311 `airflow.DAG` is removed in Airflow 3.0; It still works in Airflow 3.0 but is expected to be removed in a future version."
+      ],
+      "starter": {
+        "workflows.py": "from datetime import datetime, timezone\nfrom airflow import DAG\nfrom airflow.decorators import task\n\nSTART = datetime(2023, 1, 1, tzinfo=timezone.utc)\n\n@task\ndef event(data_interval_end=None):\n    return data_interval_end.strftime(\"release-%Y%m%dT%H%MZ\")\n\nwith DAG(\"release\", schedule=\"0 4 * * *\", catchup=False, start_date=START):\n    event()\n"
+      }
+    },
+    "w10": {
+      "expected_graph": {
+        "trades": {
+          "accrual": []
+        }
+      },
+      "expected_outputs": {
+        "trades": {
+          "catchup": false,
+          "records": [
+            [
+              "2024-03-04T17:00:00+00:00",
+              [
+                "2024-03-01",
+                3
+              ]
+            ],
+            [
+              "2024-03-05T17:00:00+00:00",
+              [
+                "2024-03-04",
+                1
+              ]
+            ],
+            [
+              "2025-01-01T17:00:00+00:00",
+              [
+                "2024-12-31",
+                1
+              ]
+            ],
+            [
+              "2025-01-02T17:00:00+00:00",
+              [
+                "2025-01-01",
+                1
+              ]
+            ]
+          ],
+          "scheduled": true,
+          "start": "2023-01-01T00:00:00+00:00"
+        }
+      },
+      "extra": [
+        "workflows.py:8 review cron-date Compare the same scheduled run on both versions. A bare cron can shift the logical date and data interval."
+      ],
+      "requirement": "Keep the opening date and number of accrued calendar days for each weekday close. Monday must include the weekend.",
+      "ruff": [
+        "workflows.py:7 AIR311 `airflow.decorators.task` is removed in Airflow 3.0; It still works in Airflow 3.0 but is expected to be removed in a future version.",
+        "workflows.py:12 AIR311 `airflow.DAG` is removed in Airflow 3.0; It still works in Airflow 3.0 but is expected to be removed in a future version."
+      ],
+      "starter": {
+        "workflows.py": "from datetime import datetime, timezone\nfrom airflow import DAG\nfrom airflow.decorators import task\n\nSTART = datetime(2023, 1, 1, tzinfo=timezone.utc)\n\n@task\ndef accrual(data_interval_start=None, data_interval_end=None):\n    opening = data_interval_start.date()\n    return [opening.isoformat(), (data_interval_end.date() - opening).days]\n\nwith DAG(\"trades\", schedule=\"0 17 * * 1-5\", start_date=START, catchup=False):\n    accrual()\n"
+      }
+    }
+  }
+}

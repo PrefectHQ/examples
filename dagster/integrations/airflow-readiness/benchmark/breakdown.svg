@@ -1,0 +1,20 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1000" height="441" viewBox="0 0 1000 441" role="img" aria-labelledby="title desc">
+<title id="title">What day did the report select?</title><desc id="desc">For January 2 at 2 a.m. UTC the original calculation selected today on a trigger timetable. The correction selected yesterday on both timetables.</desc>
+<rect width="1000" height="441" fill="#F7F9F6"/>
+<text x="40" y="44" fill="#00695E" text-anchor="start" font-family="Menlo, Consolas, monospace" font-size="16" font-weight="600">ISOLATED TIMETABLE TEST   /   AIRFLOW 3.4.0</text>
+<text x="40" y="98" fill="#102E31" text-anchor="start" font-family="Helvetica Neue, Helvetica, Arial, sans-serif" font-size="39" font-weight="700">Same run, different reporting day</text>
+<text x="40" y="139" fill="#102E31" text-anchor="start" font-family="Helvetica Neue, Helvetica, Arial, sans-serif" font-size="23" font-weight="400">The January 2 run at 02:00 UTC should summarize January 1.</text>
+<text x="40" y="204" fill="#657680" text-anchor="start" font-family="Helvetica Neue, Helvetica, Arial, sans-serif" font-size="19" font-weight="600">Timetable</text>
+<text x="494" y="204" fill="#657680" text-anchor="start" font-family="Helvetica Neue, Helvetica, Arial, sans-serif" font-size="19" font-weight="600">Old lookup</text>
+<text x="736" y="204" fill="#657680" text-anchor="start" font-family="Helvetica Neue, Helvetica, Arial, sans-serif" font-size="19" font-weight="600">Corrected lookup</text>
+<path d="M40 223H960" stroke="#CEDBD8"/>
+<text x="40" y="267" fill="#102E31" text-anchor="start" font-family="Menlo, Consolas, monospace" font-size="23" font-weight="500">CronDataIntervalTimetable</text>
+<text x="494" y="267" fill="#00695E" text-anchor="start" font-family="Helvetica Neue, Helvetica, Arial, sans-serif" font-size="23" font-weight="600">Jan 1</text>
+<text x="736" y="267" fill="#00695E" text-anchor="start" font-family="Helvetica Neue, Helvetica, Arial, sans-serif" font-size="23" font-weight="600">Jan 1</text>
+<path d="M40 294H960" stroke="#CEDBD8"/>
+<text x="40" y="341" fill="#102E31" text-anchor="start" font-family="Menlo, Consolas, monospace" font-size="23" font-weight="500">CronTriggerTimetable</text>
+<text x="494" y="341" fill="#B64622" text-anchor="start" font-family="Helvetica Neue, Helvetica, Arial, sans-serif" font-size="23" font-weight="600">Jan 2   (wrong day)</text>
+<text x="736" y="341" fill="#00695E" text-anchor="start" font-family="Helvetica Neue, Helvetica, Arial, sans-serif" font-size="23" font-weight="600">Jan 1</text>
+<path d="M40 368H960" stroke="#CEDBD8"/>
+<text x="40" y="408" fill="#102E31" text-anchor="start" font-family="Helvetica Neue, Helvetica, Arial, sans-serif" font-size="21" font-weight="400">OpenCVE’s fix calculates the previous day from the end of the interval.</text>
+</svg>
