@@ -16,9 +16,12 @@ from include.regions import orders_for_region
 
 def _af_export_region(region: str, ds: str, **_) -> int:
     rows = orders_for_region(pendulum.parse(ds).date(), region)
-    out_dir = os.path.join(Variable.get("export_dir"), region)
+    base = os.path.realpath(Variable.get("export_dir"))
+    out_dir = os.path.realpath(os.path.join(base, region))
+    path = os.path.realpath(os.path.join(out_dir, f"orders_{ds}.csv"))
+    if os.path.commonpath([base, path]) != base:
+        raise ValueError(f"export path {path} is outside export_dir {base}")
     os.makedirs(out_dir, exist_ok=True)
-    path = os.path.join(out_dir, f"orders_{ds}.csv")
     with open(path, "w", newline="") as f:
         writer = csv.DictWriter(f, fieldnames=list(rows[0]))
         writer.writeheader()
