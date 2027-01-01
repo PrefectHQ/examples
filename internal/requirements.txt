@@ -4,7 +4,7 @@ ipython
 nbconvert
 jupytext~=1.19.6
 pydantic>=1.10.14
-mypy==2.4.1
-ruff==0.17.7
+mypy==2.5.0
+ruff==0.17.8
 fastapi
 prefect>=3.9.8
