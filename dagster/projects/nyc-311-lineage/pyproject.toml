@@ -3,10 +3,10 @@ name = "nyc_311_lineage"
 requires-python = ">=3.12,<3.15"
 version = "0.1.0"
 dependencies = [
-    "dagster==1.13.32",
-    "dagster-cloud==1.13.32",
-    "dagster-dbt==0.29.32",
-    "dagster-duckdb==0.29.32",
+    "dagster==1.13.33",
+    "dagster-cloud==1.13.33",
+    "dagster-dbt==0.29.33",
+    "dagster-duckdb==0.29.33",
     "dbt-duckdb==1.11.1",
     "duckdb>=2.0.1",
     "pandas>=3.1.2",
@@ -15,8 +15,8 @@ dependencies = [
 
 [dependency-groups]
 dev = [
-    "dagster-dg-cli==1.13.32",
-    "dagster-webserver==1.13.32",
+    "dagster-dg-cli==1.13.33",
+    "dagster-webserver==1.13.33",
     "pytest>=9.2.0",
 ]
 
